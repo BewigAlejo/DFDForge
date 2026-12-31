@@ -17,3 +17,5 @@ El nuevo mandato permite experimentar localmente con reglas reversibles. Se sust
 La composición inmediata de record requiere correspondencia split explícita. Esta propuesta preserva multiplicidad y nombres de tipo sin resolver equivalencias arbitrarias. Los avisos checks no bloquean la IR porque la ausencia aparente de entradas puede depender de estado local. Se conservan las reglas anteriores cuando no hay split.
 
 El editor descarga una copia local y vuelve a importar fuente, sin recuperar estado desde JSON. El historial acotado evita persistir material de clase en el navegador. Los mensajes distinguen una solicitud de descarga de una escritura verificada. Pruebas en Chromium incluyen UTF-8, contenido con etiquetas de script, archivo mal formado, cancelación y límites. No se certifica accesibilidad ni seguridad de entradas arbitrarias.
+
+[Proposed local-first web architecture](web-local-first.md) follows PDF assembly and functional branch colours.
