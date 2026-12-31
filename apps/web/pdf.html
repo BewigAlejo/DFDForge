@@ -1,0 +1,44 @@
+<style>
+#assembly{padding:0;border:0;border-radius:14px;width:min(1250px,97vw);max-width:97vw;height:94vh;max-height:94vh;color:#16344b;background:#f5f8fa;overflow:auto}
+#assembly::backdrop{background:#102635b8}
+#assembly *{box-sizing:border-box}
+#assembly .head{display:flex;justify-content:space-between;background:#16344b;color:white;align-items:center;padding:12px 18px}
+#assembly .workspace{display:grid;grid-template-columns:295px 1fr;min-height:calc(94vh - 64px)}
+#assembly aside{background:white;padding:16px;min-width:0}
+#assembly label{display:block;font-size:13px;margin:6px 0;font-weight:600}
+#assembly input,#assembly select{display:block;width:100%;min-width:0;border:1px solid #bccdd4;border-radius:6px;padding:7px;margin:4px 0;font:inherit}
+#assembly .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#assembly .pair>*{min-width:0}
+#assembly button{font-size:14px;padding:9px 12px}
+#assembly .stage{overflow:auto;max-height:calc(94vh - 64px);padding:15px;background:#e3ebee}
+#proof,#pdfOriginal{display:block;max-width:100%;margin:auto;background:white;box-shadow:0 3px 15px #1233;cursor:grab;touch-action:none}
+#pdfOriginal[hidden],#proof[hidden]{display:none}#pdfOriginal{cursor:default}#pdfGhost{position:fixed;pointer-events:none;outline:2px dashed #048875;background:#40c4a633;z-index:4}
+#miniatures{display:flex;max-width:100%;overflow-x:auto;gap:6px;padding:5px 0}
+#miniatures button{color:#16344b;background:#e3ebee;border:2px solid transparent;padding:4px}
+#miniatures button[aria-pressed=true]{border-color:#097568}
+#miniatures canvas{display:block;width:56px}
+#pdfState{font-size:14px;line-height:1.4;padding:9px;background:#e7f5f0;overflow-wrap:anywhere}
+#pdfState[data-error=true]{background:#ffefde;color:#853404}
+#assembly small{display:block;line-height:1.45;margin:8px 0}
+#pdfSave{width:100%;background:#08675e;color:white}
+#assembly pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
+@media(max-width:720px){#assembly .workspace{display:block}#assembly .stage{max-height:none}}
+</style>
+<dialog id="assembly" aria-labelledby="pdfTitle">
+<div class="head"><strong id="pdfTitle">DFDForge · PDF</strong><button id="pdfClose">Cerrar</button></div>
+<div hidden id="pdfGhost"></div><div class="workspace"><aside>
+<label><span id="pdfFileLabel">Documento local</span><input id="pdfFile" type="file" accept="application/pdf,.pdf"></label>
+<small id="pdfHint"></small>
+<div id="miniatures"></div>
+<label><span id="pdfTarget">Página</span><select id="pdfPage"></select></label>
+<label><span id="pdfModeLabel">Inserción</span><select id="pdfMode"><option value="overlay" id="over">Sobre la página</option><option value="before" id="before">A4 antes</option><option value="after" id="after">A4 después</option></select></label>
+<div class="pair"><button id="earlier">↑ Mover</button><button id="later">↓ Mover</button></div>
+<div class="pair"><label>X · mm<input id="pdfX" type="number" step="0.01"></label><label>Y · mm<input id="pdfY" type="number" step="0.01"></label></div>
+<div class="pair"><label><span id="pdfWidthLabel">Ancho · mm</span><input id="pdfWidth" type="number" step="0.01" min="1"></label>
+<label><span id="pdfAngleLabel">Giro · °</span><input id="pdfAngle" type="number" step="1" min="-360" max="360"></label></div>
+<button id="pdfFit">Ajustar</button><div class="pair"><button id="pdfUndo">Deshacer</button><button id="pdfRedo">Rehacer</button></div>
+<p id="pdfState" role="status"></p>
+<button id="pdfCompare" disabled>Ver original</button><button id="pdfSave" disabled>Guardar copia</button>
+<small id="pdfNote"></small>
+<details><summary>Licenses</summary><pre id="pdfLicenses"></pre></details>
+</aside><div class="stage"><canvas id="pdfOriginal" hidden></canvas><canvas id="proof" width="1" height="1"></canvas></div></div></dialog>

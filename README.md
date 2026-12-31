@@ -4,6 +4,23 @@ Model an information system as data flows, inspect each event boundary and prepa
 
 **Start** by opening [workbench.html](workbench.html) in desktop Chrome. The first view shows how a branch receives an order. Switch between English and Spanish controls, edit the quoted source text and press Ctrl+Enter to analyze. Download the .dfd file with Ctrl+S before closing. [Guía en español](docs/inicio.md)
 
+## Optional PDF edition
+
+Open **DFDForge-PDF.html** from the separate build. Choose a validated named diagram, select **Insert into PDF** and load a trusted local file. Place the diagram on the selected source page or insert a new A4 sheet. Compare the original before downloading a new copy. The original editor remains dependency-free.
+
+[Spanish PDF guide](docs/pdf.md) · [PDF checks and limitations](specs/011-pdf-editor/evidence.md)
+
+To reproduce this optional build, use Node.js 24.19 or a compatible version. Run from the repository root after installing the verification tools below.
+
+```sh
+npm ci --ignore-scripts --omit=optional
+npm run build:pdf
+python tests/pdf_editor.py
+python tests/pdf_matrix.py
+```
+
+The generated HTML lives in out/DFDForge-PDF.html. PDF.js renders pages and pdf-lib writes the copy. The HTML includes local libraries and license notices. No server or online account is required for use.
+
 ## Explore the models
 
 | Model | Events | Preliminary flows | What to inspect |
@@ -60,11 +77,11 @@ The library benchmark generates two additional editable .dfd files under out/bus
 | 008-demo | [requirements](specs/008-demo/requirements.md) |
 | 009-a4 | [changelog](specs/009-a4/changelog.md) · [decisions](specs/009-a4/decisions.md) · [design](specs/009-a4/design.md) · [evidence](specs/009-a4/evidence.md) · [requirements](specs/009-a4/requirements.md) · [tasks](specs/009-a4/tasks.md) |
 | 010-business | [changelog](specs/010-business/changelog.md) · [design](specs/010-business/design.md) · [evidence](specs/010-business/evidence.md) · [requirements](specs/010-business/requirements.md) · [tasks](specs/010-business/tasks.md) |
-| 011-pdf-editor | [requirements](specs/011-pdf-editor/requirements.md) |
+| 011-pdf-editor | [requirements](specs/011-pdf-editor/requirements.md) · [design](specs/011-pdf-editor/design.md) · [tasks](specs/011-pdf-editor/tasks.md) · [evidence](specs/011-pdf-editor/evidence.md) · [changelog](specs/011-pdf-editor/changelog.md) |
 | 012-functional-branches | [requirements](specs/012-functional-branches/requirements.md) |
 
 ## Status
 
-Functional preview for review. Human review of meaning and notation remains necessary. Layout search is bounded. There is no general guarantee of planarity, one-sheet fit or academic approval. See [acceptance evidence](specs/010-business/evidence.md), [printing criteria](specs/009-a4/requirements.md), [contributing](CONTRIBUTING.md) and [future PDF assembly](specs/011-pdf-editor/requirements.md).
+Functional preview for review. Human review of meaning and notation remains necessary. Layout search is bounded. There is no general guarantee of planarity, one-sheet fit or academic approval. See [acceptance evidence](specs/010-business/evidence.md), [printing criteria](specs/009-a4/requirements.md), [contributing](CONTRIBUTING.md) and [PDF assembly requirements](specs/011-pdf-editor/requirements.md).
 
 Copyright 2026 Alejo Bewig. MIT is proposed pending approval.

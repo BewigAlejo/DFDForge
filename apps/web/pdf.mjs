@@ -1,0 +1,383 @@
+// Optional module assembled in the same lexical scope as the local editor.
+{
+  const dialog=$('assembly'),proof=$('proof'),pageSelect=$('pdfPage')
+  const controls=['pdfX','pdfY','pdfWidth','pdfAngle'].map($)
+  const mode=$('pdfMode')
+  let order=[],future=[],drag=null
+  const mm=72/25.4
+  let libraries,reader,writer,original,sourceDoc,diagram,output,epoch=0,timer,history=[],last
+  const words=()=>{$('compose').textContent=tr('Insert into PDF','Insertar en PDF')}
+  words()
+  $('lang').addEventListener('change',words)
+  function message(s,error=false){
+    $('pdfState').textContent=s
+    $('pdfState').dataset.error=String(error)
+  }
+  const compare=$('pdfCompare'),baseCanvas=$('pdfOriginal')
+  function compareView(active){
+    baseCanvas.hidden=!active
+    proof.hidden=active
+    compare.setAttribute('aria-pressed',String(active))
+    compare.textContent=active?tr('Show copy','Ver copia'):tr('Show original','Ver original')
+    $('pdfSave').disabled=active||!output
+  }
+  compare.onclick=()=>compareView(baseCanvas.hidden)
+  function discard(){
+    epoch++
+    clearTimeout(timer)
+    output=null
+    compare.disabled=true
+    compareView(false)
+    $('pdfSave').disabled=true
+  }
+  function resetPdf(){
+    discard()
+    drag=null
+    $('pdfGhost').hidden=true
+    sourceDoc?.loadingTask.destroy()
+    original=sourceDoc=null
+    pageSelect.replaceChildren()
+    $('miniatures').replaceChildren()
+    mode.value='overlay'
+    order=[]
+    future=[]
+    $('pdfRedo').disabled=true
+    history=[]
+    last=null
+    $('pdfUndo').disabled=true
+    proof.width=proof.height=1
+    delete baseCanvas.dataset.key
+    baseCanvas.width=baseCanvas.height=1
+    for(const el of controls)el.value=''
+  }
+  async function librariesReady(){
+    if(!libraries)libraries=(async()=>{
+      const urls=pdfAssets.map(b=>URL.createObjectURL(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'text/javascript'})))
+      reader=await import(urls[0])
+      reader.GlobalWorkerOptions.workerSrc=urls[1]
+      writer=await import(urls[2])
+    })()
+    await libraries
+  }
+  $('compose').onclick=()=>{
+    if(!paper?.ok||dirty)return
+    diagram=paper.svg.cloneNode(true)
+    resetPdf()
+    $('pdfFile').value=''
+    $('pdfLicenses').textContent=notices
+    const labels={
+      pdfModeLabel:['Placement','Inserción'],over:['On this page','Sobre la página'],before:['A4 before','A4 antes'],after:['A4 after','A4 después'],
+      earlier:['↑ Move','↑ Mover'],later:['↓ Move','↓ Mover'],pdfRedo:['Redo','Rehacer'],
+      pdfFileLabel:['Local document','Documento local'],pdfTarget:['Original page','Página original'],
+      pdfWidthLabel:['Width · mm','Ancho · mm'],pdfAngleLabel:['Rotation · °','Giro · °'],
+      pdfFit:['Fit','Ajustar'],pdfUndo:['Undo','Deshacer'],pdfClose:['Close','Cerrar'],
+      pdfSave:['Download copy','Descargar copia'],
+      pdfHint:['Local only · 20 MB / 60 pages. Use a plain PDF without forms, signatures or encryption.','Solo local · 20 MB / 60 páginas. Usá un PDF simple sin formularios, firmas ni cifrado.'],
+      pdfNote:['X and Y from the visible top left. Drag the diagram or click to centre it. Check for covered text. The original stays unchanged.',
+        'X e Y desde la esquina superior izquierda visible. Arrastrá el diagrama o pulsá para centrarlo. Revisá si cubre texto. Se conserva el original.']
+    }
+    for(const [id,pair] of Object.entries(labels))$(id).textContent=tr(...pair)
+    $('pdfTitle').textContent='DFDForge · '+viewName(view.value)
+    message(tr('Choose a PDF.','Elegí un PDF.'))
+    dialog.showModal()
+  }
+  $('pdfClose').onclick=()=>dialog.close()
+  dialog.onclose=resetPdf
+  const openPdf=bytes=>reader.getDocument({data:bytes.slice(),isEvalSupported:false,useWasm:false,
+    useSystemFonts:true,stopAtErrors:true,disableAutoFetch:true,disableStream:true,maxImageSize:16000000}).promise
+  async function renderPage(page,width){
+    const natural=page.getViewport({scale:1})
+    const scale=Math.min(width/natural.width,2000/natural.height)
+    const viewport=page.getViewport({scale}),c=document.createElement('canvas')
+    c.width=Math.ceil(viewport.width)
+    c.height=Math.ceil(viewport.height)
+    await page.render({canvasContext:c.getContext('2d'),viewport}).promise
+    return c
+  }
+  $('pdfFile').onchange=async()=>{
+    const file=$('pdfFile').files[0]
+    resetPdf()
+    const id=epoch
+    if(!file)return
+    message(tr('Reading pages…','Leyendo páginas…'))
+    try{
+      if(file.size>20000000||file.size<12)throw Error('SIZE')
+      await librariesReady()
+      const bytes=new Uint8Array(await file.arrayBuffer())
+      if(!new TextDecoder().decode(bytes.subarray(0,8)).startsWith('%PDF-'))throw Error('HEADER')
+      const pdf=await writer.PDFDocument.load(bytes,{updateMetadata:false,throwOnInvalidObject:true})
+      if(pdf.getPageCount()>60||!pdf.getPageCount())throw Error('PAGES')
+      for(const [,obj] of pdf.context.enumerateIndirectObjects()){
+        if(obj instanceof writer.PDFDict&&['AcroForm','SigFlags','ByteRange','XFA','OpenAction','AA','JS','JavaScript','EmbeddedFiles','RichMediaContent'].some(k=>obj.has(writer.PDFName.of(k))))throw Error('ACTIVE')
+      }
+      if(id!==epoch)return
+      const doc=await openPdf(bytes)
+      if(id!==epoch){await doc.loadingTask.destroy();return}
+      sourceDoc=doc
+      const thumbs=[]
+      for(let i=1;i<=doc.numPages;i++){
+        const p=await doc.getPage(i)
+        const size=p.getViewport({scale:1})
+        if(size.width<72||size.height<72||size.width>5000||size.height>5000)throw Error('PAGE_SIZE')
+        if(p.userUnit!==1||![0,90,180,270].includes(p.rotate))throw Error('GEOMETRY')
+        const c=await renderPage(p,110)
+        if(id!==epoch)return
+        const button=document.createElement('button')
+        button.dataset.page=String(i)
+        button.append(c,String(i))
+        button.onclick=()=>{pageSelect.value=String(i);fitPage()}
+        thumbs.push(button)
+      }
+      if(id!==epoch)return
+      order=thumbs.map((_,i)=>i+1)
+      original=bytes
+      $('miniatures').append(...thumbs)
+      for(let i=1;i<=doc.numPages;i++)pageSelect.append(new Option(i+' / '+doc.numPages,String(i)))
+      await fitPage()
+    }catch(e){
+      if(id!==epoch)return
+      resetPdf()
+      message(tr('Cannot open this PDF. Check limits, protection, forms or file integrity.','No se pudo abrir. Revisá límites, protección, formularios o integridad del PDF.'),true)
+    }
+  }
+  function values(){return [Number(pageSelect.value),...controls.map(e=>e.valueAsNumber),mode.value,order.join(',')]}
+  async function sheetViewport(n){
+    if(mode.value==='overlay')return (await sourceDoc.getPage(n)).getViewport({scale:1})
+    const width=(diagram.viewBox.baseVal.width+20)*mm,height=(diagram.viewBox.baseVal.height+20)*mm
+    return {width,height,convertToPdfPoint:(x,y)=>[x,height-y]}
+  }
+  function setValues([page,...v]){
+    pageSelect.value=String(page)
+    controls.forEach((el,i)=>el.value=String(Math.round(v[i]*100)/100))
+    if(v[4])mode.value=v[4]
+    if(v[5])order=v[5].split(',').map(Number)
+  }
+  async function fitPage(){
+    if(!original)return
+    discard()
+    const id=epoch,n=Number(pageSelect.value)
+    const viewport=await sheetViewport(n)
+    if(id!==epoch)return
+    const box=diagram.viewBox.baseVal
+    const width=Math.min((viewport.width/mm-20)/box.width,(viewport.height/mm-20)/box.height,1)*box.width
+    setValues([n,(viewport.width/mm-width)/2,(viewport.height/mm-width*box.height/box.width)/2,width,0])
+    refresh()
+  }
+  pageSelect.onchange=fitPage
+  $('pdfFit').onclick=fitPage
+  mode.onchange=fitPage
+  function move(delta){
+    const i=order.indexOf(Number(pageSelect.value)),j=i+delta
+    if(i<0||j<0||j>=order.length)return
+    order.splice(j,0,order.splice(i,1)[0])
+    refresh()
+  }
+  $('earlier').onclick=()=>move(-1)
+  $('later').onclick=()=>move(1)
+  function restore(from,to){
+    if(!from.length)return
+    to.push(last)
+    setValues(from.pop())
+    last=values()
+    refresh()
+  }
+  $('pdfUndo').onclick=()=>restore(history,future)
+  $('pdfRedo').onclick=()=>restore(future,history)
+  for(const el of controls)el.oninput=()=>{
+    discard()
+    message(tr('Updating…','Actualizando…'))
+    timer=setTimeout(refresh,210)
+  }
+  proof.onpointerdown=e=>{
+    if(!output||e.button!==0)return
+    const [n,x,y,w,angle]=values(),box=diagram.viewBox.baseVal
+    const rect=proof.getBoundingClientRect()
+    const sx=rect.width/Number(proof.dataset.w),sy=rect.height/Number(proof.dataset.h)
+    drag={n,x,y,w,h:w*box.height/box.width,angle,rect,sx,sy,X:e.clientX,Y:e.clientY,id:e.pointerId}
+    proof.setPointerCapture(e.pointerId)
+    $('pdfSave').disabled=true
+  }
+  proof.onpointermove=e=>{
+    if(!drag||e.pointerId!==drag.id)return
+    const d=drag,ghost=$('pdfGhost')
+    Object.assign(ghost.style,{left:d.rect.left+d.x*d.sx+e.clientX-d.X+'px',top:d.rect.top+d.y*d.sy+e.clientY-d.Y+'px',
+      width:d.w*d.sx+'px',height:d.h*d.sy+'px',transform:'rotate('+d.angle+'deg)'})
+    ghost.hidden=false
+  }
+  proof.onpointercancel=()=>{
+    drag=null
+    $('pdfGhost').hidden=true
+    $('pdfSave').disabled=!output
+  }
+  proof.onpointerup=e=>{
+    if(!drag||e.pointerId!==drag.id)return
+    const d=drag,dx=e.clientX-d.X,dy=e.clientY-d.Y
+    const click=Math.hypot(dx,dy)<3
+    drag=null
+    $('pdfGhost').hidden=true
+    setValues([d.n,click?(e.clientX-d.rect.left)/d.sx-d.w/2:d.x+dx/d.sx,
+      click?(e.clientY-d.rect.top)/d.sy-d.h/2:d.y+dy/d.sy,d.w,d.angle])
+    refresh()
+  }
+  function colour(hex){
+    if(!hex||hex==='none')return undefined
+    if(hex==='white')return writer.rgb(1,1,1)
+    const h=hex.length===4?hex.slice(1).split('').map(c=>c+c).join(''):hex.slice(1)
+    return writer.rgb(...[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255))
+  }
+  async function draw(page,doc,viewport,x,y,width,angle){
+    const {pushGraphicsState,popGraphicsState,concatTransformationMatrix,StandardFonts}=writer
+    const normal=await doc.embedFont(StandardFonts.Helvetica)
+    const bold=await doc.embedFont(StandardFonts.HelveticaBold)
+    const {width:W,height:H}=diagram.viewBox.baseVal
+    const k=width*mm/W,t=angle*Math.PI/180,c=Math.cos(t),s=Math.sin(t)
+    function screen(u,v){
+      const a=u-W/2,b=v-H/2
+      return [x*mm+k*(W/2+a*c-b*s),y*mm+k*(H/2+a*s+b*c)]
+    }
+    const corners=[[0,0],[W,0],[0,H],[W,H]].map(([u,v])=>screen(u,v))
+    if(!(width>0)||![x,y,width,angle].every(Number.isFinite)||Math.abs(angle)>360||
+       corners.some(([a,b])=>a<-.001||b<-.001||a>viewport.width+.001||b>viewport.height+.001))throw Error('CLIP')
+    const toPDF=(u,v)=>viewport.convertToPdfPoint(...screen(u,v))
+    const [tx,ty]=toPDF(0,0),[ax,ay]=toPDF(1,0),[bx,by]=toPDF(0,-1)
+    page.pushOperators(pushGraphicsState(),concatTransformationMatrix(ax-tx,ay-ty,bx-tx,by-ty,tx,ty),writer.setLineJoin(writer.LineJoinStyle.Round))
+    page.drawRectangle({x:0,y:-H,width:W,height:H,color:writer.rgb(1,1,1)})
+    // Standard Helvetica has a taller extraction box than the browser font.
+    // Re-centre each contiguous multiline run around its existing baseline mean.
+    const baselines=new Map()
+    for(const el of diagram.children){
+      if(!el.dataset.label||baselines.has(el))continue
+      const run=[el]
+      let next=el.nextElementSibling
+      while(next?.dataset.label===el.dataset.label&&next.getAttribute('x')===el.getAttribute('x')){
+        run.push(next)
+        next=next.nextElementSibling
+      }
+      const mean=run.reduce((sum,line)=>sum+Number(line.getAttribute('y')),0)/run.length
+      run.forEach((line,i)=>baselines.set(line,mean+(i-(run.length-1)/2)*Number(el.getAttribute('font-size'))*1.42))
+    }
+    for(const el of diagram.children){
+      const attr=a=>el.getAttribute(a),num=a=>Number(attr(a))
+      const style={color:colour(attr('fill')),borderColor:colour(attr('stroke')),borderWidth:num('stroke-width')}
+      const X=num('x'),Y=-(baselines.get(el)??num('y'))
+      switch(el.localName){
+        case 'title':break
+        case 'rect':page.drawRectangle({...style,x:X,y:Y-num('height'),width:num('width'),height:num('height')});break
+        case 'ellipse':page.drawEllipse({...style,x:num('cx'),y:-num('cy'),xScale:num('rx'),yScale:num('ry')});break
+        case 'line':page.drawLine({start:{x:num('x1'),y:-num('y1')},end:{x:num('x2'),y:-num('y2')},color:style.borderColor,thickness:style.borderWidth});break
+        case 'path':{
+          const m=el.transform.baseVal.consolidate()?.matrix
+          if(m)page.pushOperators(pushGraphicsState(),concatTransformationMatrix(m.a,-m.b,-m.c,m.d,m.e,-m.f))
+          page.drawSvgPath(attr('d'),{...style,x:0,y:0})
+          if(m)page.pushOperators(popGraphicsState())
+          break
+        }
+        case 'text':{
+          const font=num('font-weight')===700?bold:normal,size=num('font-size')
+          const offset=font.widthOfTextAtSize(el.textContent,size)*({start:0,middle:.5,end:1}[attr('text-anchor')]??0)
+          page.drawText(el.textContent,{x:X-offset,y:Y,size,font,color:style.color})
+          break
+        }
+        default:throw Error('SVG')
+      }
+    }
+    page.pushOperators(popGraphicsState())
+    return corners
+  }
+  // Conservative axis-aligned extent. The source can also contain unlabelled art.
+  async function coversText(page,viewport,corners){
+    const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1])
+    const {items}=await page.getTextContent()
+    return items.some(item=>{
+      if(!item.str?.trim())return false
+      const [a,b,,,x,y]=reader.Util.transform(viewport.transform,item.transform)
+      const h=Math.hypot(a,b)||1
+      const u=x+a/h*item.width,v=y+b/h*item.width
+      return Math.max(x,u)+h>Math.min(...xs)&&Math.min(x,u)-h<Math.max(...xs)&&
+        Math.max(y,v)+h>Math.min(...ys)&&Math.min(y,v)-h<Math.max(...ys)
+    })
+  }
+  async function refresh(){
+    discard()
+    if(!original)return
+    const id=epoch,state=values(),[n,x,y,w,r]=state
+    if(last&&last.some((v,i)=>v!==state[i])&&last.slice(0,5).every(Number.isFinite)){
+      future=[]
+      history.push(last)
+      if(history.length>40)history.shift()
+    }
+    last=state
+    $('pdfUndo').disabled=!history.length
+    $('pdfRedo').disabled=!future.length
+    const slot=order.indexOf(n)
+    $('earlier').disabled=slot<=0
+    $('later').disabled=slot===order.length-1
+    const thumbs=Array.from($('miniatures').children)
+    for(const page of order){
+      const button=thumbs.find(b=>Number(b.dataset.page)===page)
+      button.setAttribute('aria-pressed',String(page===n))
+      $('miniatures').append(button)
+    }
+    message(tr('Rendering copy…','Preparando copia…'))
+    let check
+    try{
+      const viewport=await sheetViewport(n)
+      if(id!==epoch)return
+      const insertion=mode.value
+      const sequence=order.slice()
+      const index=slot+Number(insertion==='after')
+      const doc=await writer.PDFDocument.load(original.slice(),{updateMetadata:false})
+      const originalPages=doc.getPages()
+      for(const [i,num] of sequence.entries()){
+        const pages=doc.getPages(),j=pages.indexOf(originalPages[num-1])
+        if(j===i)continue
+        const item=pages[j]
+        doc.removePage(j)
+        doc.insertPage(i,item)
+      }
+      const destination=insertion==='overlay'?doc.getPage(slot):doc.insertPage(index,[viewport.width,viewport.height])
+      const corners=await draw(destination,doc,viewport,x,y,w,r)
+      const originalPage=await sourceDoc.getPage(n)
+      const covered=insertion==='overlay'&&await coversText(originalPage,viewport,corners)
+      if(id!==epoch)return
+      if(baseCanvas.dataset.key!==String(n)){
+        const plain=await renderPage(originalPage,1400)
+        if(id!==epoch)return
+        baseCanvas.width=plain.width
+        baseCanvas.height=plain.height
+        baseCanvas.getContext('2d').drawImage(plain,0,0)
+        baseCanvas.dataset.key=String(n)
+      }
+      const bytes=await doc.save({useObjectStreams:false,updateFieldAppearances:false})
+      if(id!==epoch)return
+      check=await openPdf(bytes)
+      const c=await renderPage(await check.getPage(index+1),1400)
+      if(id!==epoch)return
+      proof.width=c.width
+      proof.height=c.height
+      proof.dataset.w=viewport.width/mm
+      proof.dataset.h=viewport.height/mm
+      proof.getContext('2d').drawImage(c,0,0)
+      output=bytes
+      compare.disabled=false
+      $('pdfSave').disabled=false
+      const size=paper.minPt*w/diagram.viewBox.baseVal.width
+      message(tr('Output ','Salida ')+(index+1)+' / '+check.numPages+' · '+Math.round(viewport.width/mm)+' × '+Math.round(viewport.height/mm)+' mm · '+size.toFixed(1)+' pt'+
+        (size<9?tr(' · Below 9 pt, enlarge for print',' · Menos de 9 pt, ampliá para imprimir'):'')+
+        (covered?tr(' · May cover text. Compare original.',' · Puede tapar texto. Compará el original.'):''),size<9||covered)
+    }catch(e){
+      if(id!==epoch)return
+      proof.width=proof.height=1
+      message(e.message==='CLIP'?tr('Outside the page. Adjust or fit.','Fuera de la hoja. Corregí o ajustá.'):
+        tr('Cannot render this page or text. Check document and characters.','No se pudo representar la página o el texto. Revisá el documento y los caracteres.'),true)
+    }finally{await check?.loadingTask.destroy()}
+  }
+  $('pdfSave').onclick=()=>{
+    if(!output)return
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([output],{type:'application/pdf'}))
+    link.download='DFDForge-'+Date.now()+'.pdf'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  }
+}

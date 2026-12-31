@@ -19,6 +19,9 @@ def check(condition, message):
 
 links = 0
 for page in root.rglob("*.md"):
+    # Third-party manuals and generated reports have independent link policies.
+    if page.relative_to(root).parts[0] in {"node_modules", "out", ".venv"}:
+        continue
     for ref in re.findall(r"\]\(([^)]+)\)", read(page)):
         target = (page.parent / ref).resolve()
         check(target.is_relative_to(root) and target.is_file(), ref)
