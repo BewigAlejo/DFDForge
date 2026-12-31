@@ -7,3 +7,7 @@ A4-02. Place rectangular terminators outside, elliptical processes in the middle
 A4-03. Require zero clipped labels, overlaps, unrelated node intersections and flow crossings. Count shared segments separately. Reject or diagnose failed candidates without shrinking text or dropping data. Failure to find a layout does not prove impossibility.
 
 A4-04. Compare synthetic 30, 40 and 50 event graphs with canonical routing, including shared nodes and nonplanar cases. Keep the canonical editor available. Exact typography and mark offsets remain provisional.
+
+A4-05. Preview the current editor geometry without changing views. Report predicted print size, collisions and crossings. Flag truncated labels and low legibility. Keep the current model intact on cancel. Distinguish diagnostic printing from acceptance.
+
+A4-06. Compare full inline names with explicit legend codes for repeated sensors and logs, plus a handoff between pairs of processes. Verify all endpoints, arrow counts, ink bounds and effective font size in the PDF. Keep a separate stress case with many-to-many interactions.

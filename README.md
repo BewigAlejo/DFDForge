@@ -139,4 +139,8 @@ Guided tour / Visita guiada recorre ocho pasos de [abastecimiento](examples/supp
 
 Run `node benchmarks/a4.mjs` to build three offline previews in `out/`. Open `rings-50.html` at 100% and check the calibration line. With Playwright, Chromium and PyMuPDF installed, run `python tests/print_a4.py` to generate and check vector PDFs. Install the extra test dependency with `python -m pip install pymupdf`.
 
-Each synthetic channel receives one reading and writes one sample. The renderer places each channel in a separate angular sector, using short IDs and a legend. At 50 channels the inner ring has very little clearance. This benchmark checks only this topology. It does not route arbitrary editor models or certify readability. The canonical editor remains unchanged as the default.
+Each synthetic channel receives one reading and writes one sample. Odd channels forward an alert to the next channel. The renderer places each channel in a separate angular sector, using short IDs and a legend. At 50 channels the inner ring has very little clearance. This benchmark checks only this topology. It does not route arbitrary editor models or certify readability. The canonical editor remains unchanged as the default.
+
+The **A4 / PDF** button previews the current editor drawing on a landscape sheet. It reports the estimated type size, crossings and possible abbreviations. Choose the browser PDF destination at 100% scale with headers disabled for a draft. The separate sector benchmark is not a general editor routing mode.
+
+Run `node benchmarks/stress.mjs` to generate the dense counterexamples. Each event has two incoming signals, a store write and at least one process handoff. The benchmark verifies flow identity and reports crossings and the effective text size after fitting the canonical drawing. These cases are intentionally outside the supported paired-channel topology.

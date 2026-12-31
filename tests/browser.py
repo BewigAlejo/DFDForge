@@ -79,6 +79,14 @@ with sync_playwright() as p:
             return download.value.path().read_text(encoding="utf-8")
 
         canonical = export("json")
+        with page.expect_popup() as opened:
+            page.click("#a4")
+        preview = opened.value
+        assert preview.locator("main svg").count() == 1
+        assert "pt" in preview.inner_text("header")
+        assert preview.locator("main svg polyline").count() == 200
+        preview.close()
+        assert canonical == export("json")
         page.check("#aliases")
         page.click("#wide")
         assert page.locator("[data-instance]").count() == 250

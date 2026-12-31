@@ -1,0 +1,29 @@
+import {layout} from '../packages/layout.mjs'
+import assert from 'node:assert/strict'
+import {writeFileSync,mkdirSync} from 'node:fs'
+
+mkdirSync('out',{recursive:true})
+for(const n of [30,40,50]){
+  const nodes=[],flows=[]
+  for(let i=0;i<3;i++){
+    nodes.push({id:'t'+i,kind:'entity',label:['Estacion meteorologica','Unidad de telemetria','Centro de mantenimiento'][i]})
+    nodes.push({id:'d'+i,kind:'store',label:['Historial de mediciones','Registro de incidencias','Catalogo de instrumentos'][i]})
+  }
+  const link=(source,target,term)=>flows.push({id:'F'+flows.length,source,target,term})
+  for(let i=0;i<n;i++){
+    const id='p'+i
+    nodes.push({id,kind:'event',label:'Validar lectura del instrumento '+(i+1)})
+    link('t'+i%3,id,'Medicion con sello de tiempo')
+    link('d'+(i+1)%3,id,'Parametros de calibracion')
+    link(id,'d'+i%3,'Lectura validada y normalizada')
+    link(id,'p'+(i+7)%n,'Resumen del intervalo anterior')
+    if(i%2===0)link(id,'p'+(i+1),'Alerta de desviacion')
+  }
+  const g={nodes,flows},copy=structuredClone(g),drawing=layout(g)
+  assert.deepEqual(g,copy)
+  assert.deepEqual(drawing.routes.map(r=>r.id).sort(),flows.map(f=>f.id).sort())
+  const pt=13*Math.min(277/drawing.width,190/drawing.height)*72/25.4
+  const result={n,flows:flows.length,pt,metrics:drawing.metrics}
+  console.log(result)
+  writeFileSync('out/stress-'+n+'.json',JSON.stringify({g,result},null,2))
+}

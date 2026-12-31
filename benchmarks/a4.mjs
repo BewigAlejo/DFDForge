@@ -1,4 +1,4 @@
-// A bounded print experiment. Each sector is one independent capture event.
+// A bounded print experiment. Each sector is one capture event, with a handoff per pair.
 import {writeFileSync,mkdirSync} from 'node:fs'
 import {layout} from '../packages/layout.mjs'
 import {topology} from './topologies.mjs'
@@ -16,18 +16,26 @@ for(const n of [30,40,50]){
     const id=String(i+1), angle=i*360/n
     nodes.push({id,kind:'event',label:id})
     flows.push({id:'a'+id,source:'T',target:id,term:'A'},{id:'b'+id,source:id,target:'D',term:'B'})
+    const paired=i%2===0
+    if(paired)flows.push({id:'c'+id,source:id,target:String(i+2),term:'C'})
+    const theta=Math.PI/n
+    const gap=71*Math.sin(theta)-3.45
     const text=(r,s)=>`<text transform="translate(0 -${r}) rotate(${angle>90&&angle<=270?180:0})" y="1.1">${s}</text>`
     // Split the shafts around the flow names, leaving a clear text corridor.
     sectors.push(`<g transform="rotate(${angle})">
       <rect data-ref="T" x="-4" y="-92" width="8" height="6"/>
-      <ellipse data-ref="${id}" cy="-71" rx="4" ry="3.5"/>
+      <ellipse data-ref="${id}" cy="-71" rx="3.45" ry="3.45"/>
       <path data-ref="D" d="M-2.8 -56h5.6M-2.8 -50h5.6"/>
       ${i?'<path d="M2 -92l2 1.5M.8 -56l2 1.5"/>':''}
-      <path data-flow="a${id}" d="M0 -86V-82M0 -78V-74.5m-1 -1.6l1 1.6 1 -1.6"/>
-      <path data-flow="b${id}" d="M0 -67.5V-64M0 -60V-56m-1 -1.6l1 1.6 1 -1.6"/>
+      <path data-flow="a${id}" d="M0 -86V-82M0 -78V-74.45m-1 -1.6l1 1.6 1 -1.6"/>
+      <path data-flow="b${id}" d="M0 -67.55V-64M0 -60V-56m-1 -1.6l1 1.6 1 -1.6"/>
       ${text(89,'T')}${text(80,'A')}${text(71,id)}${text(62,'B')}${text(53,'D')}
-    </g>`)
+    </g>
+    ${paired?`<g transform="rotate(${angle+180/n}) translate(0 ${-71*Math.cos(theta)})">
+      <path data-flow="c${id}" d="M${-gap} 0H${gap}m-1 -.6l1 .6 -1 .6" stroke="#b24516" stroke-width=".35"/>
+    </g>`:''}`)
   }
+  // Use the visible legend as the key for all recurring terms.
   const graph={nodes,flows},before=structuredClone(graph)
   const canonical=layout(graph).metrics
   assert.deepEqual(graph,before)
@@ -35,13 +43,17 @@ for(const n of [30,40,50]){
     <style>text{font:3.2px Arial;text-anchor:middle;fill:#10263c;stroke:none}</style>
     <g transform="translate(148.5 105)" fill="none" stroke="#153957" stroke-width=".24">
       ${sectors.join('')}
-      <text y="-10" style="font-size:5px">DFDForge / ${n}</text>
-      <text y="0">T = sensor    A = reading</text>
-      <text y="6">1–${n} = record by channel</text>
-      <text y="12">B = sample    D = log</text>
+      <text y="-20" style="font-size:5px;font-weight:bold">DFDForge / ${n}</text>
+      <text y="-12">T   Estación de telemetría</text>
+      <text y="-6">A   Medición con sello de tiempo</text>
+      <text y="0">1-${n}   Validar lectura por canal</text>
+      <text y="6">B   Muestra normalizada</text>
+      <text y="12">D   Historial de mediciones</text>
+      <text y="20" style="fill:#b24516">C   Alerta entre canales (naranja)</text>
+      <text y="27">Diagonal = copia visual</text>
     </g>
-    <path d="M10 195v2h100v-2" stroke="#153957" stroke-width=".25" fill="none"/>
-    <text x="60" y="195">100 mm</text>
+    <path d="M12 195v2h100v-2" stroke="#153957" stroke-width=".25" fill="none"/>
+    <text x="62" y="195">100 mm</text>
   </svg>`
   assert.deepEqual([...svg.matchAll(/data-flow="([^"]+)"/g)].map(m=>m[1]),flows.map(f=>f.id))
   writeFileSync('out/rings-'+n+'.html',`<!doctype html><meta charset="utf-8"><style>@page{size:297mm 210mm;margin:0}body{margin:0}svg{display:block}</style>${svg}`)

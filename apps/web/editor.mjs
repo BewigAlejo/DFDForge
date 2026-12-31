@@ -56,7 +56,7 @@ function invalidate(){
   status('pending',source.value.trim()?tr('Analyze changes','Analizar cambios'):tr('Empty source','Fuente vacía'))
   $('tableTitle').textContent=tr(...labels.tableTitle)
   for(const id of ['legend','issues','canvas','data','scope','ids']) $(id).replaceChildren()
-  for(const id of ['json','mmd','svg','back','view','less','more']) $(id).disabled=true
+  for(const id of ['json','mmd','svg','a4','back','view','less','more']) $(id).disabled=true
   historyStack.length=0
 }
 const columnES={source:'origen',target:'destino',term:'término',line:'línea',mode:'modo',condition:'condición',
@@ -223,7 +223,7 @@ function render(){
         tr('Review responsibilities and shared state','Revisar responsabilidades y estado compartido')
     }
   }
-  for(const id of ['svg','less','more']) $(id).disabled=!image
+  for(const id of ['svg','a4','less','more']) $(id).disabled=!image
 }
 function run(){
   const previous=view.value
@@ -306,6 +306,30 @@ $('save').onclick=()=>{
 }
 $('mmd').onclick=()=>download('mmd',toMermaid(result,view.value))
 $('json').onclick=()=>download('json',JSON.stringify(result,null,2))
+$('a4').onclick=()=>{
+  if(!geometry)return
+  const preview=window.open('','_blank')
+  if(!preview){alert(tr('Allow the preview window','Permita abrir la vista previa'));return}
+  preview.opener=null
+  const doc=preview.document, full=renderSvg(geometry)
+  doc.title='DFDForge / A4'
+  const style=doc.createElement('style')
+  style.textContent='@page{size:297mm 210mm;margin:0}body{margin:0;background:#e1ebef;font:16px system-ui}header{padding:12px;color:#142d42}button{padding:8px;margin-right:10px}main{background:white;box-sizing:border-box;width:297mm;height:210mm;padding:10mm}svg{display:block;width:277mm;height:190mm}@media print{header{display:none}}'
+  doc.head.append(style)
+  const bar=doc.createElement('header'), sheet=doc.createElement('main'), print=doc.createElement('button')
+  print.textContent=tr('Print draft / PDF','Imprimir borrador / PDF')
+  print.onclick=()=>preview.print()
+  const pt=13*Math.min(277/geometry.width,190/geometry.height)*72/25.4
+  const {crossings,shared,nodeHits,labelHits,boxHits}=geometry.metrics
+  const shortened=[...full.querySelectorAll('text')].some(t=>t.textContent.endsWith('.'))
+  const failed=pt<9||crossings||shared||nodeHits||labelHits||boxHits||shortened
+  bar.append(print,(failed?tr('Check required','Revisar'):tr('Draft','Borrador'))+
+    ' | A4 · 10 mm · '+pt.toFixed(2)+' pt · '+crossings+tr(' crossings',' cruces')+
+    ' · '+(shared+nodeHits+labelHits+boxHits)+tr(' conflicts',' conflictos')+
+    (shortened?tr(' · Possible abbreviation',' · Posible abreviatura'):''))
+  sheet.append(full)
+  doc.body.append(bar,sheet)
+}
 $('svg').onclick=()=>{
   const full=renderSvg(geometry)
   const description=full.querySelector('desc')??document.createElementNS(full.namespaceURI,'desc')
