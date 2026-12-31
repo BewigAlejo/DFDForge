@@ -245,9 +245,9 @@ function render(){
           canvas.replaceChildren(image)
         }else{
           canvas.classList.add('named')
-          $('legend').textContent=tr('Named A4 · ','A4 con nombres · ')+paper.minPt.toFixed(2)+' pt · '+paper.copies+tr(' copies',' copias')
+          $('legend').textContent=tr('Named A4 · ','A4 con nombres · ')+paper.minPt.toFixed(2)+' pt · '+paper.copies+(paper.copies===1?tr(' copy',' copia'):tr(' copies',' copias'))
           for(const id of ['find','locate','clear']) $(id).hidden=true
-          zoom=Math.min(4,Math.max(1,(canvas.clientWidth-3)/277))
+          zoom=Math.min(4,Math.max(1,(canvas.clientWidth-3)/image.viewBox.baseVal.width))
         }
       }
       resize()
@@ -406,8 +406,8 @@ function previewA4(rings,separate=false){
 $('svg').onclick=()=>{
   if(paper?.ok){
     const full=paper.svg.cloneNode(true)
-    full.setAttribute('width','277mm')
-    full.setAttribute('height','190mm')
+    full.setAttribute('width',paper.portrait?'190mm':'277mm')
+    full.setAttribute('height',paper.portrait?'277mm':'190mm')
     download('svg',new XMLSerializer().serializeToString(full))
     return
   }
@@ -474,7 +474,7 @@ $('more').onclick=()=>scaleTo(Math.min(paper?.ok?10:3,zoom*1.4))
 $('less').onclick=()=>scaleTo(Math.max(.01,zoom/1.4))
 $('fit').onclick=()=>{
   if(!image)return
-  zoom=paper?.ok?Math.min(4,(canvas.clientWidth-4)/277,(window.innerHeight*.59-4)/190):Math.min(1,(canvas.clientWidth-4)/geometry.width,(window.innerHeight*.59-4)/geometry.height)
+  zoom=paper?.ok?Math.min(4,(canvas.clientWidth-4)/image.viewBox.baseVal.width,(window.innerHeight*.59-4)/image.viewBox.baseVal.height):Math.min(1,(canvas.clientWidth-4)/geometry.width,(window.innerHeight*.59-4)/geometry.height)
   resize()
   canvas.scrollTo(0,0)
 }
@@ -687,7 +687,7 @@ function explainPaper(p){
   const notice=$('paperNotice')
   const cause={
     UNNAMED:tr('Add a caption to each flow','Agregá un nombre a cada flujo'),
-    CAPACITY:tr('Search limit: 7 processes, 30 flows or 14 connections per symbol','Límite de búsqueda: 7 procesos, 30 flujos o 14 conexiones por símbolo'),
+    CAPACITY:tr('First layout limit: 7 processes, 30 flows or 14 connections per symbol','Límite del primer trazado: 7 procesos, 30 flujos o 14 conexiones por símbolo'),
     GEOMETRY:tr('Route conflicts','Conflictos de trazado'),
     LABELS:tr('No space for labels','Falta espacio para etiquetas'),
     TEXT:tr('Text outside the print area or overlapping','Texto fuera del área o superpuesto'),
@@ -698,6 +698,9 @@ function explainPaper(p){
     ' · '+p.nodes+tr(' nodes',' nodos')+' · '+p.flows+tr(' flows',' flujos')+
     (p.maxLoad?' · '+tr('peak connections ','máximo de conexiones ')+p.maxLoad:'')+
     (p.crossings!=null?' · '+p.crossings+tr(' crossings',' cruces')+' · '+p.conflicts+tr(' conflicts',' conflictos'):'')+
+    (p.units?' · '+p.units+tr(' lanes, available pitch ',' carriles, paso disponible ')+
+      p.pitch.toFixed(2)+tr(' mm landscape / ',' mm horizontal / ')+p.portraitPitch.toFixed(2)+
+      tr(' mm portrait. Minimum lane pitch 6.2 mm for process bands',' mm vertical. Paso mínimo de 6,2 mm para bandas de procesos'):'')+
     (p.bound?' · '+tr('at least ','al menos ')+p.bound+tr(' copies required by edge count',' copias por cota de aristas'):'')+
     tr('. Open an event or group. The full view remains available.','. Abrí un evento o grupo. La vista completa sigue disponible.')
   const group=result.ir.groups.find(g=>'group/'+g.id===view.value)
@@ -712,6 +715,13 @@ function explainPaper(p){
     button.onclick=()=>{view.value=key;view.onchange()}
     links.append(button)
   }
+  if(!group&&result.ir.groups.length){
+    const book=document.createElement('button')
+    book.id='groupBook'
+    book.textContent=tr('Group PDF · ','PDF de grupos · ')+result.ir.groups.length+tr(' pages',' páginas')
+    book.onclick=()=>projectionBook('group')
+    links.prepend(book)
+  }
   notice.append(links)
 }
 $('named').onclick=()=>{
@@ -720,11 +730,12 @@ $('named').onclick=()=>{
   if(!plan.ok){explainPaper(plan);$('paperNotice').scrollIntoView({block:'center'});return}
   printNamed([plan],viewName(view.value))
 }
-$('eventBook').onclick=()=>{
+$('eventBook').onclick=()=>projectionBook('event')
+function projectionBook(kind){
   if(dirty||!result?.views)return
   const plans=[]
   for(const [key,g] of Object.entries(result.views)){
-    if(!key.startsWith('event/'))continue
+    if(!key.startsWith(kind+'/'))continue
     const p=makePaper(g,key)
     if(!p.ok){
       view.value=key
@@ -735,7 +746,7 @@ $('eventBook').onclick=()=>{
     }
     plans.push(p)
   }
-  if(plans.length)printNamed(plans,tr('Events','Eventos'),true)
+  if(plans.length)printNamed(plans,kind==='group'?tr('Groups','Grupos'):tr('Events','Eventos'),kind)
 }
 function printNamed(plans,title,book=false){
   const preview=window.open('','_blank')
@@ -745,14 +756,15 @@ function printNamed(plans,title,book=false){
   doc.title='DFDForge · '+title
   const style=doc.createElement('style')
   style.textContent='@page{size:297mm 210mm;margin:0}body{margin:0;background:#e6eef1;font:16px system-ui}header{padding:12px;color:#16344b;position:sticky;left:0}button{background:#05665f;color:white;padding:10px 18px;border:none;border-radius:6px;margin-right:16px;font:inherit;cursor:pointer}main+main{break-before:page}main{width:297mm;height:210mm;box-sizing:border-box;padding:10mm;background:white}svg{display:block;width:277mm;height:190mm}@media print{header{display:none}main,body{background:transparent}}'
+  if(plans[0].portrait)style.textContent+='@page{size:210mm 297mm}main{width:210mm;height:297mm}svg{width:190mm;height:277mm}'
   doc.head.append(style)
   const bar=doc.createElement('header'),print=doc.createElement('button')
   print.textContent=tr('Print / Save PDF','Imprimir / Guardar PDF')
   print.onclick=()=>preview.print()
   const plan=plans[0]
-  const summary=book?plans.length+tr(' pages, one per event',' páginas, una por evento'):
-    plan.flows+tr(' flows',' flujos')+' · '+plan.copies+tr(' copies',' copias')
-  bar.append(print,'A4 · 100% · '+Math.min(...plans.map(p=>p.minPt)).toFixed(2)+' pt · '+summary)
+  const summary=book?plans.length+(book==='group'?tr(' pages, one per group',' páginas, una por grupo'):tr(' pages, one per event',' páginas, una por evento')):
+    plan.flows+tr(' flows',' flujos')+' · '+plan.copies+(plan.copies===1?tr(' copy',' copia'):tr(' copies',' copias'))
+  bar.append(print,plan.portrait?tr('A4 portrait · 100% · ','A4 vertical · 100% · '):'A4 · 100% · '+Math.min(...plans.map(p=>p.minPt)).toFixed(2)+' pt · '+summary)
   doc.body.append(bar)
   for(const [index,item] of plans.entries()){
     const sheet=doc.createElement('main')

@@ -1,6 +1,6 @@
 # Acceptance matrix
 
-Windows preview reviewed by automated checks. Twelve named print attempts remain blocked. No independent acceptance claimed.
+Windows preview reviewed by automated checks. Two named print attempts remain blocked. No independent acceptance claimed.
 
 ## IS01-03 | Model gates
 
@@ -13,12 +13,12 @@ Open workbench.html with tests/business_browser.py. Verify selection, text edits
 | System | Events | Preliminary flows | Named passes | Blocked | Copies on accepted sheets | Event book pages |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Maintenance | 3 | 14 | 9 | 0 | 2 | 3 |
-| Purchasing | 6 | 28 | 11 | 3 | 0 | 6 |
-| Library | 30 | 151 | 33 | 9 | 0 | 30 |
+| Purchasing | 6 | 28 | 14 | 0 | 8 | 6 |
+| Library | 30 | 151 | 40 | 2 | 18 | 30 |
 
-All 39 event diagrams and six event details passed. The maintenance preliminary uses nine appearances for eight canonical symbols. The unsplit attempt had two crossings. The one-copy result has zero. This is a bounded search. The PDF checks require one landscape page per diagram, vector paths, text, matching occurrence IDs, directed endpoints, all captions, zero measured crossings and zero overlapping word boxes. Minimum measured text was 9.64 pt and minimum ink clearance was 10.74 mm. The book checks independently verify page count, order, size, captions and vector output.
+All 39 event diagrams and six event details passed. The maintenance preliminary uses nine appearances for eight canonical symbols. The unsplit attempt had two crossings. The one-copy result has zero. This is a bounded search. The PDF checks require one landscape page per diagram, vector paths, text, matching occurrence IDs, directed endpoints, all captions, zero measured crossings and zero overlapping word boxes. Minimum measured text was 9.21 pt and minimum ink clearance was 10.74 mm. The book checks independently verify page count, order, size, captions and vector output.
 
-The simple bipartite controls use 9, 30, 40 and 50 edges with respective copy lower bounds of 1, 4, 8 and 12. These counts do not describe business events. Tests use both layout engines. The named search stops above seven processes, thirty flows or fourteen connections on one symbol. A dash indicates no accepted sheet or no route measured. Crossings on rejected attempts belong to the attempted named layout. They do not describe the fallback rendering.
+The simple bipartite controls use 9, 30, 40 and 50 edges with respective copy lower bounds of 1, 4, 8 and 12. These counts do not describe business events. Tests use both layout engines. The initial arc search stops above seven processes, thirty flows or fourteen connections on one symbol. A dash indicates no accepted sheet or no route measured. The second search checks side lanes. No crossings are assigned to an unplaced diagram.
 
 ## View matrix
 
@@ -33,11 +33,11 @@ The simple bipartite controls use 9, 30, 40 and 50 edges with respective copy lo
 | mantenimiento | detail/abrir | 4 | 5 | 0 | 0 | 0 | 9.64 | 10.74 | Pass |
 | mantenimiento | event/cerrar | 4 | 6 | 0 | 0 | 0 | 9.64 | 10.74 | Pass |
 | mantenimiento | event/analizar | 4 | 4 | 0 | 0 | 0 | 9.64 | 10.74 | Pass |
-| compras | preliminary | 12 | 28 | – | 19 | – | – | – | Route conflict |
+| compras | preliminary | 12 | 28 | 4 | 0 | 0 | 9.21 | 10.76 | Pass |
 | compras | context | 4 | 12 | 0 | 0 | 0 | 9.64 | 10.74 | Pass |
-| compras | abstract | 9 | 28 | – | – | – | – | – | Capacity |
+| compras | abstract | 9 | 28 | 2 | 0 | 0 | 9.21 | 10.76 | Pass |
 | compras | group/maestros | 3 | 4 | 0 | 0 | 0 | 9.64 | 10.76 | Pass |
-| compras | group/compras | 9 | 19 | – | 8 | – | – | – | Route conflict |
+| compras | group/compras | 9 | 19 | 2 | 0 | 0 | 9.21 | 10.76 | Pass |
 | compras | group/control | 5 | 5 | 0 | 0 | 0 | 9.64 | 10.76 | Pass |
 | compras | event/catalogar | 3 | 4 | 0 | 0 | 0 | 9.64 | 10.76 | Pass |
 | compras | event/solicitar | 5 | 5 | 0 | 0 | 0 | 9.64 | 10.76 | Pass |
@@ -48,14 +48,14 @@ The simple bipartite controls use 9, 30, 40 and 50 edges with respective copy lo
 | compras | event/reponer | 5 | 5 | 0 | 0 | 0 | 9.64 | 10.76 | Pass |
 | compras | detail/reponer | 6 | 6 | 0 | 0 | 0 | 9.64 | 10.76 | Pass |
 | biblioteca | preliminary | 43 | 151 | – | – | – | – | – | Capacity |
-| biblioteca | context | 6 | 57 | – | – | – | – | – | Capacity |
+| biblioteca | context | 6 | 57 | 0 | 0 | 0 | 9.21 | 10.76 | Pass |
 | biblioteca | abstract | 18 | 148 | – | – | – | – | – | Capacity |
-| biblioteca | group/membresias | 11 | 22 | – | 7 | – | – | – | Route conflict |
-| biblioteca | group/catalogo | 11 | 22 | – | 2 | – | – | – | Route conflict |
-| biblioteca | group/turnos | 11 | 25 | – | 8 | – | – | – | Route conflict |
-| biblioteca | group/circulacion | 13 | 31 | – | – | – | – | – | Capacity |
-| biblioteca | group/cobros | 14 | 27 | – | 23 | – | – | – | Route conflict |
-| biblioteca | group/informes | 16 | 24 | – | 26 | – | – | – | Route conflict |
+| biblioteca | group/membresias | 11 | 22 | 1 | 0 | 0 | 9.21 | 10.76 | Pass |
+| biblioteca | group/catalogo | 11 | 22 | 1 | 0 | 0 | 9.21 | 10.76 | Pass |
+| biblioteca | group/turnos | 11 | 25 | 2 | 0 | 0 | 9.21 | 10.76 | Pass |
+| biblioteca | group/circulacion | 13 | 31 | 6 | 0 | 0 | 9.21 | 10.76 | Pass |
+| biblioteca | group/cobros | 14 | 27 | 3 | 0 | 0 | 9.21 | 10.76 | Pass |
+| biblioteca | group/informes | 16 | 24 | 5 | 0 | 0 | 9.21 | 10.76 | Pass |
 | biblioteca | event/inscribir | 3 | 4 | 0 | 0 | 0 | 9.64 | 10.76 | Pass |
 | biblioteca | event/actualizar | 3 | 4 | 0 | 0 | 0 | 9.64 | 10.76 | Pass |
 | biblioteca | event/habilitar | 4 | 5 | 0 | 0 | 0 | 9.64 | 10.74 | Pass |
@@ -93,3 +93,38 @@ The simple bipartite controls use 9, 30, 40 and 50 edges with respective copy lo
 ## IS06 | Boundaries
 
 The editor embeds original examples and runs without a runtime dependency or external service. Text is drawn through DOM text nodes. File imports are size limited. Browser print and file destinations remain under local user control. Python packages are verification tools only. Generated evidence, backups and private source documents stay outside Git. The feature remains under review. No license selection or main-branch merge is implied.
+
+## IS10 | Change from 3de7b8f
+
+The original 53 accepted projections remain printable. The following ten sheets all have zero measured crossings and overlapping words, 9.21 pt minimum text and at least 10.7 mm ink clearance in Chrome. A capacity stop is a search limit. It is not a measured crossing count.
+
+| View | Previous stop | Copies now |
+| --- | --- | ---: |
+| Purchasing preliminary | 19 crossings | 4 |
+| Purchasing Figure 0 | peak 19 | 2 |
+| Purchasing orders group | 8 crossings | 2 |
+| Library context | 57 flows | 0 |
+| Membership | 7 crossings | 1 |
+| Catalogue | 2 crossings | 1 |
+| Reservations | 8 crossings | 2 |
+| Circulation | 31 flows | 6 |
+| Charges | 23 crossings | 3 |
+| Reports | 26 crossings | 5 |
+
+Two failures remain. The 30-event preliminary has 43 vertices and 102 distinct undirected incidences. Figure 0 has 18 vertices and 45 incidences. For a planar simple bipartite drawing with v vertices and c additional appearances, e ≤ 2(v+c)−4. Dropping parallel edges gives necessary lower bounds of 10 and 7 copies. These bounds neither guarantee a layout nor disprove one with more copies.
+
+The store side alone needs 94 and 91 flow labels respectively. Even under a relaxed single-column policy of one 9 pt em per line and no spacing, these require 298.45 and 288.925 mm, exceeding the 277 mm available in portrait before headers. With actual row slots the tested landscape and portrait pitches are 1.60/2.43 mm and 1.82/2.78 mm, below 6.2 mm. This rules out these single-band profiles. It does not rule out different routing and packing. Neither overview has been replaced by the event or group books.
+
+## IS11–13 | Larger examples and alternative outputs
+
+Run node benchmarks/library.mjs then python tests/library_scale.py. Acquisitions adds ten operations from a suggestion through budget execution. Preservation adds ten more from damage inspection through restoration, disposal and reporting. Each model is imported through the actual standalone file picker with networking disabled.
+
+| Events | Context flows | Preliminary flows | Figure 0 flows | Event pages | Context |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 30 | 57 | 151 | 148 | 30 | Landscape |
+| 40 | 77 | 199 | 182 | 40 | Portrait |
+| 50 | 97 | 251 | 234 | 50 | Portrait |
+
+Both larger contexts retain every role once and all directed flows. The PDF tests check vector output, 9 pt or more, page size, margins and word boxes. Both larger preliminaries and both Figure 0 attempts remain blocked. The larger models are additional scale checks outside the 65-view sample. The 30-event library group book has six separate landscape sheets. The blocked preliminary remains selected after preview.
+
+The business browser test runs offline, records attempted HTTP requests and compares the complete serialized analysis before and after editing, downloading, replacing and reimporting the saved source. This is a functional test of the standalone editor. It is not a general security certification.

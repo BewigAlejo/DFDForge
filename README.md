@@ -16,9 +16,9 @@ Use the event matrix, data and flow dictionaries, context, preliminary diagram, 
 
 ## Prepare a document
 
-**A4 / Names** opens a single landscape sheet. **Events PDF** prepares one sheet per event in declaration order. Allow the preview window, choose Print / Save PDF and use A4 landscape at 100% with no extra margins or browser headers. Check the preview on the target device.
+**A4 / Names** opens a single sheet. **Events PDF** prepares one sheet per event in declaration order. Allow the preview window, choose Print / Save PDF and use the preview orientation (usually A4 landscape) at 100% with no extra margins or browser headers. Check the preview on the target device.
 
-The named layout passed 53 of 65 measured views on Windows. Twelve dense views remain available for inspection but failed the named print check. Open the related group or event from the warning. The multi-page export covers events only. Coded diagrams, external JSON references and experimental layouts have separate limits. Inspect JSON for analysis data, SVG for artwork and Mermaid for an approximate rendering. Reopen the original .dfd to edit.
+The named layout passed 63 of 65 measured views on Windows. Two dense library views remain available for inspection but failed the named print check. Open the related group or event from the warning. The library warning also links to a separate six-page group book. Neither book replaces the failed overview. Coded diagrams, external JSON references and experimental layouts have separate limits. Inspect JSON for analysis data, SVG for artwork and Mermaid for an approximate rendering. Reopen the original .dfd to edit.
 
 ## Develop and verify
 
@@ -35,9 +35,15 @@ python tests/check.py
 python tests/browser.py
 python tests/ring_preview.py
 python tests/business_browser.py
+node benchmarks/library.mjs
+python tests/library_scale.py
 ```
 
 Set CHROMIUM to an installed Chromium executable to use that browser. The business test writes local PDFs, screenshots and a view matrix under out/business. Rebuild the standalone file after source changes.
+
+## Larger systems
+
+The library benchmark generates two additional editable .dfd files under out/business. Open biblioteca-40.dfd to include purchasing or biblioteca-50.dfd to add conservation. The 77- and 97-flow contexts print in portrait. The 40- and 50-page event books print in landscape. The full preliminaries and Figure 0 diagrams exceed both tested single-sheet profiles.
 
 ## Specification index
 
@@ -55,6 +61,7 @@ Set CHROMIUM to an installed Chromium executable to use that browser. The busine
 | 009-a4 | [changelog](specs/009-a4/changelog.md) · [decisions](specs/009-a4/decisions.md) · [design](specs/009-a4/design.md) · [evidence](specs/009-a4/evidence.md) · [requirements](specs/009-a4/requirements.md) · [tasks](specs/009-a4/tasks.md) |
 | 010-business | [changelog](specs/010-business/changelog.md) · [design](specs/010-business/design.md) · [evidence](specs/010-business/evidence.md) · [requirements](specs/010-business/requirements.md) · [tasks](specs/010-business/tasks.md) |
 | 011-pdf-editor | [requirements](specs/011-pdf-editor/requirements.md) |
+| 012-functional-branches | [requirements](specs/012-functional-branches/requirements.md) |
 
 ## Status
 

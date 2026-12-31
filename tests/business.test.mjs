@@ -1,4 +1,4 @@
-import {namedPlan} from '../packages/named.mjs'
+import {namedPlan,lanePlan} from '../packages/named.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -83,4 +83,30 @@ test('IS08 renamed data on an unchanged typed boundary breaks balance',()=>{
   const text=source('compras').replace(/(link det_mov_solicitar_1 .*?)"solicitud de compra"/,'$1"solicitud de devolución"')
   const codes=analyze(text).diagnostics.map(d=>d.code)
   assert.ok(codes.includes('MISSING_BOUNDARY')&&codes.includes('EXTRA_BOUNDARY'))
+})
+
+test('IS10 document lane capacity and preserve occurrence identity',()=>{
+  for(const [name,key,copies,units] of [
+    ['compras','preliminary',4],['compras','abstract',2],['compras','group/compras',2],
+    ['biblioteca','context',0],['biblioteca','preliminary',null,104],['biblioteca','abstract',null,91]
+  ]){
+    const {views,numbers}=analyze(source(name)),g=views[key]
+    const p=lanePlan(g,numbers,(t,s)=>t.length*s*.43,{ok:false})
+    if(units){
+      assert.equal(p.ok,false)
+      assert.equal(p.units,units)
+      const stores=g.nodes.filter(n=>n.kind==='store').map(n=>n.id)
+      const count=g.flows.filter(f=>stores.includes(f.source)||stores.includes(f.target)).length
+      assert.ok(count*9*25.4/72>277)
+      continue
+    }
+    assert.ok(p.ok,key)
+    assert.equal(p.copies,copies)
+    assert.equal(p.shapes.filter(s=>s.copy).length,copies)
+    assert.deepEqual(new Set(p.records.map(r=>r.f)),new Set(g.flows))
+    for(const {u,v,label} of p.records){
+      assert.equal(u.y,v.y)
+      assert.ok(Math.abs(u.x-v.x)>label.w*2+5)
+    }
+  }
 })

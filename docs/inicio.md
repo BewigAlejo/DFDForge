@@ -12,9 +12,9 @@ Abrí [workbench.html](../workbench.html) en Chrome de escritorio. Funciona sin 
 ## Preparar el informe
 
 - Elegí Mantenimiento y su DFD preliminar. La diagonal identifica una copia visual del mismo símbolo. Los flujos entran y salen por puertos distintos.
-- Pulsá **A4 / Nombres** y permití la ventana de vista previa. Seleccioná Imprimir / Guardar PDF, A4 horizontal, escala 100 %, sin márgenes adicionales ni encabezados del navegador. Revisá el resultado antes de entregar.
+- Pulsá **A4 / Nombres** y permití la ventana de vista previa. Seleccioná Imprimir / Guardar PDF, A4 con la orientación indicada en la vista previa, escala 100 %, sin márgenes adicionales ni encabezados del navegador. Revisá el resultado antes de entregar.
 - **PDF de eventos** prepara un documento de varias hojas, una por evento. En Biblioteca son 30 hojas. Si falla una, corregí el modelo o elegí una vista individual. Esta opción no reemplaza el preliminar.
-- Si una composición no cabe, el aviso indica la restricción y ofrece niveles relacionados. La tabla conserva las ocurrencias. Los códigos son una alternativa experimental. La opción con JSON requiere conservar también la referencia externa.
+- Si una composición no cabe, el aviso indica la restricción y ofrece niveles relacionados. En Biblioteca, el aviso del preliminar permite imprimir los seis grupos en un documento aparte. La tabla conserva las ocurrencias. Los códigos son una alternativa experimental. La opción con JSON requiere conservar también la referencia externa.
 - En pantallas pequeñas, ampliá el dibujo y desplazate por él. Las pruebas móviles usaron tamaños emulados. La impresión se comprobó en Chrome de escritorio.
 
 ## Convenciones

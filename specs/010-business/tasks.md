@@ -8,3 +8,7 @@
 - [x] IS08: reject caption drift on a typed boundary.
 - [x] IS09: test complete event books and prevent export after edits.
 - [ ] Review unresolved aggregate layouts and independent academic usability before release.
+- [x] IS10: compare all twelve failures, exact source and analysis round trip with offline browser.
+- [x] IS11–12: exercise 40 and 50 distinct events, portrait contexts and landscape books.
+- [x] IS13: six-page group export with retained overview diagnostic.
+- [ ] Resolve library preliminary and Figure 0 beyond the tested profiles. Keep acceptance open.

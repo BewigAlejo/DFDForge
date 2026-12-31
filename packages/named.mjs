@@ -220,23 +220,26 @@ export function namedPlan(graph,numbers={},measure){
 export function browserPlan(graph,numbers){
   const ctx=document.createElement('canvas').getContext('2d')
   const cache=new Map()
-  return namedPlan(graph,numbers,(text,size,bold)=>{
+  const measure=(text,size,bold)=>{
     const key=[text,size,bold].join('|')
     if(!cache.has(key)){
       ctx.font=(bold?'bold ':'')+'100px Arial'
       cache.set(key,ctx.measureText(text).width*size/100)
     }
     return cache.get(key)
-  })
+  }
+  const p=namedPlan(graph,numbers,measure)
+  return !p.ok&&['CAPACITY','LABELS','GEOMETRY'].includes(p.reason)?lanePlan(graph,numbers,measure,p):p
 }
 
 export function namedSvg(plan,title,subtitle,es=false){
   if(!plan.ok)throw Error(plan.reason)
   const ns='http://www.w3.org/2000/svg'
   const svg=document.createElementNS(ns,'svg')
-  svg.setAttribute('viewBox','0 0 277 190')
-  svg.setAttribute('width','277mm')
-  svg.setAttribute('height','190mm')
+  const W=plan.portrait?190:277,H=plan.portrait?277:190
+  svg.setAttribute('viewBox','0 0 '+W+' '+H)
+  svg.setAttribute('width',W+'mm')
+  svg.setAttribute('height',H+'mm')
   svg.setAttribute('role','img')
   svg.setAttribute('aria-label',title+' / '+subtitle)
   function add(tag,attrs,content){
@@ -255,8 +258,8 @@ export function namedSvg(plan,title,subtitle,es=false){
   add('rect',{x:1,y:1,width:1.4,height:10,fill:'#047669'})
   text(5,5.5,title,4.8,true,'start')
   text(5,10.8,subtitle,3.45,false,'start','#365974')
-  text(276,6,'DFDForge',4.1,true,'end','#047669')
-  add('path',{d:'M1 13H276M1 183H276',stroke:'#adc1cc','stroke-width':.25})
+  text(W-1,6,'DFDForge',4.1,true,'end','#047669')
+  add('path',{d:'M1 13H'+(W-1)+'M1 '+(H-7)+'H'+(W-1),stroke:'#adc1cc','stroke-width':.25})
   for(const s of plan.shapes){
     const {n,x,y,w,h}=s
     const style={'data-ref':n.id,'data-kind':n.kind,stroke:'#24445b','stroke-width':.42,fill:'#f3f7fa'}
@@ -273,13 +276,142 @@ export function namedSvg(plan,title,subtitle,es=false){
     add('rect',{x:b.x-b.w,y:b.y-b.h,width:b.w*2,height:b.h*2,fill:'white'})
     multiline(b.x,b.y,b,f.id)
   }
-  text(1,188,plan.appearances+(es?' símbolos  /  ':' symbols  /  ')+plan.flows+(es?' flujos':' flows'),3.4,false,'start')
-  text(276,188,plan.copies?(es?'Diagonal = copia visual':'Diagonal = visual copy'):'A4   /   297 × 210 mm',3.4,false,'end')
+  text(1,H-2,plan.appearances+(es?' símbolos  /  ':' symbols  /  ')+plan.flows+(es?' flujos':' flows'),3.4,false,'start')
+  text(W-1,H-2,plan.copies?(es?'Diagonal = copia visual':'Diagonal = visual copy'):plan.portrait?'A4   /   210 × 297 mm':'A4   /   297 × 210 mm',3.4,false,'end')
   return svg
 }
 
 export function inkFits(svg){
   const labels=[...svg.querySelectorAll('text')].map(el=>el.getBBox())
-  return labels.every((a,i)=>a.x>=0&&a.y>=0&&a.x+a.width<=277&&a.y+a.height<=190&&
+  return labels.every((a,i)=>a.x>=0&&a.y>=0&&a.x+a.width<=svg.viewBox.baseVal.width&&a.y+a.height<=svg.viewBox.baseVal.height&&
     !labels.slice(0,i).some(b=>a.x<b.x+b.width&&b.x<a.x+a.width&&a.y<b.y+b.height&&b.y<a.y+a.height))
+}
+
+// Each straight horizontal route has an exclusive ordinate. Dynamic programming
+// picks the end identities of each incidence block to maximize shared runs.
+export function lanePlan(graph,numbers,measure,previous){
+  const {nodes,flows}=graph
+  const peripheral=n=>['store','entity'].includes(n.kind)
+  const core=nodes.filter(n=>!peripheral(n))
+  const ends=new Map(nodes.map(n=>[n.id,n]))
+  if(!core.length||flows.some(f=>peripheral(ends.get(f.source))===peripheral(ends.get(f.target))))return previous
+  // Context has no store band. Partition whole roles across opposite arcs.
+  const context=core.length===1&&core[0].kind==='system'
+  const left=new Set()
+  if(context){
+    const actors=nodes.filter(n=>n.kind==='entity')
+    if(actors.length>12)return previous
+    const loads=actors.map(n=>flows.filter(f=>f.source===n.id||f.target===n.id).length)
+    let best=Infinity,mask=0
+    for(let i=1;i<2**actors.length-1;i++){
+      const delta=Math.abs(loads.reduce((s,w,j)=>s+((i>>j)&1?w:-w),0))
+      if(delta<best){mask=i;best=delta}
+    }
+    actors.forEach((n,j)=>{if((mask>>j)&1)left.add(n.id)})
+  }
+  const rows=core.map(n=>{
+    const sides=['store','entity'].map(kind=>{
+      const blocks=new Map()
+      for(const f of flows){
+        const id=f.source===n.id?f.target:f.target===n.id?f.source:null
+        if(!id)continue
+        if(context?left.has(id)!==(kind==='store'):ends.get(id)?.kind!==kind)continue
+        if(!blocks.has(id))blocks.set(id,[])
+        blocks.get(id).push(f)
+      }
+      const keys=[...blocks.keys()],options=[]
+      for(const first of keys)for(const last of keys){
+        if(first===last&&keys.length>1)continue
+        options.push([first,...keys.filter(k=>k!==first&&k!==last),...(first===last?[]:[last])])
+      }
+      return {blocks,options,count:[...blocks.values()].flat().length}
+    })
+    return {n,sides,load:Math.max(3,...sides.map(s=>s.count))}
+  })
+  const units=rows.reduce((a,r)=>a+r.load,0)
+  const portrait=context&&166/units<5.3
+  const pitch=(portrait?253:166)/units
+  const reason={...previous,units,pitch:166/units,portraitPitch:253/units,context}
+  if(core.length>6||pitch<(context?5.02:6.2)||rows.some(r=>r.sides.some(s=>!s.count)))return reason
+  function route(order,side){
+    let states=[{cost:0,path:[]}]
+    for(const r of order){
+      const next=new Map()
+      for(const keys of r.sides[side].options){
+        const last=keys.at(-1)
+        for(const st of states){
+          const cost=st.cost+keys.length-Number(keys[0]===st.last)
+          if(!next.has(last)||cost<next.get(last).cost)next.set(last,{cost,last,path:[...st.path,keys]})
+        }
+      }
+      states=[...next.values()]
+    }
+    return states.sort((a,b)=>a.cost-b.cost)[0]
+  }
+  let best
+  function orderRows(order,left){
+    if(left.length){
+      for(const r of left)orderRows([...order,r],left.filter(v=>v!==r))
+      return
+    }
+    const sides=[route(order,0),route(order,1)]
+    const cost=sides[0].cost+sides[1].cost
+    if(!best||cost<best.cost)best={order,sides,cost}
+  }
+  orderRows([],rows)
+  const shapes=[],records=[],seen=new Set()
+  function caption(text,width,size,bold){
+    const lines=[]
+    let line=''
+    for(const word of text.trim().split(/\s+/)){
+      const s=line?line+' '+word:word
+      if(line&&measure(s,size,bold)>width){lines.push(line);line=word}
+      else line=s
+    }
+    lines.push(line)
+    return {lines,size,bold,w:Math.max(...lines.map(s=>measure(s,size,bold)))/2+.7,h:lines.length*size*.64+.35}
+  }
+  const arc=(y,r)=>portrait?r-700:-700+r*Math.sqrt(1-.009*((y-99)/83)**2)
+  let start=16
+  const bands=[[],[]]
+  for(const [i,r] of best.order.entries()){
+    const {n,load}=r,h=load*pitch/2-1,y=start+load*pitch/2
+    const title=(numbers[n.id]?numbers[n.id]+' ':'')+n.label
+    const block=caption(title,portrait?26:41,3.35,true)
+    const process={n,x:arc(y,portrait?795:839),y,w:portrait?16:28,h,caption:block}
+    if((block.w/process.w)**2+(block.h/h)**2>=.97)return reason
+    shapes.push(process)
+    for(const [j,side] of r.sides.entries()){
+      const band=bands[j]
+      let index=0
+      for(const id of best.sides[j].path[i]){
+        if(band.at(-1)?.id!==id)band.push({id,links:[]})
+        for(const f of side.blocks.get(id)){
+          const ordinate=start+(index+++.5)*load*pitch/side.count
+          band.at(-1).links.push({f,ordinate,process})
+        }
+      }
+    }
+    start+=load*pitch
+  }
+  for(const [j,band] of bands.entries())for(const {id,links} of band){
+    const n=ends.get(id),y=(links[0].ordinate+links.at(-1).ordinate)/2
+    const h=y-links[0].ordinate+pitch/2-.55,w=portrait?14:21
+    const x=arc(y,portrait?(j?874:716):(j?953:727))
+    const block=caption(n.label,portrait?25:35,3.25,true)
+    if(block.h>h||block.w>w-1)return reason
+    shapes.push({n,x,y,w,h,caption:block,copy:seen.has(id)})
+    seen.add(id)
+    for(const {f,ordinate:t,process:p} of links){
+      const sign=j?1:-1
+      const a={x:x-sign*w,y:t}
+      const b={x:p.x+sign*p.w*Math.sqrt(1-((t-p.y)/p.h)**2),y:t}
+      const label=caption(f.label,Math.abs(a.x-b.x)-8,3.25,false)
+      if(label.h*2+(context?.15:.6)>pitch||label.w*2+6>Math.abs(a.x-b.x))return reason
+      records.push({f,u:f.source===id?a:b,v:f.source===id?b:a,label:{...label,x:(a.x+b.x)/2,y:t}})
+    }
+  }
+  if(records.length!==flows.length||seen.size+core.length!==nodes.length)return reason
+  return {...reason,ok:true,reason:null,layout:'lanes',portrait,shapes,records,crossings:0,conflicts:0,
+    appearances:shapes.length,copies:shapes.length-nodes.length,minPt:3.25*72/25.4}
 }

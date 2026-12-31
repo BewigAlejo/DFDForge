@@ -14,3 +14,11 @@ As an analyst I need to trace a business request through reads, writes, decision
 IS08. A named parent flow must keep its caption, direction, peer and type in an unsplit child boundary. Match repeated occurrences independently of order. Explicit, validated semantic splits retain their declared part names. A caption change must block balanced export until reconciled.
 
 IS09. Export a complete event set from a named model in one operation. Preserve declaration order, one vector A4 page per event with titles and all captions. Block the entire set on a failed event or stale edits. State the page count, never present it as the preliminary. Check 3, 6 and 30 pages through the standalone editor.
+
+IS10. For failed aggregate views, compare ordering and shared incidence runs on the side arcs of three rings. Use separate orthogonal lanes with actual font widths. Minimize copies in that family, retain each named occurrence and compare a portrait capacity estimate. Reject insufficient clearance. Preserve previous passing sheets. Report failed search separately from any proven bounds. Verify standalone operation without network and full reimport equality.
+
+IS11. After improving the original aggregates, extend the library with acquisitions and preservation. Model ten distinct operations per extension with stable identifiers, typed requests and responses, explicit storage reads and writes. Test 40 and 50 event source imports, individual event books and rejected general layouts. Keep the 30-event example unchanged.
+
+IS12. For a context with insufficient horizontal pitch, try portrait A4 while preserving all roles, a single system, distinct ports and nominal captions. Confirm page geometry and every printed caption. Event books remain landscape.
+
+IS13. From a blocked aggregate offer a complete group expansion book when all group projections pass. Label the multi-page output, preserve the original diagnosis and prevent partial export. Verify the six library groups at their actual page size.

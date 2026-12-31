@@ -16,6 +16,8 @@ CASES = {"maintenance": ("mantenimiento", 3, 14),
 
 
 def export(page, key):
+    # Keep scripted bursts below the browser's download rate limit.
+    page.wait_for_timeout(180)
     with page.expect_download() as event:
         page.click("#" + key)
     return event.value.path().read_text(encoding="utf-8")
@@ -74,8 +76,11 @@ with sync_playwright() as pw:
     for width in (1366,768,320):
         errors=[]
         page=browser.new_page(viewport={"width":width,"height":900})
-        page.set_default_timeout(9000)
+        page.set_default_timeout(25000)
         page.on("pageerror",lambda e:errors.append(str(e)))
+        external=[]
+        page.on("request",lambda req:external.append(req.url) if req.url.startswith(("http:","https:")) else None)
+        page.context.set_offline(True)
         page.goto(URL)
         assert page.input_value("#view")=="event/recibir"
         for button,(case,events,flows) in CASES.items():
@@ -120,10 +125,27 @@ with sync_playwright() as pw:
                         row.update(ok=False,reason=page.locator("#paperNotice").evaluate("e=>e.firstChild.textContent"))
                         assert page.locator("#canvas svg polyline").count()==len(g["flows"])
                         assert page.is_disabled("#a4")
+                        if key=="preliminary":
+                            with page.expect_popup() as book:
+                                page.click("#groupBook")
+                            preview=book.value
+                            path=OUT/"biblioteca-grupos.pdf"
+                            preview.pdf(path=path,prefer_css_page_size=True,print_background=True)
+                            groups=[v for k,v in model["views"].items() if k.startswith("group/")]
+                            with pymupdf.open(path) as doc:
+                                assert len(doc)==len(groups)==6
+                                for i,group in enumerate(groups):
+                                    sheet=doc[i]
+                                    assert sheet.get_drawings() and not sheet.get_images()
+                                    assert all(abs(a*25.4/72-b)<.5 for a,b in zip(sheet.rect[2:],(297,210)))
+                                    printed=" ".join(sheet.get_text().split())
+                                    assert all(f["label"] in printed for f in group["flows"]), i
+                            preview.close()
+                            assert page.is_visible("#paperNotice")
                         if key.startswith("group/"):
                             page.locator("#paperNotice button").first.click()
                             assert page.input_value("#view").startswith("event/")
-                        assert not key.startswith(("event/","detail/")) and case!="mantenimiento",row
+                        assert case=="biblioteca" and key in ("abstract","preliminary"),row
                     else:
                         with page.expect_popup() as opened:
                             page.click("#named")
@@ -142,13 +164,15 @@ with sync_playwright() as pw:
             page.fill("#source",edited)
             assert page.is_disabled("#named") and page.is_disabled("#eventBook")
             page.click("#run")
+            before=json.loads(export(page,"json"))
             saved=export(page,"save")
             assert saved==edited
             page.click("#"+button)
             assert page.input_value("#source")!=edited
             page.set_input_files("#file",{"name":"roundtrip.dfd","mimeType":"text/plain","buffer":saved.encode()})
             page.wait_for_function("s=>document.getElementById('source').value===s",arg=saved)
-            assert json.loads(export(page,"json"))["ir"]["flows"]==model["ir"]["flows"]
+            assert json.loads(export(page,"json"))==before
+            assert before["ir"]["flows"]==model["ir"]["flows"]
             page.select_option("#lang","EN")
             assert page.inner_text("#named")=="A4 / Names"
             page.select_option("#lang","ES")
@@ -157,6 +181,7 @@ with sync_playwright() as pw:
         page.click("#run")
         assert page.is_disabled("#eventBook") and page.is_disabled("#named")
         assert "MISSING_BOUNDARY" in page.inner_text("#issues")
+        assert not external,external
         assert not errors,errors
         page.close()
         print(width,"OK",flush=True)

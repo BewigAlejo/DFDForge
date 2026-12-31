@@ -7,4 +7,4 @@
 - [x] T5 Measure 30/40/50 cases with benchmarks/stress.mjs. Keep failures explicit and record evidence before review.
 - [ ] T6 Independent human review of visual clarity and notation. No release decision implied.
 
-- [x] T7 Verify named output and disclose twelve failures in the business matrix.
+- [x] T7 Verify named output and disclose the twelve original failures and subsequent improvements in the business matrix.

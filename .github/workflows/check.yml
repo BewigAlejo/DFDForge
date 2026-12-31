@@ -19,3 +19,4 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser.py
       - run: python tests/business_browser.py
+      - run: node benchmarks/library.mjs && python tests/library_scale.py
