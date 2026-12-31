@@ -1,21 +1,25 @@
 // Physical units in millimetres. Never mutate or merge canonical nodes or flows.
-export function ringPlan(graph){
+export function ringPlan(graph,separate=false){
+  if(!separate&&graph.nodes.length+graph.flows.length>68)
+    return {ok:false,reason:'Legend exceeds 68 rows at 9 pt'}
+  if(graph.nodes.length>300||graph.flows.length>500)
+    return {ok:false,reason:'Preview limit exceeded'}
   let best
   for(const angle of [0,.15,-.15,.35,-.35,.55,.8,1.1]){
-    const candidate=ringCandidate(graph,angle)
-    if(candidate.ok||!candidate.routes&&angle===0&&candidate.reason.startsWith('Legend'))return candidate
+    const candidate=ringCandidate(graph,angle,separate)
+    if(candidate.ok)return candidate
+    if(candidate.symbolPairs&&(!best||best.symbolPairs>candidate.symbolPairs))best=candidate
     if(!best||candidate.routes&&(!best.routes||candidate.crossings+candidate.overlaps<best.crossings+best.overlaps))best=candidate
   }
   return best
 }
-function ringCandidate({nodes,flows},rotation){
+function ringCandidate({nodes,flows},rotation,separate){
   const by=new Map(nodes.map(n=>[n.id,n]))
   const local=n=>['entity','store'].includes(n.kind)
   const tasks=nodes.filter(n=>!local(n))
   const fail=reason=>({ok:false,reason})
   if(!tasks.length||tasks.some(n=>!['event','process','system','group','step'].includes(n.kind)))
     return fail('Unsupported projection')
-  if(nodes.length+flows.length>34)return fail('Legend exceeds 34 rows at 9 pt')
   if(by.size!==nodes.length||new Set(flows.map(f=>f.id)).size!==flows.length)
     return fail('Duplicate IDs')
   const incident=new Map(nodes.map(n=>[n.id,[]]))
@@ -74,7 +78,21 @@ function ringCandidate({nodes,flows},rotation){
   }
   const boxes=shapes.map(s=>({...s,w:7.3,h:5.3,owner:s}))
   const hits=(a,b)=>Math.abs(a.x-b.x)<a.w+b.w&&Math.abs(a.y-b.y)<a.h+b.h
-  if(boxes.some((b,i)=>boxes.slice(0,i).some(a=>hits(a,b))))return fail('Symbol overlap')
+  const symbolPairs=boxes.reduce((n,b,i)=>n+boxes.slice(0,i).filter(a=>hits(a,b)).length,0)
+  // A rejected drawing has no printable routes. Count straight centre-line
+  // crossings separately as a diagnostic, without treating them as routed ink.
+  if(symbolPairs){
+    let chords=0
+    for(let i=0;i<pairs.length;i++){
+      const [,a,b]=pairs[i]
+      for(const [,c,d] of pairs.slice(0,i)){
+        if(a===c||a===d||b===c||b===d)continue
+        const side=(u,v,w)=>(v.x-u.x)*(w.y-u.y)-(v.y-u.y)*(w.x-u.x)
+        if(side(a,b,c)*side(a,b,d)<-1e-7&&side(c,d,a)*side(c,d,b)<-1e-7)chords++
+      }
+    }
+    return {...fail('Symbol overlap: '+symbolPairs+' pairs'),symbolPairs,chords,attempted:pairs.length}
+  }
   const side=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
   function touches([a,b],[c,d]){
     for(const k of ['x','y'])if(Math.min(a[k],b[k])>Math.max(c[k],d[k])+.01||
@@ -114,8 +132,12 @@ function ringCandidate({nodes,flows},rotation){
     boxes.push(best.label)
     routes.push({flow:f,source:a.node.id,target:b.node.id,code:'F'+(flows.indexOf(f)+1),...best})
   }
+  const references={
+    nodes:nodes.map(({id,label,kind},i)=>({code:'N'+(i+1),id,label,kind})),
+    flows:flows.map(({id,term,source,target},i)=>({code:'F'+(i+1),id,term,source,target}))
+  }
   const ok=!crossings&&!overlaps&&routes.length===flows.length
-  return {ok,reason:ok?'':crossings+' intersections, '+overlaps+' conflicts',crossings,overlaps,shapes,routes,legend}
+  return {ok,reason:ok?'':crossings+' intersections, '+overlaps+' conflicts',crossings,overlaps,shapes,routes,legend,separate,references}
 }
 
 export function ringSvg(plan){
@@ -143,12 +165,21 @@ export function ringSvg(plan){
     const angle=Math.atan2(v.y-m.y,v.x-m.x)*180/Math.PI
     add('polyline',{...pen,points:[u,m,v].map(p=>p.x+','+p.y).join(' '),'data-flow':flow.id})
     add('path',{d:'M0 0l-1.8 -.8v1.6Z',fill:pen.stroke,transform:'translate('+v.x+' '+v.y+') rotate('+angle+')'})
-    add('rect',{x:m.x-3.4,y:m.y-2.1,width:6.8,height:4.2,fill:'white'})
+    const half=code.length>3?4.1:3.4
+    add('rect',{x:m.x-half,y:m.y-2.1,width:2*half,height:4.2,fill:'white'})
     label(m.x,m.y+1.1,code)
   }
   label(190,7,'DFDForge / A4','start')
-  label(190,13,'N = ID / label     F = ID / term','start')
+  label(190,13,plan.separate?'Requires separate references.json':'N = ID / label     F = ID / term','start')
   label(190,19,'Diagonal = visual copy','start')
-  plan.legend.forEach((s,i)=>label(190,26+i*4.8,s,'start'))
+  if(!plan.separate){
+    const columns=Math.ceil(plan.legend.length/34)
+    const rows=Math.ceil(plan.legend.length/columns)
+    plan.legend.forEach((s,i)=>{
+      const x=190+Math.floor(i/rows)*43
+      const line=label(x,26+(i%rows)*4.8,s,'start')
+      line.dataset.right=String(columns===2&&i<rows?231:276)
+    })
+  }
   return svg
 }

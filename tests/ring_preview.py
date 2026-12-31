@@ -1,6 +1,7 @@
 """Exercise the editor entry point and the renderer separately."""
 from pathlib import Path
 import os
+import json
 import pymupdf
 from playwright.sync_api import sync_playwright
 
@@ -60,9 +61,46 @@ with sync_playwright() as pw:
       document.querySelector('main').replaceChildren(ringSvg(ringPlan({nodes,flows})))
     }""")
     verify(preview, 'channels-mixed', 9)
+    # 10 processes, 6 shared nodes and 20 flows fit in two columns.
+    model = ['system "Sensors"', 'store d "Log"', 'term sample = text']
+    model += [f'entity t{i} "Sensor {i}"' for i in range(5)]
+    model += [f'event p{i} on a{i} "Read {i}"' for i in range(10)]
+    model += [f'flow a{i} t{i%5} -> p{i} : sample' for i in range(10)]
+    model += [f'flow b{i} p{i} -> d : sample' for i in range(10)]
+    page.fill('#source',chr(10).join(model))
+    page.click('#run')
+    page.select_option('#view','preliminary')
+    with page.expect_popup() as compact:
+        page.click('#rings')
+    assert compact.value.locator('text[data-right]').count() == 36
+    verify(compact.value,'compact-36',20)
+    with page.expect_popup() as separate:
+        page.click('#references')
+    external = separate.value
+    verify(external,'external-36',20)
+    with external.expect_download() as download:
+        external.click('#saveReferences')
+    download.value.save_as(out / 'references.json')
+    refs = json.loads((out / 'references.json').read_text(encoding='utf8'))
+    assert len({n['code'] for n in refs['nodes']}) == len({n['id'] for n in refs['nodes']}) == 16
+    assert len({f['code'] for f in refs['flows']}) == len({f['id'] for f in refs['flows']}) == 20
+    for i in range(10):
+        for key,src,dst in [('a',f't{i%5}',f'p{i}'),('b',f'p{i}','d')]:
+            row = next(f for f in refs['flows'] if f['id']==key+str(i))
+            assert (row['source'],row['target'],row['term']) == (src,dst,'sample')
+            assert external.locator('svg text').all_text_contents().count(row['code']) == 1
+    for n in refs['nodes']:
+        assert n['code'] in external.locator('svg text').all_text_contents()
+        assert n['label'] in chr(10).join(model)
+    page.fill('#source',chr(10).join(model).replace('Read 0','Large measurement label '*4))
+    page.click('#run')
+    with page.expect_popup() as long_entry:
+        page.click('#rings')
+    assert long_entry.value.locator('main').count() == 0
+    assert 'A4' in long_entry.value.inner_text('header')
     page.fill('#source',Path('examples/review50.dfd').read_text(encoding='utf8'))
     page.click('#run')
     page.select_option('#view','preliminary')
     page.click('#rings')
-    assert any('34 rows' in m for m in messages), messages
+    assert any('68 rows' in m for m in messages), messages
     browser.close()

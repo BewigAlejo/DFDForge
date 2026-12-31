@@ -149,6 +149,14 @@ Run `node benchmarks/stress.mjs` to generate the dense counterexamples. Each eve
 
 Open `workbench.html`, load `examples/channels.dfd`, analyze the source, choose the preliminary view and select **A4 / Rings**. The editor fits external entities, processes and stores on three circles. A diagonal marks extra visual occurrences. The legend maps each code to an ID and a name or term. The existing A4 draft button retains the current editor geometry.
 
-The search tries eight rotations and seven lanes for process handoffs. It rejects candidates with geometric conflicts, inadequate clearance or more than 34 combined canonical nodes and flows in the legend. Long entries are checked in the preview. A rejected candidate does not imply that a different layout is impossible. Large paired-channel demos use a separate compact legend and cannot establish general capacity.
+The search tries eight rotations and seven lanes for process handoffs. It rejects candidates with geometric conflicts, inadequate clearance or more than 68 combined canonical nodes and flows in the legend (two columns of up to 34 rows). Long entries are checked in the preview. A rejected candidate does not imply that a different layout is impossible. Large paired-channel demos use a separate compact legend and cannot establish general capacity.
 
 Run `python tests/ring_preview.py` with Playwright, Chromium and PyMuPDF after rebuilding. It checks the editor PDF and a separate renderer fixture with two process handoffs. Direct handoffs are tested outside the DSL event rules. The preview does not override model diagnostics.
+
+### Reference capacity
+
+The self-contained ring sheet uses one column for up to 34 entries and two for up to 68. Every entry must fit its column at the actual rendered width. These bounds do not guarantee that the geometry fits.
+
+**A4 + external JSON** is experimental. Save the references from the preview and keep them with the PDF. This option prints one diagram sheet and requires a separate JSON file. It is not a self-contained submission or an academically certified format. Codes are scoped to the current view. Each node maps to its ID, kind and name. Each flow maps to its ID, source, target and term. The table does not replace the full data dictionary.
+
+For rejected dense layouts, `node benchmarks/stress.mjs` reports overlapping symbol box pairs and preliminary centre-line intersections before routing. These counts do not measure final arrow crossings. No PDF is produced for rejected candidates.

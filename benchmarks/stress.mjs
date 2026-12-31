@@ -27,7 +27,10 @@ for(const n of [30,40,50]){
   const rings=ringPlan(g)
   assert.equal(rings.ok,false)
   assert.match(rings.reason,/Legend/)
-  const result={n,flows:flows.length,pt,metrics:drawing.metrics,ringFailure:rings.reason}
+  const external=ringPlan(g,true)
+  assert.equal(external.ok,false)
+  assert.equal(external.attempted,flows.length)
+  const result={n,symbolPairs:external.symbolPairs,chords:external.chords,flows:flows.length,pt,metrics:drawing.metrics,ringFailure:rings.reason}
   console.log(result)
   writeFileSync('out/stress-'+n+'.json',JSON.stringify({g,result},null,2))
 }

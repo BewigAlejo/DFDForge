@@ -57,7 +57,7 @@ function invalidate(){
   status('pending',source.value.trim()?tr('Analyze changes','Analizar cambios'):tr('Empty source','Fuente vacía'))
   $('tableTitle').textContent=tr(...labels.tableTitle)
   for(const id of ['legend','issues','canvas','data','scope','ids']) $(id).replaceChildren()
-  for(const id of ['json','mmd','svg','a4','rings','back','view','less','more']) $(id).disabled=true
+  for(const id of ['json','mmd','svg','a4','rings','references','back','view','less','more']) $(id).disabled=true
   historyStack.length=0
 }
 const columnES={source:'origen',target:'destino',term:'término',line:'línea',mode:'modo',condition:'condición',
@@ -202,7 +202,7 @@ function render(){
     if(g.flows.length<=500&&g.nodes.length<=300){
       $('modes').hidden=key!=='preliminary'&&!key.startsWith('detail/')
       geometry=!$('modes').hidden&&$('aliases').checked?hybrid(g):layout(g)
-      $('rings').hidden=key==='modules'
+      $('references').hidden=$('rings').hidden=key==='modules'
       $('paging').hidden=!geometry.blocks
       $('legend').textContent=geometry.blocks?
         tr('Repeat i/n = same canonical ID. Extra occurrences: ','Copia i/n = mismo ID canónico. Apariciones adicionales: ')+geometry.copies+
@@ -225,7 +225,7 @@ function render(){
         tr('Review responsibilities and shared state','Revisar responsabilidades y estado compartido')
     }
   }
-  for(const id of ['svg','a4','rings','less','more']) $(id).disabled=!image
+  for(const id of ['svg','a4','rings','references','less','more']) $(id).disabled=!image
 }
 function run(){
   const previous=view.value
@@ -308,10 +308,11 @@ $('save').onclick=()=>{
 }
 $('mmd').onclick=()=>download('mmd',toMermaid(result,view.value))
 $('json').onclick=()=>download('json',JSON.stringify(result,null,2))
+$('references').onclick=()=>previewA4(true,true)
 $('rings').onclick=()=>previewA4(true)
 $('a4').onclick=()=>previewA4(false)
-function previewA4(rings){
-  const plan=rings?ringPlan(result.views[view.value]):null
+function previewA4(rings,separate=false){
+  const plan=rings?ringPlan(result.views[view.value],separate):null
   if(rings&&!plan.ok){alert('A4 / '+plan.reason);return}
   if(!geometry)return
   const preview=window.open('','_blank')
@@ -338,7 +339,7 @@ function previewA4(rings){
   if(rings){
     const overflow=[...full.querySelectorAll('text')].some(t=>{
       const b=t.getBBox()
-      return b.x<0||b.x+b.width>276||b.y<0||b.y+b.height>190
+      return b.x<0||b.x+b.width>Number(t.dataset.right||276)||b.y<0||b.y+b.height>190
     })
     if(overflow){
       sheet.remove()
@@ -346,6 +347,20 @@ function previewA4(rings){
     }else{
       print.textContent=tr('Print rings / PDF','Imprimir anillos / PDF')
       bar.replaceChildren(print,' A4 / 9.21 pt / '+plan.routes.length+tr(' flows',' flujos'))
+      if(separate){
+        const save=doc.createElement('button')
+        save.textContent=tr('Save external references','Guardar referencias externas')
+        save.id='saveReferences'
+        save.onclick=()=>{
+          const url=URL.createObjectURL(new Blob([JSON.stringify(plan.references,null,2)],{type:'application/json'}))
+          const link=doc.createElement('a')
+          link.href=url
+          link.download='references.json'
+          link.click()
+          setTimeout(()=>URL.revokeObjectURL(url),1000)
+        }
+        bar.append(tr(' / Not self-contained. ',' / Requiere tabla aparte. '),save)
+      }
     }
   }
 }
