@@ -1,0 +1,146 @@
+[
+  {
+    "requirement": "DFD-01",
+    "case": "daily",
+    "given": "una solicitud externa y un cierre diario",
+    "when": "se clasifican",
+    "expect": "solo la solicitud necesita estímulo externo",
+    "mutation": "añadir un iniciador al cierre",
+    "response": "TEMP_TRIGGER"
+  },
+  {
+    "requirement": "DFD-02",
+    "case": "boundary",
+    "given": "un sistema con dos intercambios externos",
+    "when": "se proyecta su frontera",
+    "expect": "aparece un proceso y cada intercambio apunta a un evento",
+    "mutation": "quitar el evento asociado a un ingreso",
+    "response": "UNCOVERED"
+  },
+  {
+    "requirement": "DFD-03",
+    "case": "capture",
+    "given": "una fila de matriz",
+    "when": "se abre su vista",
+    "expect": "aparece un proceso con estímulo, apoyos y respuestas aplicables",
+    "mutation": "asociar dos procesos principales",
+    "response": "EVENT_COUNT"
+  },
+  {
+    "requirement": "DFD-04",
+    "case": "join",
+    "given": "dos eventos asincrónicos",
+    "when": "se unen sus vistas",
+    "expect": "comparten un depósito por ID y conservan dos procesos",
+    "mutation": "conectar directamente ambos procesos",
+    "response": "ASYNC_LINK"
+  },
+  {
+    "requirement": "DFD-05",
+    "case": "group",
+    "given": "dos procesos con una responsabilidad común propuesta",
+    "when": "se solicita agrupar",
+    "expect": "se pide motivo y se conserva el mapa de miembros",
+    "mutation": "omitir el motivo",
+    "response": "NEEDS_REASON"
+  },
+  {
+    "requirement": "DFD-06",
+    "case": "expand",
+    "given": "un proceso padre",
+    "when": "se detalla en dos hijos",
+    "expect": "cada hijo conserva padre y origen, sin ciclos",
+    "mutation": "hacer al padre descendiente de sí mismo",
+    "response": "LEVEL_CYCLE"
+  },
+  {
+    "requirement": "DFD-07",
+    "case": "terms",
+    "given": "una composición con campo opcional",
+    "when": "se resuelven sus referencias",
+    "expect": "cada término identifica una definición",
+    "mutation": "usar un término inexistente",
+    "response": "UNKNOWN_TERM"
+  },
+  {
+    "requirement": "DFD-08",
+    "case": "compare",
+    "given": "una interfaz padre y otra hija",
+    "when": "se comparan",
+    "expect": "coinciden dirección, contraparte, dato y multiplicidad",
+    "mutation": "suprimir una salida de la hija",
+    "response": "MISSING_OUTPUT"
+  },
+  {
+    "requirement": "DFD-09",
+    "case": "store",
+    "given": "un depósito escrito y leído en eventos diferentes",
+    "when": "se revisa el modelo completo",
+    "expect": "no hay aviso por acceso parcial en una sola vista",
+    "mutation": "eliminar la única lectura global",
+    "response": "WRITE_ONLY"
+  },
+  {
+    "requirement": "DFD-10",
+    "case": "center",
+    "given": "captura, normalización y salida",
+    "when": "se propone un centro transformador",
+    "expect": "se conserva la selección razonada del analista",
+    "mutation": "fijar centro sin confirmación",
+    "response": "REVIEW_CENTER"
+  },
+  {
+    "requirement": "DFD-11",
+    "case": "dispatch",
+    "given": "una solicitud con dos operaciones posibles",
+    "when": "se sugieren ramas",
+    "expect": "el analista confirma criterio y destinos",
+    "mutation": "carecer de criterio de selección",
+    "response": "REVIEW_BRANCH"
+  },
+  {
+    "requirement": "DFD-12",
+    "case": "module",
+    "given": "un DFD detallado",
+    "when": "se propone un módulo",
+    "expect": "se registran responsabilidad, origen y frontera de automatización",
+    "mutation": "asignar tarea humana al software sin decisión",
+    "response": "REVIEW_SCOPE"
+  },
+  {
+    "requirement": "DFD-13",
+    "case": "purpose",
+    "given": "un módulo con dos tareas",
+    "when": "se evalúa su propósito",
+    "expect": "queda registrada una justificación cualitativa",
+    "mutation": "aceptar cohesión por cantidad de tareas",
+    "response": "REVIEW_PURPOSE"
+  },
+  {
+    "requirement": "DFD-14",
+    "case": "shared",
+    "given": "dos módulos que comparten estado",
+    "when": "se examina su interfaz",
+    "expect": "se identifica el dato compartido y se pide valorar dependencia",
+    "mutation": "inferir independencia solo por pocas llamadas",
+    "response": "REVIEW_DEPENDENCY"
+  },
+  {
+    "requirement": "DFD-15",
+    "case": "routes",
+    "given": "una vista con 30, 40 o 50 eventos",
+    "when": "se repite el layout",
+    "expect": "las rutas y cajas coinciden y pasan los límites geométricos",
+    "mutation": "atravesar un nodo ajeno",
+    "response": "NODE_HIT"
+  },
+  {
+    "requirement": "DFD-16",
+    "case": "nonplanar",
+    "given": "un K3,3 simple",
+    "when": "se cuentan cruces",
+    "expect": "se informa al menos uno y se mantiene la conectividad",
+    "mutation": "ocultar una arista para reducir cruces",
+    "response": "EDGE_LOSS"
+  }
+]

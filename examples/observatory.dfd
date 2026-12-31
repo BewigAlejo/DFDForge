@@ -1,0 +1,22 @@
+system "Sky log"
+entity observer "Observer"
+entity curator "Curator"
+store archive "Sightings"
+term star = text
+term note = text
+term comment = optional note
+term sighting = record star comment
+term digest = list sighting
+event submit on incoming "Record sighting"
+event close at "20:00 UTC" "Prepare digest"
+flow incoming observer -> submit : sighting
+flow save submit -> archive : sighting
+flow read archive -> close : sighting
+flow report close -> curator : digest
+group manage "Manage observations" "Shared observation lifecycle" submit close
+step collect close "Collect sightings"
+step compose close "Compose digest"
+link load close archive -> collect : sighting
+link batch close collect -> compose : digest
+link send close compose -> curator : digest
+module summarize compose "Format digest" "Separate presentation from retrieval"

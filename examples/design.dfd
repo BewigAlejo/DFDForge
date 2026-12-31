@@ -1,0 +1,37 @@
+system "Field station"
+entity team "Field team"
+entity lab "Lab"
+term reading = number
+term summary = text
+term request = text
+term reply = text
+event measure on signal "Assess sample"
+flow signal team -> measure : reading
+flow status measure -> lab : summary
+step decode measure "Read measurement"
+step compare measure "Check threshold"
+step format measure "Write summary"
+link entry measure team -> decode : reading
+link value measure decode -> compare : reading
+link verdict measure compare -> format : summary
+link exit measure format -> lab : summary
+transform pipeline measure decode compare format "The threshold decision changes the meaning of the reading"
+module evaluator compare "Evaluate reading" "Keep threshold rules together"
+module writer format "Format summary" "Isolate presentation"
+call handoff evaluator writer summary "Send a reviewed summary to the formatter"
+event consult on ask "Handle request"
+flow ask lab -> consult : request
+flow result consult -> team : reply
+step route consult "Classify request"
+step recent consult "Find recent reading"
+step history consult "Find earlier readings"
+step respond consult "Assemble reply"
+link received consult lab -> route : request
+link current consult route -> recent : request
+link older consult route -> history : request
+link today consult recent -> respond : reply
+link earlier consult history -> respond : reply
+link dispatched consult respond -> team : reply
+dispatch lookup consult route "Requested period" "Different retrieval methods by period"
+branch latest lookup recent "Today"
+branch prior lookup history "Before today"

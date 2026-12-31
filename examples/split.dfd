@@ -1,0 +1,14 @@
+system "Seed inventory"
+entity nursery "Nursery"
+term species = text
+term amount = number
+term request = record species amount
+term response = text
+event order on incoming "Reserve seeds"
+flow incoming nursery -> order : request
+flow receipt order -> nursery : response
+step reserve order "Check availability"
+link variety order nursery -> reserve : species
+link count order nursery -> reserve : amount
+link answer order reserve -> nursery : response
+split requestParts incoming variety count

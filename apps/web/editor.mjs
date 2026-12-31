@@ -1,0 +1,554 @@
+import {toMermaid} from '../../packages/mermaid.mjs'
+import {analyze} from '../../packages/views.mjs'
+import {layout,hybrid} from '../../packages/layout.mjs'
+const $=id=>document.getElementById(id)
+const source=$('source'), view=$('view'), canvas=$('canvas')
+let result, image, zoom=1, dirty=true
+const historyStack=[]
+const tr=(en,es)=>$('lang').value==='ES'?es:en
+const labels={
+  tutorial:['Guided tour','Visita guiada'],previous:['Previous','Anterior'],next:['Next','Siguiente'],stop:['Exit tour','Salir de la guía'],
+  fresh:['New','Nuevo'],open:['Open','Abrir'],undo:['Undo','Deshacer'],redo:['Redo','Rehacer'],
+  guide:['Quick guide','Guía rápida'],
+  instructions:['Choose New. Change the name inside quotes, then Analyze (Ctrl+Enter). Inspect context and preliminary. Remove the last flow, analyze and inspect checks. Save (Ctrl+S) and reopen the .dfd file.',
+    'Elegir Nuevo. Cambiar el nombre entre comillas y pulsar Analizar (Ctrl+Enter). Explorar context y preliminary. Quitar el último flujo, analizar y consultar checks. Guardar (Ctrl+S) y volver a abrir el .dfd.'],
+  wide:['Expand','Ampliar'],aliasText:["Experimental event cells","Celdas por evento · experimental"],detail:["Open event","Abrir evento"],design:["Design example","Ejemplo de diseño"],demo:["50 events","50 eventos"],fit:['Fit','Ajustar'],locate:['Locate','Localizar'],clear:['Clear','Limpiar'],run:['Analyze','Analizar'],save:['Source ↓','Fuente ↓'],caption:['Source','Fuente'],
+  preview:['Preview','Vista'],back:['Back','Volver'],tableTitle:['Flow table','Tabla de flujos']}
+const viewNames={
+  preliminary:['Preliminary DFD','DFD preliminar'],context:['Context','Contexto'],abstract:['Abstract DFD','DFD abstracto'],
+  modules:['Module calls','Llamadas entre módulos'],event:['Event','Evento'],detail:['Detail','Explosión'],
+  checks:['Process checks','Revisión de procesos'],splits:['Record mappings','Composición de registros'],
+  dictionary:['Data dictionary','Diccionario de datos'],matrix:['Event matrix','Matriz de sucesos'],
+  review:['Design review','Revisión del diseño'],decisions:['Decisions','Decisiones'],calls:['Calls','Llamadas'],
+  evidence:['Evidence','Evidencia'],structure:['Responsibilities','Responsabilidades']
+}
+function viewName(key){
+  const [kind,id]=key.split('/')
+  return tr(...viewNames[kind])+(id?' / '+id:'')
+}
+function status(state,text){
+  $('status').dataset.state=state
+  $('status').textContent=text
+}
+function localize(){
+  document.documentElement.lang=$('lang').value.toLowerCase()
+  for(const [key,pair] of Object.entries(labels)) $(key).textContent=tr(...pair)
+  $('find').placeholder=tr('Node or flow ID','ID de nodo o flujo')
+  syncFile()
+  $('find').ariaLabel=$('find').placeholder
+  $('less').ariaLabel=tr('Zoom out','Alejar')
+  $('more').ariaLabel=tr('Zoom in','Acercar')
+  const touring=!$('lesson').hidden
+  if(dirty) invalidate()
+  else run()
+  if(touring)showLesson(lessonIndex)
+}
+function invalidate(){
+  document.querySelector('main').classList.remove('wide')
+  $('wide').setAttribute('aria-pressed','false')
+  dirty=true
+  image=null
+  $('modes').hidden=true
+  $('tools').hidden=true
+  $('lesson').hidden=true
+  $('projection').textContent=''
+  canvas.dataset.placeholder=source.value.trim()?tr('Analyze to update the preview.','Analizar para actualizar la vista.'):tr('Choose New, Open or Guided tour.','Elegir Nuevo, Abrir o Visita guiada.')
+  status('pending',source.value.trim()?tr('Analyze changes','Analizar cambios'):tr('Empty source','Fuente vacía'))
+  $('tableTitle').textContent=tr(...labels.tableTitle)
+  for(const id of ['legend','issues','canvas','data','scope','ids']) $(id).replaceChildren()
+  for(const id of ['json','mmd','svg','back','view','less','more']) $(id).disabled=true
+  historyStack.length=0
+}
+const columnES={source:'origen',target:'destino',term:'término',line:'línea',mode:'modo',condition:'condición',
+  support:'apoyos',outputs:'salidas',op:'operador',args:'argumentos',step:'paso',reason:'motivo',responsibility:'responsabilidad',
+  scope:'ámbito',path:'trayecto',kind:'tipo',criterion:'criterio',caller:'emisor',callee:'receptor',review:'revisión',
+  declaration:'declaración',events:'eventos',steps:'pasos',references:'referencias',links:'enlaces',diagnostics:'diagnósticos',
+  targets:'destinos',fanOut:'destinos distintos',flow:'flujo',parts:'partes'}
+function table(rows){
+  const t=document.createElement('table')
+  if(rows.length){
+    for(const [i,values] of [Object.keys(rows[0]),...rows.map(r=>Object.values(r))].entries()){
+      const row=t.insertRow()
+      for(const value of values){
+        const cell=document.createElement(i?'td':'th')
+        if(!i){
+          cell.scope='col'
+          cell.textContent=tr(value,columnES[value]??value)
+        }else if(view.value==='evidence'&&typeof value==='string'&&value.includes('@')){
+          const button=document.createElement('button')
+          button.textContent=value
+          button.onclick=()=>{
+            const line=Number(value.split('@')[1])
+            const rows=source.value.split('\n')
+            const start=rows.slice(0,line-1).reduce((a,s)=>a+s.length+1,0)
+            source.focus()
+            source.setSelectionRange(start,start+rows[line-1].length)
+            source.scrollTop=Math.max(0,(line-3)*parseFloat(getComputedStyle(source).lineHeight))
+          }
+          cell.append(button)
+        }else cell.textContent=String(value??'')
+        row.append(cell)
+      }
+    }
+  }else t.textContent=tr('No entries','Sin registros')
+  $('data').replaceChildren(t)
+}
+function renderSvg(graph,preview=false){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  function add(name,attrs,text){
+    const el=document.createElementNS(svg.namespaceURI,name)
+    for(const [key,value] of Object.entries(attrs)) el.setAttribute(key,value)
+    if(text!==undefined) el.textContent=text
+    el.dataset.ref=current
+    svg.append(el)
+    return el
+  }
+  svg.setAttribute('viewBox','0 0 '+graph.width+' '+graph.height)
+  svg.setAttribute('role','img')
+  svg.setAttribute('aria-label',view.value)
+  function label(x,y,text,limit){
+    const chars=Array.from(text)
+    const el=add('text',{x,y,'font-size':13,'font-family':'monospace',fill:'#15374b'},chars.length>limit?chars.slice(0,limit-1).join('')+'…':text)
+    const title=document.createElementNS(svg.namespaceURI,'title')
+    title.textContent=text
+    el.append(title)
+    return el
+  }
+  let current
+  if(graph.blocks){
+    current='@legend'
+    label(16,20,tr('Experimental · repeated ID = same entity or store','Experimental · ID repetido = misma entidad o depósito'),90)
+    label(16,40,tr('Repeat i/n · all flows included','Repetición i/n · incluye todos los flujos'),90)
+    for(const block of graph.blocks){
+      current=block.id
+      add('rect',{x:block.x,y:block.y,width:block.w,height:block.h,rx:8,fill:'#fff',stroke:'#91a7b3','stroke-dasharray':'5 3','data-block':block.id})
+    }
+  }
+  const bubbles=new Map()
+  current='@legend'
+  if(view.value!=='modules'){
+    const legend=tr('Oval = process · rectangle = external entity · parallel lines = store · arrow = flow',
+      'Óvalo = proceso · rectángulo = entidad externa · líneas paralelas = almacén · flecha = flujo')
+    add('desc',{},legend)
+    if(preview)$('legend').textContent+=' · '+legend
+  }
+  for(const n of graph.nodes){
+    current=n.id
+    const key=n.instance??n.id, cx=n.x+n.w/2, cy=n.y+n.h/2
+    const style={'data-instance':key,'data-kind':n.kind,fill:'#f2fbfa',stroke:'#124f50','stroke-width':2}
+    const right=n.x+n.w, bottom=n.y+n.h
+    if(n.kind==='store'){
+      add('path',{...style,fill:'none',d:'M'+n.x+' '+n.y+'H'+right+'M'+n.x+' '+bottom+'H'+right})
+    }else if(n.kind==='entity'||n.kind==='module'){
+      add('rect',{...style,x:n.x,y:n.y,width:n.w,height:n.h,rx:n.kind==='module'?6:0})
+    }else{
+      bubbles.set(key,n)
+      add('ellipse',{...style,cx,cy,rx:n.w/2,ry:n.h/2})
+    }
+    const center=(dy,text)=>label(cx,cy+dy,text,Math.floor(n.w*(bubbles.has(key) ? .76 : .9)/8)).setAttribute('text-anchor','middle')
+      if(['entity','store'].includes(n.kind)&&n.ordinal>1)
+        add('path',{d:'M'+(right-16)+' '+n.y+'l16 16',stroke:style.stroke,'stroke-width':2})
+    center(n.total>1?-13:-5,n.id)
+    center(n.total>1?5:13,n.label)
+    if(n.total>1) center(23,tr('repeat ','copia ')+n.ordinal+'/'+n.total)
+  }
+  function port(key,[x,y]){
+    const n=bubbles.get(key)
+    if(!n)return [x,y]
+    const v=2*(y-n.y)/n.h-1
+    return [n.x+n.w/2*(1+(x===n.x?-1:1)*Math.sqrt(Math.max(0,1-v*v))),y]
+  }
+  for(const r of graph.routes){
+    current=r.id
+    const from=r.fromInstance??r.source,to=r.toInstance??r.target
+    const points=[port(from,r.points[0]),...r.points.slice(1,-1),port(to,r.points.at(-1))]
+    add('polyline',{'data-from':from,'data-to':to,points:points.join(' '),stroke:'#345974',fill:'none','stroke-width':2})
+    const [x,y]=points.at(-1)
+    const tail=x+10*Math.sign(r.points.at(-2)[0]-x)
+    add('polygon',{points:[x+','+y,tail+','+(y-5),tail+','+(y+5)].join(' '),fill:'#345974'})
+    label(r.labelBox.x,r.labelBox.y+15,r.id+' / '+r.term,19)
+  }
+  return svg
+}
+function resize(){
+  if(!image)return
+  const box=image.viewBox.baseVal
+  image.setAttribute('width',Math.round(box.width*zoom))
+  image.setAttribute('height',Math.round(box.height*zoom))
+}
+function render(){
+  const key=view.value,g=result.views?.[key]
+  delete canvas.dataset.placeholder
+  $('projection').textContent=viewName(key)+(g?' · '+g.nodes.length+tr(' nodes',' nodos')+' · '+g.flows.length+tr(' edges',' conexiones'):'')
+  $('mmd').disabled=!g?.nodes.length||result.diagnostics.some(d=>d.severity==='error')
+  $('mmd').title=$('mmd').disabled?tr('Choose a valid graph','Seleccionar un gráfico válido'):tr('Canonical flowchart','Grafo canónico')
+  if(!g||g.flows.length>500||g.nodes.length>300){
+    document.querySelector('main').classList.remove('wide')
+    $('wide').setAttribute('aria-pressed','false')
+  }
+  image=null
+  $('modes').hidden=true
+  $('tools').hidden=true
+  $('find').value=''
+  $('scope').textContent=''
+  $('ids').replaceChildren()
+  $('legend').replaceChildren()
+  canvas.replaceChildren()
+  $('back').disabled=!historyStack.length
+  $('tableTitle').textContent=g?tr(...labels.tableTitle):viewName(key)
+  if(g){
+    table(g.flows.map(({id,source,target,term})=>({id,source,target,term})))
+    if(g.flows.length<=500&&g.nodes.length<=300){
+      $('modes').hidden=key!=='preliminary'&&!key.startsWith('detail/')
+      geometry=!$('modes').hidden&&$('aliases').checked?hybrid(g):layout(g)
+      $('paging').hidden=!geometry.blocks
+      $('legend').textContent=geometry.blocks?
+        tr('Repeat i/n = same canonical ID. Extra occurrences: ','Copia i/n = mismo ID canónico. Apariciones adicionales: ')+geometry.copies+
+        tr('. Full diagram. Use arrows to center events.','. Diagrama completo. Las flechas centran eventos.'):
+        (geometry.fallback?tr('Canonical fallback · ','Vista canónica · ')+geometry.fallback:tr('Canonical diagram','Diagrama canónico'))
+      cellIndex=0
+      updateCounter()
+      image=renderSvg(geometry,true)
+      $('tools').hidden=false
+      for(const item of [...g.nodes,...g.flows]) $('ids').append(new Option(item.id,item.id))
+      resetFocus()
+      canvas.append(image)
+      resize()
+    } else canvas.textContent=tr('Graph limit. Use table.','Límite gráfico. Consultar tabla.')
+  } else {
+    table(result[key]??[])
+    if(['decisions','calls','review','evidence','structure'].includes(key)){
+      $('scope').textContent=result.design.status==='blocked'?
+        tr('Blocked · resolve errors','Bloqueado · resolver errores'):
+        tr('Review responsibilities and shared state','Revisar responsabilidades y estado compartido')
+    }
+  }
+  for(const id of ['svg','less','more']) $(id).disabled=!image
+}
+function run(){
+  const previous=view.value
+  invalidate()
+  status('pending',tr('Analyzing…','Analizando…'))
+  source.setAttribute('aria-busy','true')
+  try{result=analyze(source.value)}finally{source.removeAttribute('aria-busy')}
+  dirty=false
+  $('json').disabled=false
+  const failed=result.diagnostics.some(d=>d.severity==='error')
+  status(failed?'error':'ready',failed?tr('Fix errors','Corregir errores')+' · '+result.diagnostics.length:
+    result.diagnostics.length||result.checks?.length?tr('Review observations','Revisar observaciones')+' · '+(result.diagnostics.length+(result.checks?.length??0)):
+    tr('Analysis complete','Análisis completo'))
+  if(!result.ir)canvas.dataset.placeholder=tr('Select a diagnostic to locate the source.','Elegir un diagnóstico para localizar la declaración.')
+  for(const d of result.diagnostics){
+    const button=document.createElement('button')
+    const hints={
+      LEX:['Check quotes and escapes','Revisar comillas y escapes'],
+      REFERENCE:['Check ID and declaration type','Revisar ID y tipo de declaración'],
+      SYNTAX:['Check missing or misplaced field','Revisar campo faltante o desplazado'],
+      STATEMENT:['Unknown declaration','Declaración desconocida'],
+      DUPLICATE:['ID already declared','ID ya declarado'],
+      ENDPOINT:['Check allowed endpoints','Revisar extremos permitidos'],
+      MISSING_BOUNDARY:['Detail lacks a parent flow','Falta un flujo del padre en el detalle'],
+      EXTRA_BOUNDARY:['Unexpected detail flow','Flujo adicional en detalle'],
+      SPLIT_MISMATCH:['Check record order, direction and peer','Revisar orden del registro, dirección y contraparte'],
+      STORE_ACCESS:['Check store reads and writes','Revisar lecturas y escrituras del depósito'],
+      LIMIT:['Source exceeds 262144 units','Fuente superior a 262144 unidades']
+    }
+    const hint=tr(...(hints[d.code]??['Review this declaration','Revisar esta declaración']))
+    button.textContent=d.line+':'+d.column+' · '+d.code+' '+String(d.value??'').slice(0,90)+' · '+hint
+    button.onclick=()=>{
+      const offset=source.value.split('\n').slice(0,d.line-1).reduce((a,l)=>a+l.length+1,0)
+      source.focus()
+      source.setSelectionRange(offset+d.column-1,offset+d.end-1)
+      source.scrollTop=Math.max(0,(d.line-3)*parseFloat(getComputedStyle(source).lineHeight))
+    }
+    $('issues').append(button)
+  }
+  view.replaceChildren()
+  if(!result.ir)return
+  const keys=[...Object.keys(result.views),'matrix','checks','splits','dictionary','structure','decisions','calls','review','evidence']
+  for(const key of keys) view.add(new Option(viewName(key),key))
+  view.value=keys.includes(previous)?previous:'context'
+  view.dataset.current=view.value
+  view.disabled=false
+  zoom=1
+  render()
+}
+view.onchange=()=>{
+  $('lesson').hidden=true
+  historyStack.push([view.dataset.current,zoom,canvas.scrollLeft,canvas.scrollTop,cellIndex])
+  view.dataset.current=view.value
+  zoom=1
+  render()
+  canvas.scrollTo(0,0)
+}
+$('back').onclick=()=>{
+  $('lesson').hidden=true
+  const [key,z,x,y,savedCell]=historyStack.pop()
+  view.value=view.dataset.current=key
+  zoom=z
+  render()
+  cellIndex=savedCell
+  updateCounter()
+  canvas.scrollTo(x,y)
+}
+function download(ext,text){
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}))
+  link.download='model.'+ext
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+$('save').onclick=()=>{
+  download('dfd',source.value)
+  savedText=source.value
+  requested=true
+  syncFile()
+}
+$('mmd').onclick=()=>download('mmd',toMermaid(result,view.value))
+$('json').onclick=()=>download('json',JSON.stringify(result,null,2))
+$('svg').onclick=()=>{
+  const full=renderSvg(geometry)
+  const description=full.querySelector('desc')??document.createElementNS(full.namespaceURI,'desc')
+  const symbols=description.textContent
+  description.textContent=viewName(view.value)+' · '+tr('Arrows carry ID / term. Repeated symbols share their canonical ID.','Flechas con ID / término. Los símbolos repetidos comparten ID canónico.')
+  if(symbols)description.textContent+=' '+symbols
+  full.prepend(description)
+  full.setAttribute('width',geometry.width)
+  full.setAttribute('height',geometry.height)
+  download('svg',new XMLSerializer().serializeToString(full))
+}
+let geometry,drag,cellIndex=0
+function updateCounter(){
+  const block=geometry.blocks?.[cellIndex]
+  if(!block)return
+  $('counter').textContent=block.id+' · '+(cellIndex+1)+' / '+geometry.blocks.length
+  $('detail').disabled=!result.views['event/'+block.id]
+}
+function goCell(index){
+  if(!geometry.blocks?.length)return
+  cellIndex=(index+geometry.blocks.length)%geometry.blocks.length
+  const box=geometry.blocks[cellIndex]
+  resetFocus()
+  $('find').value=box.id
+  zoom=Math.max(.85,Math.min(1,(canvas.clientWidth-12)/box.w))
+  resize()
+  centerAt(box.x+box.w/2,box.y+box.h/2)
+  updateCounter()
+}
+$('wide').onclick=()=>{
+  const active=document.querySelector('main').classList.toggle('wide')
+  $('wide').setAttribute('aria-pressed',String(active))
+  if(geometry.blocks)goCell(cellIndex)
+}
+$('aliases').onchange=()=>{
+  zoom=1
+  render()
+  if(geometry.blocks)goCell(0)
+  else canvas.scrollTo(0,0)
+}
+$('prevCell').ariaLabel='Previous cell / Celda anterior'
+$('nextCell').ariaLabel='Next cell / Celda siguiente'
+$('prevCell').onclick=()=>goCell(cellIndex-1)
+$('nextCell').onclick=()=>goCell(cellIndex+1)
+$('detail').onclick=()=>{
+  const id=geometry.blocks[cellIndex].id
+  view.value=result.views['detail/'+id]?'detail/'+id:'event/'+id
+  view.onchange()
+}
+function centerAt(x,y){
+  canvas.scrollTo(x*zoom-canvas.clientWidth/2,y*zoom-canvas.clientHeight/2)
+}
+function scaleTo(next){
+  const x=(canvas.scrollLeft+canvas.clientWidth/2)/zoom
+  const y=(canvas.scrollTop+canvas.clientHeight/2)/zoom
+  zoom=next
+  resize()
+  centerAt(x,y)
+}
+$('more').onclick=()=>scaleTo(Math.min(3,zoom*1.4))
+$('less').onclick=()=>scaleTo(Math.max(.01,zoom/1.4))
+$('fit').onclick=()=>{
+  if(!image)return
+  zoom=Math.min(1,(canvas.clientWidth-4)/geometry.width,(window.innerHeight*.59-4)/geometry.height)
+  resize()
+  canvas.scrollTo(0,0)
+}
+function resetFocus(){
+  if(!image)return
+  for(const el of image.children) el.removeAttribute('opacity')
+  $('scope').textContent=tr('All flows','Todos los flujos')+' · '+geometry.routes.length+
+    ' · '+geometry.metrics.crossings+' '+tr('crossings','cruces')
+}
+$('clear').onclick=()=>{
+  $('find').value=''
+  resetFocus()
+}
+$('locate').onclick=()=>{
+  if(!image)return
+  resetFocus()
+  const id=$('find').value.trim()
+  const node=geometry.nodes.find(n=>n.id===id)
+  const flow=geometry.routes.find(r=>r.id===id)
+  if(!node&&!flow){
+    $('scope').textContent+=tr(' · ID not found',' · ID desconocido')
+    return
+  }
+  const related=flow?[flow]:geometry.routes.filter(r=>r.source===id||r.target===id)
+  const active=new Set([id,...related.flatMap(r=>[r.id,r.source,r.target])])
+  for(const el of image.children) if(el.dataset.ref!=='@legend'&&!active.has(el.dataset.ref)) el.setAttribute('opacity','.16')
+  const box=node??flow.labelBox
+  if(geometry.blocks){
+    const index=geometry.blocks.findIndex(b=>box.x>=b.x&&box.x<b.x+b.w&&box.y>=b.y&&box.y<b.y+b.h)
+    if(index>=0){cellIndex=index;updateCounter()}
+  }
+  zoom=1
+  resize()
+  centerAt(box.x+box.w/2,box.y+box.h/2)
+  $('scope').textContent=tr('Highlighted','Resaltados')+' '+related.length+'/'+geometry.routes.length+
+    ' · '+(flow?flow.source+' → '+flow.target+' · '+flow.term:node.label)+' · '+tr('Full SVG export','Exportación SVG completa')
+}
+$('find').onkeydown=e=>{if(e.key==='Enter') $('locate').click()}
+canvas.onpointerdown=e=>{
+  if(e.pointerType!=='mouse'||e.button!==0)return
+  drag=[e.clientX+canvas.scrollLeft,e.clientY+canvas.scrollTop]
+  canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{if(drag)canvas.scrollTo(drag[0]-e.clientX,drag[1]-e.clientY)}
+canvas.onlostpointercapture=()=>{drag=null}
+$('lang').onchange=localize
+
+$('run').onclick=run
+let savedText='',requested=false,cursor=0,version=0
+const revisions=[]
+function syncFile(){
+  $('undo').disabled=cursor===0
+  $('redo').disabled=cursor===revisions.length-1
+  $('fileState').textContent=source.value!==savedText?tr('Unsaved changes','Cambios sin guardar'):
+    requested?tr('Download requested · verify file','Descarga solicitada · verificar archivo'):
+      tr('No local edits','Sin cambios locales')
+}
+function installText(text){
+  source.value=text
+  version++
+  revisions.length=0
+  revisions.push(source.value)
+  cursor=0
+  savedText=source.value
+  requested=false
+  syncFile()
+}
+source.oninput=()=>{
+  if(source.value===revisions[cursor])return
+  version++
+  revisions.splice(cursor+1)
+  revisions.push(source.value)
+  if(revisions.length>40)revisions.shift()
+  cursor=revisions.length-1
+  invalidate()
+  syncFile()
+}
+function restore(delta){
+  if(revisions[cursor+delta]===undefined)return
+  cursor+=delta
+  version++
+  source.value=revisions[cursor]
+  invalidate()
+  syncFile()
+  source.focus()
+}
+$('undo').onclick=()=>restore(-1)
+$('redo').onclick=()=>restore(1)
+function replaceAllowed(){
+  return source.value===savedText||confirm(tr('Replace unsaved edits?','¿Reemplazar cambios sin guardar?'))
+}
+$('fresh').onclick=()=>{
+  if(!replaceAllowed())return
+  installText('system "Seed desk"\nentity visitor "Visitor"\nterm request = text\nterm receipt = text\nevent record on form "Record request"\nflow form visitor -> record : request\nflow reply record -> visitor : receipt\n')
+  run()
+  source.focus()
+}
+$('open').onclick=()=>$('file').click()
+$('file').onchange=async()=>{
+  const file=$('file').files[0]
+  $('file').value=''
+  if(!file)return
+  const before=++version
+  try{
+    if(file.size>1048576)throw Error('size')
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+    if(text.length>262144||text.includes('\0'))throw Error('size')
+    if(before!==version||!replaceAllowed())return
+    installText(text)
+    run()
+  }catch{
+    if(before===version)$('status').textContent=tr('Check UTF-8, size and file contents','Revisar UTF-8, tamaño y contenido')
+  }
+}
+document.addEventListener('keydown',event=>{
+  if(!(event.ctrlKey||event.metaKey)||event.altKey||event.isComposing)return
+  const key=event.key.toLowerCase()
+  const action=key==='s'?'save':key==='enter'?'run':event.target===source?
+    (key==='z'?(event.shiftKey?'redo':'undo'):key==='y'?'redo':null):null
+  if(action){event.preventDefault();$(action).click()}
+})
+window.addEventListener('beforeunload',event=>{
+  if(source.value!==savedText){event.preventDefault();event.returnValue=true}
+})
+const suppliesText=await (await fetch('../../examples/supplies.dfd')).text()
+const lessonSteps=[
+  ['matrix','Compare the workshop request with the scheduled Friday review.','Comparar la solicitud del taller con la revisión programada del viernes.'],
+  ['context','Follow the request, receipt and forecast across the system boundary.','Seguir la solicitud, el recibo y la previsión a través de la frontera.'],
+  ['event/register','The workshop triggers registration. The journal keeps a copy.','El taller inicia el registro. El depósito guarda una copia.'],
+  ['preliminary','Two asynchronous events exchange data through journal.','Dos eventos asincrónicos intercambian datos mediante journal.'],
+  ['abstract','One justified group hides the internal journal. Check the three external flows.','Un grupo justificado oculta el depósito interno. Verificar los tres flujos externos.'],
+  ['detail/planning','Compare history and forecast with extract and send. Try removing link send after the tour.','Comparar history y forecast con extract y send. Al terminar, probar a quitar link send.'],
+  ['dictionary','Inspect the request record and the list of totals.','Examinar el registro request y la lista de totales.'],
+  ['modules','Only the declared call appears. Inspect evidence for the analyst’s rationale.','Sólo aparece la llamada declarada. Consultar evidence para rastrear la decisión.']
+]
+let lessonIndex=0
+function showLesson(index){
+  lessonIndex=index
+  const [key,en,es]=lessonSteps[index]
+  view.value=key
+  view.onchange()
+  $('lesson').hidden=false
+  if(image&&canvas.clientWidth/geometry.width>=.56)$('fit').click()
+  $('stepText').textContent=(index+1)+' / '+lessonSteps.length+' · '+viewName(key)+' — '+tr(en,es)
+  $('previous').disabled=index===0
+  $('next').disabled=index===lessonSteps.length-1
+  if($('next').disabled)$('stop').focus()
+  if($('previous').disabled)$('next').focus()
+}
+$('tutorial').onclick=()=>{
+  if(!replaceAllowed())return
+  installText(suppliesText)
+  $('aliases').checked=false
+  run()
+  showLesson(0)
+  $('next').focus()
+}
+$('previous').onclick=()=>showLesson(lessonIndex-1)
+$('next').onclick=()=>showLesson(lessonIndex+1)
+$('stop').onclick=()=>{$('lesson').hidden=true;view.focus()}
+const designText=await (await fetch('../../examples/design.dfd')).text()
+const demoText=await (await fetch('../../examples/review50.dfd')).text()
+const initialText=await (await fetch('../../examples/observatory.dfd')).text()
+installText(initialText)
+$('instructions').textContent=labels.instructions[0]
+$('design').onclick=()=>{
+  if(source.value!==initialText&&source.value!==designText&&!confirm(tr('Replace current source?','¿Reemplazar la fuente actual?'))) return
+  installText(designText)
+  run()
+  view.value='decisions'
+  view.onchange()
+}
+$('demo').onclick=()=>{
+  if(source.value!==initialText&&source.value!==demoText&&!confirm(tr('Replace current source?','¿Reemplazar la fuente actual?'))) return
+  installText(demoText)
+  run()
+  view.value='preliminary'
+  view.onchange()
+  $('find').value='event17'
+  $('locate').click()
+}
+run()

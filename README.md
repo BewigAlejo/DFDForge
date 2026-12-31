@@ -1,0 +1,136 @@
+# DFDForge
+
+DFDForge is an offline prototype for modeling data flows. Edit a text model, inspect diagnostics and trace event boundaries across views. Export SVG for documentation, JSON for inspection or an approximate Mermaid diagram.
+
+Open **workbench.html** directly. Use the sample first, then save the source before closing. Spanish controls are partial. No runtime dependencies or account are required.
+
+## Development
+
+Use Node.js 22+ and Python 3.10+. Run from the repository root.
+
+```sh
+node apps/build.mjs
+node --test tests/*.test.mjs
+python -m pip install "jsonschema>=4.18,<5" playwright
+python tests/check.py
+python -m playwright install chromium
+python tests/browser.py
+```
+
+Experimental layouts may repeat symbols and may still have crossings. A4 export is under evaluation. No academic certification is implied. See [print criteria](specs/009-a4/requirements.md).
+
+Copyright 2026 Alejo Bewig. MIT is proposed pending approval.
+
+## Guía en español
+
+Abra workbench.html para editar el modelo de ejemplo sin conexión. Guarde el archivo fuente antes de cerrar.
+
+## Editor local / Offline editor
+
+Abrir [workbench.html](workbench.html) en un navegador moderno. El ejemplo se carga al abrir. Elegir detail/close, quitar la línea link send y pulsar Analyze. El diagnóstico lleva al flujo del padre. Restaurar la línea y volver a analizar. Descargar la fuente antes de cerrar. No hay guardado automático. Para recuperar un archivo usar Abrir y seleccionar su fuente .dfd en UTF-8.
+
+Open workbench.html, choose New or Open, edit the source and select Analyze. Choose a projection, inspect the flow table and download DFD text, JSON or SVG. Save before leaving. UI translations are partial. IDs and diagnostic codes remain stable.
+
+    node apps/build.mjs
+    node --test tests/*.test.mjs
+
+El primer comando regenera el HTML autónomo. Prueba de navegador opcional con Python Playwright y Chromium instalado mediante Playwright o la variable CHROMIUM.
+
+    python tests/browser.py
+
+En Chromium sin interfaz se verificaron 320, 768 y 1366 píxeles CSS, selección de vistas, retorno, error y corrección, texto escapado y tres descargas. No equivale a pruebas físicas, de conformidad WCAG ni con usuarios. La geometría de F5 sigue siendo experimental. La vista gráfica se limita a 300 nodos y 500 flujos. Evitar entradas grandes no confiables.
+
+## Start here / Recorrido
+
+1. [F0 · Alcance y decisiones](specs/000-foundation/requirements.md) y [constitución](.specify/constitution.md).
+2. [F1 · Casos de aceptación](specs/001-domain-model/requirements.md), [contratos](specs/001-domain-model/design.md) y [ejemplo](examples/observatory.json).
+3. [F2 · Abrir la maqueta estática en el navegador](docs/ux/editor.html) y [revisar el protocolo](specs/006-web-editor/requirements.md).
+4. [F3 · Revisar antes de programar](specs/002-dsl/requirements.md). [Decisiones](docs/adr/README.md) y [contribución](CONTRIBUTING.md).
+
+## Verify / Verificación
+
+From the extracted project root, use Python 3.10+ with jsonschema 4.18+ installed. Desde la raíz extraída ejecutar
+
+```sh
+python -m pip install "jsonschema>=4.18,<5"
+python tests/check.py
+```
+
+Este comando de Python sólo revisa documentación y datos. Las pruebas de producto se describen más abajo.
+
+|Fase|Salida para revisión|
+|---|---|
+|0|Fundación candidata|
+|1|Especificación parcial y datos de prueba|
+|2|Bosquejo y protocolo sin ejecutar|
+|3|Gramática provisional|
+|4|Compilador local y CLI|
+|5|[Experimento de layout](benchmarks/README.md) medido|
+|6|Transformaciones trazables|
+|7|Editor web local experimental|
+|8|Diseño estructurado asistido|
+|9|Comunidad y distribución tras revisión de derechos|
+
+Los números de directorio identifican especificaciones, no fases. [Mapa de módulos](docs/architecture.md).
+
+## Local preview 0.2
+
+Node 22+ · [Grammar / gramática provisional](specs/002-dsl/grammar.md). La revisión local de ADR06 sustituye las pausas históricas de los planes iniciales.
+
+    node apps/cli.mjs examples/observatory.dfd
+    node --test tests/*.test.mjs
+
+## F5 · Geometría experimental
+
+Ejecutar `node benchmarks/run.mjs` y comparar [resultados](benchmarks/results.json). Diez pasadas por caso. En 50 eventos los cruces pasan de 18.993 a 8.561. El trazado en columna evita invasiones en la muestra pero es extenso. Falta compactación y evaluación humana.
+
+## F6 · Vistas
+
+La CLI entrega IR, matrix, dictionary, structure y views. Usar [observatorio](examples/observatory.dfd) para comparar context, preliminary, abstract, event/close y detail/close. Borrar la línea link send en una copia para observar MISSING_BOUNDARY. [Contrato](specs/005-views/requirements.md).
+
+## Revisión de layout y navegación
+
+En el [editor autónomo](workbench.html), pulsar **50 events** para abrir el [caso reproducible](examples/review50.dfd). Se resaltan cuatro conexiones de event17 entre 200 flujos. Usar Fit para ver el conjunto, Locate con f68 para seguir un flujo y Clear para recuperar el contraste. Arrastrar el lienzo, usar las barras o enfocar el área y usar flechas. El SVG conserva la vista entera aunque se aplique zoom o resaltado.
+
+GEO-04/05 y WEB-04 sustituyen la comparación inicial de F5. En 50 eventos los cruces bajan de 8561 a 1585. [Método, controles y límites](benchmarks/README.md). Regenerar el corpus con node benchmarks/example.mjs. Los ejemplos tienen datos sintéticos.
+
+## F8 · Propuestas de diseño
+
+Abrir **Design example** y explorar decisions, calls y review. La [estación de campo](examples/design.dfd) declara transformación, transacción y módulos. Cambiar Before today por Today para detectar una condición repetida. Se requiere revisión humana para confirmar significado, cobertura de ramas, cohesión y acoplamiento. [Contrato y alcance](specs/007-design/requirements.md).
+
+    node apps/cli.mjs examples/design.dfd
+    node apps/cli.mjs - < examples/design.dfd
+
+La CLI devuelve 1 ante errores y conserva la propuesta cuando la IR es válida. El estado review indica que faltan decisiones humanas. El estado blocked indica errores pendientes. No se genera código de aplicación.
+
+## Celdas por evento · experimental
+
+Abrir [workbench.html](workbench.html), elegir **50 events**, activar **Experimental event cells** y pulsar **Expand**. Las flechas centran otras celdas en el mismo diagrama completo. Open event navega al detalle disponible o al evento. Back vuelve al diagrama. Buscar store0 resalta sus veinte apariciones. Para recuperar la vista canónica desactivar la casilla.
+
+Each repeat i/n shares a single canonical ID. Only stores and entities may repeat. Every process and flow appears once. Use Fit for orientation and the arrow buttons for inspection. SVG exports the complete selected projection. JSON stays unchanged.
+
+La alternativa elimina cruces en la muestra de 50 eventos a costa de 193 apariciones adicionales. Se conserva el diagrama canónico para estudiar conectividad global. Es una opción experimental sin validación de cátedra. [Comparación y límites](benchmarks/README.md).
+
+## Trazabilidad de decisiones
+
+El [caso de calidad del agua](examples/water.dfd) combina un registro externo y un cierre temporal con insumos auxiliares. Pegar la fuente, analizar y abrir evidence. Cada declaración indica ID@línea. Pulsar su botón para seleccionar el texto. Las columnas de pasos, eventos, enlaces y términos se derivan del archivo analizado. Una referencia de llamada identifica módulos y término sin inventar un flujo. En la CLI se obtiene el mismo registro mediante node apps/cli.mjs examples/water.dfd. El informe no determina si los datos bastan para implementar la transformación.
+
+## Hybrid detail / Detalle híbrido
+
+Analizar [detail50.dfd](examples/detail50.dfd), elegir detail/cycle y activar celdas. Los 49 enlaces internos se enrutan por fuera de las cajas locales. Se exportan los 249 flujos. Para comparar resultados ver [GEO-08](benchmarks/README.md).
+
+## Archivos y aprendizaje · WEB-06
+
+Elegir Nuevo para iniciar un ejemplo mínimo. Cambiar el nombre entre comillas. Analizar con Ctrl+Enter y revisar las vistas context y preliminary. Quitar el último flujo, volver a analizar y consultar checks. Usar Ctrl+Z para deshacer o Ctrl+Mayús+Z para rehacer dentro del editor. Ctrl+S solicita la descarga de model.dfd. En macOS también se admite la tecla Meta. Verificar que el navegador completó la descarga. Abrir permite importar la fuente UTF-8. El JSON es un informe de análisis y el SVG una proyección visual.
+
+Historial en memoria de hasta 40 estados, reiniciado al sustituir la fuente. Sin sincronización, escritura directa sobre el archivo ni garantía de recuperar cambios tras cerrar. Límites de apertura de 1 MiB y 262144 unidades UTF-16. El área de texto normaliza saltos de línea. El navegador puede bloquear descargas o avisos al cerrar.
+
+## Balance compuesto · DOM-02/03
+
+Abrir [split.dfd](examples/split.dfd). En splits aparece la correspondencia entre el registro request y sus partes. Invertir variety y count provoca SPLIT_MISMATCH. Al retirar la correspondencia se aplica el balance exacto. El informe checks muestra ausencias de entrada o salida que deben revisarse en contexto. [Reglas y límites](specs/005-views/requirements.md). Las vistas de evidencia mantienen referencias a pasos y términos, sin afirmar que los módulos sean adecuados.
+
+## Demo académica
+
+Guided tour / Visita guiada recorre ocho pasos de [abastecimiento](examples/supplies.dfd). Abrir la [variante incompleta](examples/supplies-incomplete.dfd) para revisar el balance. Exportar un grafo válido con Mermaid o ejecutar node apps/cli.mjs examples/supplies.dfd --mermaid context. Se conserva la vista semántica sin posiciones ni repeticiones gráficas. Caracteres especiales se codifican como ~HEX~ por punto Unicode. Ver [criterios](specs/008-demo/requirements.md).
+
+[DFD notation / Simbología y fuentes](docs/research/notation.md) · SVG DeMarco/Yourdon · Mermaid approximate / aproximado.

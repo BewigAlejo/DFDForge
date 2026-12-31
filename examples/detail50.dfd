@@ -1,0 +1,510 @@
+system "Sample processing"
+entity input "Lab"
+entity output "Review board"
+term observation = text
+term batch = text
+event cycle on ext0 "Process batch"
+store store0 "Archive 0"
+store store1 "Archive 1"
+store store2 "Archive 2"
+store store3 "Archive 3"
+store store4 "Archive 4"
+step event0 cycle "Station 0"
+flow ext0 input -> cycle : observation
+link f0 cycle input -> event0 : observation
+flow ext1 cycle -> output : observation
+link f1 cycle event0 -> output : observation
+flow ext2 cycle -> store0 : observation
+link f2 cycle event0 -> store0 : observation
+flow ext3 store1 -> cycle : observation
+link f3 cycle store1 -> event0 : observation
+step event1 cycle "Station 1"
+flow ext4 input -> cycle : observation
+link f4 cycle input -> event1 : observation
+flow ext5 cycle -> output : observation
+link f5 cycle event1 -> output : observation
+flow ext6 cycle -> store1 : observation
+link f6 cycle event1 -> store1 : observation
+flow ext7 store2 -> cycle : observation
+link f7 cycle store2 -> event1 : observation
+link chain1 cycle event0 -> event1 : batch
+step event2 cycle "Station 2"
+flow ext8 input -> cycle : observation
+link f8 cycle input -> event2 : observation
+flow ext9 cycle -> output : observation
+link f9 cycle event2 -> output : observation
+flow ext10 cycle -> store2 : observation
+link f10 cycle event2 -> store2 : observation
+flow ext11 store3 -> cycle : observation
+link f11 cycle store3 -> event2 : observation
+link chain2 cycle event1 -> event2 : batch
+step event3 cycle "Station 3"
+flow ext12 input -> cycle : observation
+link f12 cycle input -> event3 : observation
+flow ext13 cycle -> output : observation
+link f13 cycle event3 -> output : observation
+flow ext14 cycle -> store3 : observation
+link f14 cycle event3 -> store3 : observation
+flow ext15 store4 -> cycle : observation
+link f15 cycle store4 -> event3 : observation
+link chain3 cycle event2 -> event3 : batch
+step event4 cycle "Station 4"
+flow ext16 input -> cycle : observation
+link f16 cycle input -> event4 : observation
+flow ext17 cycle -> output : observation
+link f17 cycle event4 -> output : observation
+flow ext18 cycle -> store4 : observation
+link f18 cycle event4 -> store4 : observation
+flow ext19 store0 -> cycle : observation
+link f19 cycle store0 -> event4 : observation
+link chain4 cycle event3 -> event4 : batch
+step event5 cycle "Station 5"
+flow ext20 input -> cycle : observation
+link f20 cycle input -> event5 : observation
+flow ext21 cycle -> output : observation
+link f21 cycle event5 -> output : observation
+flow ext22 cycle -> store0 : observation
+link f22 cycle event5 -> store0 : observation
+flow ext23 store1 -> cycle : observation
+link f23 cycle store1 -> event5 : observation
+link chain5 cycle event4 -> event5 : batch
+step event6 cycle "Station 6"
+flow ext24 input -> cycle : observation
+link f24 cycle input -> event6 : observation
+flow ext25 cycle -> output : observation
+link f25 cycle event6 -> output : observation
+flow ext26 cycle -> store1 : observation
+link f26 cycle event6 -> store1 : observation
+flow ext27 store2 -> cycle : observation
+link f27 cycle store2 -> event6 : observation
+link chain6 cycle event5 -> event6 : batch
+step event7 cycle "Station 7"
+flow ext28 input -> cycle : observation
+link f28 cycle input -> event7 : observation
+flow ext29 cycle -> output : observation
+link f29 cycle event7 -> output : observation
+flow ext30 cycle -> store2 : observation
+link f30 cycle event7 -> store2 : observation
+flow ext31 store3 -> cycle : observation
+link f31 cycle store3 -> event7 : observation
+link chain7 cycle event6 -> event7 : batch
+step event8 cycle "Station 8"
+flow ext32 input -> cycle : observation
+link f32 cycle input -> event8 : observation
+flow ext33 cycle -> output : observation
+link f33 cycle event8 -> output : observation
+flow ext34 cycle -> store3 : observation
+link f34 cycle event8 -> store3 : observation
+flow ext35 store4 -> cycle : observation
+link f35 cycle store4 -> event8 : observation
+link chain8 cycle event7 -> event8 : batch
+step event9 cycle "Station 9"
+flow ext36 input -> cycle : observation
+link f36 cycle input -> event9 : observation
+flow ext37 cycle -> output : observation
+link f37 cycle event9 -> output : observation
+flow ext38 cycle -> store4 : observation
+link f38 cycle event9 -> store4 : observation
+flow ext39 store0 -> cycle : observation
+link f39 cycle store0 -> event9 : observation
+link chain9 cycle event8 -> event9 : batch
+step event10 cycle "Station 10"
+flow ext40 input -> cycle : observation
+link f40 cycle input -> event10 : observation
+flow ext41 cycle -> output : observation
+link f41 cycle event10 -> output : observation
+flow ext42 cycle -> store0 : observation
+link f42 cycle event10 -> store0 : observation
+flow ext43 store1 -> cycle : observation
+link f43 cycle store1 -> event10 : observation
+link chain10 cycle event9 -> event10 : batch
+step event11 cycle "Station 11"
+flow ext44 input -> cycle : observation
+link f44 cycle input -> event11 : observation
+flow ext45 cycle -> output : observation
+link f45 cycle event11 -> output : observation
+flow ext46 cycle -> store1 : observation
+link f46 cycle event11 -> store1 : observation
+flow ext47 store2 -> cycle : observation
+link f47 cycle store2 -> event11 : observation
+link chain11 cycle event10 -> event11 : batch
+step event12 cycle "Station 12"
+flow ext48 input -> cycle : observation
+link f48 cycle input -> event12 : observation
+flow ext49 cycle -> output : observation
+link f49 cycle event12 -> output : observation
+flow ext50 cycle -> store2 : observation
+link f50 cycle event12 -> store2 : observation
+flow ext51 store3 -> cycle : observation
+link f51 cycle store3 -> event12 : observation
+link chain12 cycle event11 -> event12 : batch
+step event13 cycle "Station 13"
+flow ext52 input -> cycle : observation
+link f52 cycle input -> event13 : observation
+flow ext53 cycle -> output : observation
+link f53 cycle event13 -> output : observation
+flow ext54 cycle -> store3 : observation
+link f54 cycle event13 -> store3 : observation
+flow ext55 store4 -> cycle : observation
+link f55 cycle store4 -> event13 : observation
+link chain13 cycle event12 -> event13 : batch
+step event14 cycle "Station 14"
+flow ext56 input -> cycle : observation
+link f56 cycle input -> event14 : observation
+flow ext57 cycle -> output : observation
+link f57 cycle event14 -> output : observation
+flow ext58 cycle -> store4 : observation
+link f58 cycle event14 -> store4 : observation
+flow ext59 store0 -> cycle : observation
+link f59 cycle store0 -> event14 : observation
+link chain14 cycle event13 -> event14 : batch
+step event15 cycle "Station 15"
+flow ext60 input -> cycle : observation
+link f60 cycle input -> event15 : observation
+flow ext61 cycle -> output : observation
+link f61 cycle event15 -> output : observation
+flow ext62 cycle -> store0 : observation
+link f62 cycle event15 -> store0 : observation
+flow ext63 store1 -> cycle : observation
+link f63 cycle store1 -> event15 : observation
+link chain15 cycle event14 -> event15 : batch
+step event16 cycle "Station 16"
+flow ext64 input -> cycle : observation
+link f64 cycle input -> event16 : observation
+flow ext65 cycle -> output : observation
+link f65 cycle event16 -> output : observation
+flow ext66 cycle -> store1 : observation
+link f66 cycle event16 -> store1 : observation
+flow ext67 store2 -> cycle : observation
+link f67 cycle store2 -> event16 : observation
+link chain16 cycle event15 -> event16 : batch
+step event17 cycle "Station 17"
+flow ext68 input -> cycle : observation
+link f68 cycle input -> event17 : observation
+flow ext69 cycle -> output : observation
+link f69 cycle event17 -> output : observation
+flow ext70 cycle -> store2 : observation
+link f70 cycle event17 -> store2 : observation
+flow ext71 store3 -> cycle : observation
+link f71 cycle store3 -> event17 : observation
+link chain17 cycle event16 -> event17 : batch
+step event18 cycle "Station 18"
+flow ext72 input -> cycle : observation
+link f72 cycle input -> event18 : observation
+flow ext73 cycle -> output : observation
+link f73 cycle event18 -> output : observation
+flow ext74 cycle -> store3 : observation
+link f74 cycle event18 -> store3 : observation
+flow ext75 store4 -> cycle : observation
+link f75 cycle store4 -> event18 : observation
+link chain18 cycle event17 -> event18 : batch
+step event19 cycle "Station 19"
+flow ext76 input -> cycle : observation
+link f76 cycle input -> event19 : observation
+flow ext77 cycle -> output : observation
+link f77 cycle event19 -> output : observation
+flow ext78 cycle -> store4 : observation
+link f78 cycle event19 -> store4 : observation
+flow ext79 store0 -> cycle : observation
+link f79 cycle store0 -> event19 : observation
+link chain19 cycle event18 -> event19 : batch
+step event20 cycle "Station 20"
+flow ext80 input -> cycle : observation
+link f80 cycle input -> event20 : observation
+flow ext81 cycle -> output : observation
+link f81 cycle event20 -> output : observation
+flow ext82 cycle -> store0 : observation
+link f82 cycle event20 -> store0 : observation
+flow ext83 store1 -> cycle : observation
+link f83 cycle store1 -> event20 : observation
+link chain20 cycle event19 -> event20 : batch
+step event21 cycle "Station 21"
+flow ext84 input -> cycle : observation
+link f84 cycle input -> event21 : observation
+flow ext85 cycle -> output : observation
+link f85 cycle event21 -> output : observation
+flow ext86 cycle -> store1 : observation
+link f86 cycle event21 -> store1 : observation
+flow ext87 store2 -> cycle : observation
+link f87 cycle store2 -> event21 : observation
+link chain21 cycle event20 -> event21 : batch
+step event22 cycle "Station 22"
+flow ext88 input -> cycle : observation
+link f88 cycle input -> event22 : observation
+flow ext89 cycle -> output : observation
+link f89 cycle event22 -> output : observation
+flow ext90 cycle -> store2 : observation
+link f90 cycle event22 -> store2 : observation
+flow ext91 store3 -> cycle : observation
+link f91 cycle store3 -> event22 : observation
+link chain22 cycle event21 -> event22 : batch
+step event23 cycle "Station 23"
+flow ext92 input -> cycle : observation
+link f92 cycle input -> event23 : observation
+flow ext93 cycle -> output : observation
+link f93 cycle event23 -> output : observation
+flow ext94 cycle -> store3 : observation
+link f94 cycle event23 -> store3 : observation
+flow ext95 store4 -> cycle : observation
+link f95 cycle store4 -> event23 : observation
+link chain23 cycle event22 -> event23 : batch
+step event24 cycle "Station 24"
+flow ext96 input -> cycle : observation
+link f96 cycle input -> event24 : observation
+flow ext97 cycle -> output : observation
+link f97 cycle event24 -> output : observation
+flow ext98 cycle -> store4 : observation
+link f98 cycle event24 -> store4 : observation
+flow ext99 store0 -> cycle : observation
+link f99 cycle store0 -> event24 : observation
+link chain24 cycle event23 -> event24 : batch
+step event25 cycle "Station 25"
+flow ext100 input -> cycle : observation
+link f100 cycle input -> event25 : observation
+flow ext101 cycle -> output : observation
+link f101 cycle event25 -> output : observation
+flow ext102 cycle -> store0 : observation
+link f102 cycle event25 -> store0 : observation
+flow ext103 store1 -> cycle : observation
+link f103 cycle store1 -> event25 : observation
+link chain25 cycle event24 -> event25 : batch
+step event26 cycle "Station 26"
+flow ext104 input -> cycle : observation
+link f104 cycle input -> event26 : observation
+flow ext105 cycle -> output : observation
+link f105 cycle event26 -> output : observation
+flow ext106 cycle -> store1 : observation
+link f106 cycle event26 -> store1 : observation
+flow ext107 store2 -> cycle : observation
+link f107 cycle store2 -> event26 : observation
+link chain26 cycle event25 -> event26 : batch
+step event27 cycle "Station 27"
+flow ext108 input -> cycle : observation
+link f108 cycle input -> event27 : observation
+flow ext109 cycle -> output : observation
+link f109 cycle event27 -> output : observation
+flow ext110 cycle -> store2 : observation
+link f110 cycle event27 -> store2 : observation
+flow ext111 store3 -> cycle : observation
+link f111 cycle store3 -> event27 : observation
+link chain27 cycle event26 -> event27 : batch
+step event28 cycle "Station 28"
+flow ext112 input -> cycle : observation
+link f112 cycle input -> event28 : observation
+flow ext113 cycle -> output : observation
+link f113 cycle event28 -> output : observation
+flow ext114 cycle -> store3 : observation
+link f114 cycle event28 -> store3 : observation
+flow ext115 store4 -> cycle : observation
+link f115 cycle store4 -> event28 : observation
+link chain28 cycle event27 -> event28 : batch
+step event29 cycle "Station 29"
+flow ext116 input -> cycle : observation
+link f116 cycle input -> event29 : observation
+flow ext117 cycle -> output : observation
+link f117 cycle event29 -> output : observation
+flow ext118 cycle -> store4 : observation
+link f118 cycle event29 -> store4 : observation
+flow ext119 store0 -> cycle : observation
+link f119 cycle store0 -> event29 : observation
+link chain29 cycle event28 -> event29 : batch
+step event30 cycle "Station 30"
+flow ext120 input -> cycle : observation
+link f120 cycle input -> event30 : observation
+flow ext121 cycle -> output : observation
+link f121 cycle event30 -> output : observation
+flow ext122 cycle -> store0 : observation
+link f122 cycle event30 -> store0 : observation
+flow ext123 store1 -> cycle : observation
+link f123 cycle store1 -> event30 : observation
+link chain30 cycle event29 -> event30 : batch
+step event31 cycle "Station 31"
+flow ext124 input -> cycle : observation
+link f124 cycle input -> event31 : observation
+flow ext125 cycle -> output : observation
+link f125 cycle event31 -> output : observation
+flow ext126 cycle -> store1 : observation
+link f126 cycle event31 -> store1 : observation
+flow ext127 store2 -> cycle : observation
+link f127 cycle store2 -> event31 : observation
+link chain31 cycle event30 -> event31 : batch
+step event32 cycle "Station 32"
+flow ext128 input -> cycle : observation
+link f128 cycle input -> event32 : observation
+flow ext129 cycle -> output : observation
+link f129 cycle event32 -> output : observation
+flow ext130 cycle -> store2 : observation
+link f130 cycle event32 -> store2 : observation
+flow ext131 store3 -> cycle : observation
+link f131 cycle store3 -> event32 : observation
+link chain32 cycle event31 -> event32 : batch
+step event33 cycle "Station 33"
+flow ext132 input -> cycle : observation
+link f132 cycle input -> event33 : observation
+flow ext133 cycle -> output : observation
+link f133 cycle event33 -> output : observation
+flow ext134 cycle -> store3 : observation
+link f134 cycle event33 -> store3 : observation
+flow ext135 store4 -> cycle : observation
+link f135 cycle store4 -> event33 : observation
+link chain33 cycle event32 -> event33 : batch
+step event34 cycle "Station 34"
+flow ext136 input -> cycle : observation
+link f136 cycle input -> event34 : observation
+flow ext137 cycle -> output : observation
+link f137 cycle event34 -> output : observation
+flow ext138 cycle -> store4 : observation
+link f138 cycle event34 -> store4 : observation
+flow ext139 store0 -> cycle : observation
+link f139 cycle store0 -> event34 : observation
+link chain34 cycle event33 -> event34 : batch
+step event35 cycle "Station 35"
+flow ext140 input -> cycle : observation
+link f140 cycle input -> event35 : observation
+flow ext141 cycle -> output : observation
+link f141 cycle event35 -> output : observation
+flow ext142 cycle -> store0 : observation
+link f142 cycle event35 -> store0 : observation
+flow ext143 store1 -> cycle : observation
+link f143 cycle store1 -> event35 : observation
+link chain35 cycle event34 -> event35 : batch
+step event36 cycle "Station 36"
+flow ext144 input -> cycle : observation
+link f144 cycle input -> event36 : observation
+flow ext145 cycle -> output : observation
+link f145 cycle event36 -> output : observation
+flow ext146 cycle -> store1 : observation
+link f146 cycle event36 -> store1 : observation
+flow ext147 store2 -> cycle : observation
+link f147 cycle store2 -> event36 : observation
+link chain36 cycle event35 -> event36 : batch
+step event37 cycle "Station 37"
+flow ext148 input -> cycle : observation
+link f148 cycle input -> event37 : observation
+flow ext149 cycle -> output : observation
+link f149 cycle event37 -> output : observation
+flow ext150 cycle -> store2 : observation
+link f150 cycle event37 -> store2 : observation
+flow ext151 store3 -> cycle : observation
+link f151 cycle store3 -> event37 : observation
+link chain37 cycle event36 -> event37 : batch
+step event38 cycle "Station 38"
+flow ext152 input -> cycle : observation
+link f152 cycle input -> event38 : observation
+flow ext153 cycle -> output : observation
+link f153 cycle event38 -> output : observation
+flow ext154 cycle -> store3 : observation
+link f154 cycle event38 -> store3 : observation
+flow ext155 store4 -> cycle : observation
+link f155 cycle store4 -> event38 : observation
+link chain38 cycle event37 -> event38 : batch
+step event39 cycle "Station 39"
+flow ext156 input -> cycle : observation
+link f156 cycle input -> event39 : observation
+flow ext157 cycle -> output : observation
+link f157 cycle event39 -> output : observation
+flow ext158 cycle -> store4 : observation
+link f158 cycle event39 -> store4 : observation
+flow ext159 store0 -> cycle : observation
+link f159 cycle store0 -> event39 : observation
+link chain39 cycle event38 -> event39 : batch
+step event40 cycle "Station 40"
+flow ext160 input -> cycle : observation
+link f160 cycle input -> event40 : observation
+flow ext161 cycle -> output : observation
+link f161 cycle event40 -> output : observation
+flow ext162 cycle -> store0 : observation
+link f162 cycle event40 -> store0 : observation
+flow ext163 store1 -> cycle : observation
+link f163 cycle store1 -> event40 : observation
+link chain40 cycle event39 -> event40 : batch
+step event41 cycle "Station 41"
+flow ext164 input -> cycle : observation
+link f164 cycle input -> event41 : observation
+flow ext165 cycle -> output : observation
+link f165 cycle event41 -> output : observation
+flow ext166 cycle -> store1 : observation
+link f166 cycle event41 -> store1 : observation
+flow ext167 store2 -> cycle : observation
+link f167 cycle store2 -> event41 : observation
+link chain41 cycle event40 -> event41 : batch
+step event42 cycle "Station 42"
+flow ext168 input -> cycle : observation
+link f168 cycle input -> event42 : observation
+flow ext169 cycle -> output : observation
+link f169 cycle event42 -> output : observation
+flow ext170 cycle -> store2 : observation
+link f170 cycle event42 -> store2 : observation
+flow ext171 store3 -> cycle : observation
+link f171 cycle store3 -> event42 : observation
+link chain42 cycle event41 -> event42 : batch
+step event43 cycle "Station 43"
+flow ext172 input -> cycle : observation
+link f172 cycle input -> event43 : observation
+flow ext173 cycle -> output : observation
+link f173 cycle event43 -> output : observation
+flow ext174 cycle -> store3 : observation
+link f174 cycle event43 -> store3 : observation
+flow ext175 store4 -> cycle : observation
+link f175 cycle store4 -> event43 : observation
+link chain43 cycle event42 -> event43 : batch
+step event44 cycle "Station 44"
+flow ext176 input -> cycle : observation
+link f176 cycle input -> event44 : observation
+flow ext177 cycle -> output : observation
+link f177 cycle event44 -> output : observation
+flow ext178 cycle -> store4 : observation
+link f178 cycle event44 -> store4 : observation
+flow ext179 store0 -> cycle : observation
+link f179 cycle store0 -> event44 : observation
+link chain44 cycle event43 -> event44 : batch
+step event45 cycle "Station 45"
+flow ext180 input -> cycle : observation
+link f180 cycle input -> event45 : observation
+flow ext181 cycle -> output : observation
+link f181 cycle event45 -> output : observation
+flow ext182 cycle -> store0 : observation
+link f182 cycle event45 -> store0 : observation
+flow ext183 store1 -> cycle : observation
+link f183 cycle store1 -> event45 : observation
+link chain45 cycle event44 -> event45 : batch
+step event46 cycle "Station 46"
+flow ext184 input -> cycle : observation
+link f184 cycle input -> event46 : observation
+flow ext185 cycle -> output : observation
+link f185 cycle event46 -> output : observation
+flow ext186 cycle -> store1 : observation
+link f186 cycle event46 -> store1 : observation
+flow ext187 store2 -> cycle : observation
+link f187 cycle store2 -> event46 : observation
+link chain46 cycle event45 -> event46 : batch
+step event47 cycle "Station 47"
+flow ext188 input -> cycle : observation
+link f188 cycle input -> event47 : observation
+flow ext189 cycle -> output : observation
+link f189 cycle event47 -> output : observation
+flow ext190 cycle -> store2 : observation
+link f190 cycle event47 -> store2 : observation
+flow ext191 store3 -> cycle : observation
+link f191 cycle store3 -> event47 : observation
+link chain47 cycle event46 -> event47 : batch
+step event48 cycle "Station 48"
+flow ext192 input -> cycle : observation
+link f192 cycle input -> event48 : observation
+flow ext193 cycle -> output : observation
+link f193 cycle event48 -> output : observation
+flow ext194 cycle -> store3 : observation
+link f194 cycle event48 -> store3 : observation
+flow ext195 store4 -> cycle : observation
+link f195 cycle store4 -> event48 : observation
+link chain48 cycle event47 -> event48 : batch
+step event49 cycle "Station 49"
+flow ext196 input -> cycle : observation
+link f196 cycle input -> event49 : observation
+flow ext197 cycle -> output : observation
+link f197 cycle event49 -> output : observation
+flow ext198 cycle -> store4 : observation
+link f198 cycle event49 -> store4 : observation
+flow ext199 store0 -> cycle : observation
+link f199 cycle store0 -> event49 : observation
+link chain49 cycle event48 -> event49 : batch

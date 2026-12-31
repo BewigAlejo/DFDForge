@@ -1,0 +1,60 @@
+{
+  "system": "Sky log",
+  "entities": {
+    "observer": "Observer",
+    "curator": "Curator"
+  },
+  "stores": {
+    "archive": "Sightings"
+  },
+  "terms": {
+    "star": "text",
+    "note": "text",
+    "sighting": "star + (note)",
+    "digest": "{sighting}"
+  },
+  "events": [
+    {
+      "id": "submit",
+      "kind": "external",
+      "trigger": "incoming",
+      "process": "Record sighting",
+      "flows": [
+        "incoming",
+        "save"
+      ]
+    },
+    {
+      "id": "close",
+      "kind": "temporal",
+      "schedule": "daily 20:00 UTC",
+      "process": "Prepare digest",
+      "flows": [
+        "read",
+        "report"
+      ]
+    }
+  ],
+  "flows": {
+    "incoming": [
+      "observer",
+      "submit",
+      "sighting"
+    ],
+    "save": [
+      "submit",
+      "archive",
+      "sighting"
+    ],
+    "read": [
+      "archive",
+      "close",
+      "sighting"
+    ],
+    "report": [
+      "close",
+      "curator",
+      "digest"
+    ]
+  }
+}

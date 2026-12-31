@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DFDForge</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#17344a;font:16px/1.5 system-ui}
+header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{background:#142d40;color:white;padding:14px 3vw;justify-content:space-between}
+h1{font-size:1.15rem;margin:0}h2{font-size:1rem;margin:0 0 12px}
+nav,main{padding:12px 3vw}main{display:grid;grid-template-columns:minmax(320px,38%) 1fr;gap:16px;padding-top:0}
+section{background:white;padding:16px;border-radius:12px;min-width:0;border:1px solid #c7d6df}
+button,select{padding:8px 12px;border:1px solid #8196a4;color:#17344a;border-radius:6px;background:white;font:inherit;max-width:100%;cursor:pointer}
+button:hover{background:#daf3ee}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #dc7500;outline-offset:2px}
+#run{background:#06635e;color:white;border:none}
+textarea{width:100%;height:55vh;padding:12px;color:#e3f3fa;background:#152e41;font:15px/1.65 monospace;border:none;border-radius:6px;resize:vertical}
+#canvas{overflow:auto;max-height:59vh;background:#f5f9fa;margin:12px 0}
+#canvas svg{display:block}#issues button{display:block;margin:6px 0;color:#812b12;text-align:left;overflow-wrap:anywhere}
+#data{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}
+td,th{padding:6px;border-bottom:1px solid #d4dfe6;text-align:left;overflow-wrap:anywhere}
+#status{font-weight:600}summary{cursor:pointer;padding:8px 0}
+@media(max-width:850px){main{grid-template-columns:100%}textarea{height:34vh}section{padding:10px}}
+#canvas{cursor:grab;overscroll-behavior:contain}#canvas:active{cursor:grabbing}
+#find{min-width:0;width:12em;max-width:100%;padding:9px;font:inherit;border:1px solid #8196a4;border-radius:6px}
+#scope{overflow-wrap:anywhere;font-size:.9rem;margin:6px 0}
+[hidden].row,#tools[hidden]{display:none}#tools{margin-top:10px}
+main.wide{grid-template-columns:100%}
+main.wide>section:first-child{display:none}
+#fileState{overflow-wrap:anywhere;margin-bottom:8px;color:#165954}#status{overflow-wrap:anywhere;max-width:100%}body{background:#ecf1f5}header{padding-block:12px}
+h1{letter-spacing:-.02em}h1:before{content:"◇";color:#81e7c5;margin-right:10px}
+nav{gap:8px;background:#fff;border-bottom:1px solid #cad6de;padding-block:10px}
+nav button{padding:7px 11px;font-size:.93rem}
+button,select,#find{border-color:#607989}
+#run{font-weight:700;padding-inline:18px}
+#run:hover{background:#004844}
+#tutorial{color:#064946;background:#d8f2ea;border-color:#268777;font-weight:600}
+#statusLine{margin:12px 3vw;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#status{font-size:.92rem;color:#105a50}
+#status[data-state="error"]{color:#922c10}
+#status[data-state="pending"]{color:#674009}
+#lesson{border-left:4px solid #16776d;background:#e0f4ee;margin:0 3vw 14px;padding:12px 16px}
+#stepText{flex:1 1 340px;min-width:0;font-size:.96rem}
+#fileState{font-size:.9rem}
+#data table{min-width:420px}th{background:#edf4f7}
+#view{font-weight:600}#issues{max-height:240px;overflow:auto}
+:focus-visible{outline:3px solid #004a9f;outline-offset:2px;box-shadow:0 0 0 2px white}
+header :focus-visible{outline-color:#72e8ce}
+:disabled{cursor:not-allowed}#canvas:empty{margin:0}
+#canvas:empty:after{content:attr(data-placeholder);display:block;padding:20px;font-size:.95rem;color:#405c6f}
+#canvas:not([data-placeholder]):empty{display:none}
+@media(max-width:600px){nav{gap:5px}nav button{padding:6px 8px;font-size:.86rem}header h1{font-size:1rem}#lesson{padding:9px}#stepText{font-size:.9rem}#statusLine{margin-block:8px}#tools{gap:6px}}
+</style>
+<header><h1>DFDForge</h1><select id="lang" aria-label="Language / Idioma"><option>EN</option><option>ES</option></select></header>
+<nav aria-label="Project / Proyecto">
+<button id="fresh">New</button><button id="open">Open</button>
+<input id="file" type="file" accept=".dfd,.txt,text/plain" hidden>
+<button id="undo">Undo</button><button id="redo">Redo</button>
+<button id="run" aria-keyshortcuts="Control+Enter Meta+Enter">Analyze</button><button id="tutorial">Guided tour</button><button id="demo">50 events</button><button id="design">Design example</button><button id="save" aria-keyshortcuts="Control+S Meta+S">Source ↓</button><button id="json">JSON ↓</button><button id="svg">SVG ↓</button><button id="mmd">Mermaid ↓</button></nav>
+<div id="statusLine"><span id="status" role="status"></span><span id="projection"></span></div>
+<div id="lesson" class="row" hidden><span id="stepText" aria-live="polite"></span>
+<button id="previous">Previous</button><button id="next">Next</button><button id="stop">Exit tour</button></div>
+<main>
+<section><h2><label id="caption" for="source">Source</label></h2>
+<div id="fileState" role="status"></div>
+<details><summary id="guide">Quick guide</summary><p id="instructions">Change the name inside quotes, then Analyze (Ctrl+Enter). Inspect context and preliminary. Remove the last flow and check the review table (checks). Save the source (Ctrl+S) and reopen the .dfd file.</p></details>
+<textarea id="source" spellcheck="false" autocapitalize="off"></textarea>
+<div id="issues"></div></section>
+<section><div class="row"><label id="preview" for="view">Preview</label><select id="view"></select>
+<button id="back">Back</button>
+<button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">+</button></div>
+<div id="tools" class="row">
+<button id="wide" aria-pressed="false">Expand</button><button id="fit">Fit</button><input id="find" list="ids" aria-label="Node or flow ID" placeholder="Node or flow ID">
+<datalist id="ids"></datalist><button id="locate">Locate</button><button id="clear">Clear</button></div>
+<p id="legend" role="status"></p>
+<div id="modes" hidden>
+<label><input type="checkbox" id="aliases"> <span id="aliasText">Experimental event cells</span></label>
+
+<div class="row" id="paging"><button id="prevCell">←</button><span id="counter"></span><button id="nextCell">→</button><button id="detail">Open event</button></div>
+</div>
+<div id="scope" role="status"></div>
+<div id="canvas" tabindex="0" role="region" aria-label="Diagram / Diagrama"></div>
+<details open><summary id="tableTitle">Flow table</summary><div id="data"></div></details></section>
+</main>
+<script type="module" src="./editor.mjs"></script></html>

@@ -1,0 +1,67 @@
+[
+  {
+    "events": "K3,3",
+    "edges": 9,
+    "width": 532,
+    "height": 900,
+    "baseline": 27,
+    "boxHits": 0,
+    "nodeHits": 0,
+    "labelHits": 0,
+    "shared": 0,
+    "crossings": 18,
+    "length": 8316
+  },
+  {
+    "events": 30,
+    "edges": 120,
+    "width": 1864,
+    "height": 9616,
+    "baseline": 6610,
+    "boxHits": 0,
+    "nodeHits": 0,
+    "labelHits": 0,
+    "shared": 0,
+    "crossings": 3179,
+    "length": 789000
+  },
+  {
+    "events": 40,
+    "edges": 160,
+    "width": 2344,
+    "height": 12696,
+    "baseline": 11662,
+    "boxHits": 0,
+    "nodeHits": 0,
+    "labelHits": 0,
+    "shared": 0,
+    "crossings": 5540,
+    "length": 1375200
+  },
+  {
+    "events": 50,
+    "edges": 200,
+    "width": 2824,
+    "height": 15776,
+    "baseline": 18993,
+    "boxHits": 0,
+    "nodeHits": 0,
+    "labelHits": 0,
+    "shared": 0,
+    "crossings": 8561,
+    "length": 2123000
+  },
+  {
+    "events": 100,
+    "edges": 400,
+    "width": 5224,
+    "height": 31176,
+    "baseline": 89795,
+    "boxHits": 0,
+    "nodeHits": 0,
+    "labelHits": 0,
+    "shared": 0,
+    "crossings": 33646,
+    "length": 8286000
+  }
+]

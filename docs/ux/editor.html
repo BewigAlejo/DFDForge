@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sky log · Boundary review</title>
+<style>
+*{box-sizing:border-box}body{margin:4vw auto;padding:0 3vw;max-width:1420px;background:#edf2f5;color:#183347;font:17px/1.55 system-ui}
+header{background:#153449;color:white;padding:22px 28px;border-radius:14px}h1,h2,p{margin:.4em 0}h2{font-size:1.15em}
+small{font:bold .82rem system-ui;letter-spacing:.09em}main{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:14px}
+section,aside{background:white;padding:20px;border-radius:12px;border:1px solid #cbd8dc;min-width:0;overflow-wrap:anywhere}
+nav,footer{padding:18px 0}ol{padding-left:2em;font:1rem/2 monospace}mark,.issue{background:#fff0dc;color:#84330a;padding:4px}
+figure{text-align:center;margin:1em auto}b{display:block;padding:10px;border:2px solid #176359;border-radius:26px;background:#e5f5ef}
+i{display:block;font-style:normal;padding:8px}strong{color:#853900}.missing{border:2px dashed #994910;padding:8px}
+@media(max-width:900px){main{display:block}section,aside{margin-bottom:14px}}</style>
+<header><small>STATIC WIREFRAME &nbsp; / &nbsp; REVIEW 01</small><h1>Sky log</h1>Event model &nbsp; · &nbsp; English / ES &nbsp; · &nbsp; Draft 04</header>
+<nav>Context &nbsp; › &nbsp; Preliminary &nbsp; › &nbsp; Daily close &nbsp; › &nbsp; <strong>Process detail</strong></nav>
+<main><section><small>01 / SOURCE</small><h2>Daily close</h2><p>Outline · illustrative only</p>
+<ol><li>Every day, 20:00 UTC</li><li>Read sightings</li><li>Collect batch</li><li>Compose digest</li><li><mark>Output missing</mark></li></ol>
+<hr><p>Other views</p>Event matrix<br>Abstract DFD<br>Data dictionary</section>
+<section><small>02 / PREVIEW</small><h2>Process detail</h2><figure>▤ Sightings<i>↓ sighting</i><b>1 · Collect sightings</b><i>↓ batch</i><b>2 · Compose digest</b><i>↓ expected digest</i><div class="missing">Missing link to Curator</div></figure></section>
+<aside><small>03 / ISSUES &nbsp; (1)</small><h2 class="issue">! Missing output</h2><p>DFD-08 · Line 5</p><h3>Parent</h3>Digest → Curator<h3>Detail</h3>No outgoing digest.<hr><p>Check whether Compose digest should send the report to Curator.</p><strong>↖ Locate in source</strong></aside></main>
+<footer>← Back to Daily close &nbsp; · &nbsp; Flow table &nbsp; · &nbsp; Dashed outline shows the expected link only.</footer></html>

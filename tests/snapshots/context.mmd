@@ -1,0 +1,8 @@
+flowchart LR
+  %% Canonical view context / escaped characters use ~HEX~
+  n0("system / @system / Campus supply desk")
+  n1["entity / purchasing / Purchasing office"]
+  n2["entity / workshop / Print workshop"]
+  n0 -->|"accepted / receipt"| n2
+  n0 -->|"forecast / summary"| n1
+  n2 -->|"form / request"| n0

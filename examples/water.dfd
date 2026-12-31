@@ -1,0 +1,36 @@
+# Synthetic watershed monitoring exercise
+system "Watershed log"
+entity ranger "Field ranger"
+entity lab "Water laboratory"
+entity council "Watershed council"
+store ledger "Daily readings"
+term site = text
+term acidity = number
+term sample = record site acidity
+term receipt = text
+term threshold = number
+term readings = list sample
+term assessmentText = text
+term findings = record site assessmentText
+term report = record findings
+event capture on arrival "Register field reading"
+event close at "18:00 local time" "Prepare daily report"
+flow arrival ranger -> capture : sample
+flow ack capture -> ranger : receipt
+flow save capture -> ledger : sample
+flow history ledger -> close : readings
+flow policy lab -> close : threshold
+flow publish close -> council : report
+group monitoring "Water oversight" "Shared monitoring responsibility" capture close
+step collect close "Collect readings"
+step evaluate close "Evaluate acidity"
+step compose close "Prepare statement"
+link read close ledger -> collect : readings
+link batch close collect -> evaluate : readings
+link limit close lab -> evaluate : threshold
+link analysis close evaluate -> compose : findings
+link output close compose -> council : report
+transform daily close collect evaluate compose "Acidity assessment produces the finding"
+module assessment evaluate "Assess measurements" "Keep threshold policy in one place"
+module publication compose "Prepare statement" "Separate report formatting"
+call notify assessment publication findings "Forward results for formatting"

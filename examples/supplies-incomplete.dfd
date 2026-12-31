@@ -1,0 +1,30 @@
+# Campus print workshop · synthetic teaching case
+system "Campus supply desk"
+entity workshop "Print workshop"
+entity purchasing "Purchasing office"
+store journal "Material requests"
+term item = text
+term quantity = number
+term request = record item quantity
+term receipt = text
+term requests = list request
+term total = record item quantity
+term summary = list total
+event register on form "Register a request"
+flow form workshop -> register : request
+flow accepted register -> workshop : receipt
+flow archive register -> journal : request
+event planning at "Friday 16:00" "Plan weekly supplies"
+flow history journal -> planning : requests
+flow forecast planning -> purchasing : summary
+group supply "Coordinate supplies" "One team owns the request lifecycle" register planning
+step collect planning "Collect weekly requests"
+step aggregate planning "Total quantities by item"
+step prepare planning "Prepare purchase list"
+link extract planning journal -> collect : requests
+link weekly planning collect -> aggregate : requests
+link totals planning aggregate -> prepare : summary
+transform weeklyPlan planning collect aggregate prepare "Grouping by item determines weekly demand"
+module planner aggregate "Sum item quantities" "Keep demand policy independent of presentation"
+module publisher prepare "Prepare list" "Separate purchasing office formatting"
+call deliver planner publisher summary "Only aggregated quantities cross this boundary"

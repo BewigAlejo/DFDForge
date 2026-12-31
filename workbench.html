@@ -1,0 +1,1402 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DFDForge</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#17344a;font:16px/1.5 system-ui}
+header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{background:#142d40;color:white;padding:14px 3vw;justify-content:space-between}
+h1{font-size:1.15rem;margin:0}h2{font-size:1rem;margin:0 0 12px}
+nav,main{padding:12px 3vw}main{display:grid;grid-template-columns:minmax(320px,38%) 1fr;gap:16px;padding-top:0}
+section{background:white;padding:16px;border-radius:12px;min-width:0;border:1px solid #c7d6df}
+button,select{padding:8px 12px;border:1px solid #8196a4;color:#17344a;border-radius:6px;background:white;font:inherit;max-width:100%;cursor:pointer}
+button:hover{background:#daf3ee}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #dc7500;outline-offset:2px}
+#run{background:#06635e;color:white;border:none}
+textarea{width:100%;height:55vh;padding:12px;color:#e3f3fa;background:#152e41;font:15px/1.65 monospace;border:none;border-radius:6px;resize:vertical}
+#canvas{overflow:auto;max-height:59vh;background:#f5f9fa;margin:12px 0}
+#canvas svg{display:block}#issues button{display:block;margin:6px 0;color:#812b12;text-align:left;overflow-wrap:anywhere}
+#data{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}
+td,th{padding:6px;border-bottom:1px solid #d4dfe6;text-align:left;overflow-wrap:anywhere}
+#status{font-weight:600}summary{cursor:pointer;padding:8px 0}
+@media(max-width:850px){main{grid-template-columns:100%}textarea{height:34vh}section{padding:10px}}
+#canvas{cursor:grab;overscroll-behavior:contain}#canvas:active{cursor:grabbing}
+#find{min-width:0;width:12em;max-width:100%;padding:9px;font:inherit;border:1px solid #8196a4;border-radius:6px}
+#scope{overflow-wrap:anywhere;font-size:.9rem;margin:6px 0}
+[hidden].row,#tools[hidden]{display:none}#tools{margin-top:10px}
+main.wide{grid-template-columns:100%}
+main.wide>section:first-child{display:none}
+#fileState{overflow-wrap:anywhere;margin-bottom:8px;color:#165954}#status{overflow-wrap:anywhere;max-width:100%}body{background:#ecf1f5}header{padding-block:12px}
+h1{letter-spacing:-.02em}h1:before{content:"◇";color:#81e7c5;margin-right:10px}
+nav{gap:8px;background:#fff;border-bottom:1px solid #cad6de;padding-block:10px}
+nav button{padding:7px 11px;font-size:.93rem}
+button,select,#find{border-color:#607989}
+#run{font-weight:700;padding-inline:18px}
+#run:hover{background:#004844}
+#tutorial{color:#064946;background:#d8f2ea;border-color:#268777;font-weight:600}
+#statusLine{margin:12px 3vw;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#status{font-size:.92rem;color:#105a50}
+#status[data-state="error"]{color:#922c10}
+#status[data-state="pending"]{color:#674009}
+#lesson{border-left:4px solid #16776d;background:#e0f4ee;margin:0 3vw 14px;padding:12px 16px}
+#stepText{flex:1 1 340px;min-width:0;font-size:.96rem}
+#fileState{font-size:.9rem}
+#data table{min-width:420px}th{background:#edf4f7}
+#view{font-weight:600}#issues{max-height:240px;overflow:auto}
+:focus-visible{outline:3px solid #004a9f;outline-offset:2px;box-shadow:0 0 0 2px white}
+header :focus-visible{outline-color:#72e8ce}
+:disabled{cursor:not-allowed}#canvas:empty{margin:0}
+#canvas:empty:after{content:attr(data-placeholder);display:block;padding:20px;font-size:.95rem;color:#405c6f}
+#canvas:not([data-placeholder]):empty{display:none}
+@media(max-width:600px){nav{gap:5px}nav button{padding:6px 8px;font-size:.86rem}header h1{font-size:1rem}#lesson{padding:9px}#stepText{font-size:.9rem}#statusLine{margin-block:8px}#tools{gap:6px}}
+</style>
+<header><h1>DFDForge</h1><select id="lang" aria-label="Language / Idioma"><option>EN</option><option>ES</option></select></header>
+<nav aria-label="Project / Proyecto">
+<button id="fresh">New</button><button id="open">Open</button>
+<input id="file" type="file" accept=".dfd,.txt,text/plain" hidden>
+<button id="undo">Undo</button><button id="redo">Redo</button>
+<button id="run" aria-keyshortcuts="Control+Enter Meta+Enter">Analyze</button><button id="tutorial">Guided tour</button><button id="demo">50 events</button><button id="design">Design example</button><button id="save" aria-keyshortcuts="Control+S Meta+S">Source ↓</button><button id="json">JSON ↓</button><button id="svg">SVG ↓</button><button id="mmd">Mermaid ↓</button></nav>
+<div id="statusLine"><span id="status" role="status"></span><span id="projection"></span></div>
+<div id="lesson" class="row" hidden><span id="stepText" aria-live="polite"></span>
+<button id="previous">Previous</button><button id="next">Next</button><button id="stop">Exit tour</button></div>
+<main>
+<section><h2><label id="caption" for="source">Source</label></h2>
+<div id="fileState" role="status"></div>
+<details><summary id="guide">Quick guide</summary><p id="instructions">Change the name inside quotes, then Analyze (Ctrl+Enter). Inspect context and preliminary. Remove the last flow and check the review table (checks). Save the source (Ctrl+S) and reopen the .dfd file.</p></details>
+<textarea id="source" spellcheck="false" autocapitalize="off"></textarea>
+<div id="issues"></div></section>
+<section><div class="row"><label id="preview" for="view">Preview</label><select id="view"></select>
+<button id="back">Back</button>
+<button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">+</button></div>
+<div id="tools" class="row">
+<button id="wide" aria-pressed="false">Expand</button><button id="fit">Fit</button><input id="find" list="ids" aria-label="Node or flow ID" placeholder="Node or flow ID">
+<datalist id="ids"></datalist><button id="locate">Locate</button><button id="clear">Clear</button></div>
+<p id="legend" role="status"></p>
+<div id="modes" hidden>
+<label><input type="checkbox" id="aliases"> <span id="aliasText">Experimental event cells</span></label>
+
+<div class="row" id="paging"><button id="prevCell">←</button><span id="counter"></span><button id="nextCell">→</button><button id="detail">Open event</button></div>
+</div>
+<div id="scope" role="status"></div>
+<div id="canvas" tabindex="0" role="region" aria-label="Diagram / Diagrama"></div>
+<details open><summary id="tableTitle">Flow table</summary><div id="data"></div></details></section>
+</main>
+<script type="module">
+const forms = {
+  split:'i i i i *',
+  system:'q', entity:'iq', store:'iq', term:'i = i *', event:'i mode arg q',
+  flow:'i i -> i : i', group:'i q q i *', step:'i i q',
+  link:'i i i -> i : i', module:'i i q q',
+  transform:'i i i i i q', dispatch:'i i i q q', branch:'i i i q', call:'i i i i q'
+}
+const problem = (code, token, extra={}) => ({
+  code, line:token.line, column:token.column, end:token.end,
+  severity:'error', value:token.value, ...extra
+})
+
+function lex(lineText, line=1) {
+  const tokens=[]
+  const pattern=/[ \t]+|#.*|->|[:=]|[A-Za-z_][A-Za-z_0-9]*|"(?:[^"\\]|\\.)*"|[\s\S]/g
+  for(const match of lineText.matchAll(pattern)){
+    const raw=match[0]
+    if(raw.startsWith('#')) break
+    if(/^[ \t]/.test(raw)) continue
+    const token={line,column:match.index+1,end:match.index+1+raw.length,value:raw,type:'i'}
+    if(raw.startsWith('"')){
+      token.type='q'
+      try { token.value=JSON.parse(raw) } catch { throw problem('LEX',token) }
+      if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff\ud800-\udfff]/u.test(token.value))throw problem('LEX',token)
+      if(!token.value.trim()) throw problem('EMPTY',token)
+    } else if(['->',':','='].includes(raw)) token.type=raw
+    else if(!/^[A-Za-z_]/.test(raw)) throw problem('LEX',token)
+    tokens.push(token)
+  }
+  return tokens
+}
+
+function parse(source){
+  const ast=[], diagnostics=[]
+  if(source.length>262144) return {ast,diagnostics:[problem('LIMIT',{line:1,column:1,end:1})]}
+  source.split(/\r?\n/).forEach((text,index)=>{
+    try {
+      const [head,...rest]=lex(text,index+1)
+      if(!head) return
+      const kind=head.value
+      if(head.type!=='i'||!Object.hasOwn(forms,kind)) throw problem('STATEMENT',head)
+      const fields=[]
+      let pos=0
+      const take=type=>{
+        const token=rest[pos++]??{line:index+1,column:text.length+1,end:text.length+1}
+        if(token.type!==type) throw problem('SYNTAX',token,{expected:type})
+        if(type==='i'||type==='q') fields.push(token)
+      }
+      for(const part of forms[kind].replace(/^([iq]+)(?= |$)/,s=>[...s].join(' ')).split(' ')){
+        if(part==='*'){while(pos<rest.length) take('i')}
+        else if(part==='mode'){
+          take('i')
+          if(!['on','at'].includes(fields[1].value)) throw problem('MODE',fields[1])
+        } else take(part==='arg'?(fields[1].value==='on'?'i':'q'):part)
+      }
+      if(pos<rest.length) throw problem('EXTRA',rest[pos])
+      ast.push({kind,head,fields})
+    } catch(error){ if(!error.code) throw error; diagnostics.push(error) }
+  })
+  return {ast,diagnostics}
+}
+
+function compile(source){
+  const {ast,diagnostics}=parse(source)
+  if(diagnostics.length) return {diagnostics,ir:null}
+  const decisions=[], calls=[], splits=[], assigned=new Set()
+  const symbols=new Map(), nodes=[], terms=[], flows=[], groups=[], modules=[]
+  const report=(code,t,extra)=>diagnostics.push(problem(code,t,extra))
+  const first={line:1,column:1,end:1}
+  let system
+  for(const a of ast){
+    const t=a.fields[0]
+    if(a.kind==='system'){
+      if(system) report('SYSTEM',t)
+      else system=t.value
+    } else if(symbols.has(t.value)) report('DUPLICATE',t,{related:symbols.get(t.value).fields[0]})
+    else symbols.set(t.value,a)
+  }
+  if(!system) report('SYSTEM',first)
+  function ref(t,...kinds){
+    const found=symbols.get(t.value)
+    if(!found||!kinds.includes(found.kind)){report('REFERENCE',t,{expected:kinds});return}
+    return found
+  }
+  const grouped=new Set(), access=new Map()
+  for(const [id,{kind,fields:f}] of symbols){
+    const [,a,b,c,d]=f.map(t=>t.value)
+    const base={id,line:f[0].line}
+    if(kind==='term'){
+      const args=f.slice(2)
+      const min=new Map([['text',0],['number',0],['record',1],['choice',2],['optional',1],['list',1]]).get(a)
+      if(min===undefined||args.length<min||(!['choice','record'].includes(a)&&args.length!==min)) report('ARITY',f[1])
+      args.forEach(t=>ref(t,'term'))
+      terms.push({...base,op:a,args:args.map(t=>t.value)})
+    } else if(kind==='event'){
+      if(a==='on'){
+        const trigger=ref(f[2],'flow')
+        if(trigger&&(trigger.fields[2].value!==id||symbols.get(trigger.fields[1].value)?.kind!=='entity')) report('TRIGGER',f[2])
+      }
+      nodes.push({...base,kind,label:c,mode:a,condition:b})
+    } else if(kind==='step'){
+      ref(f[1],'event')
+      nodes.push({...base,kind,parent:a,label:b})
+    } else if(kind==='group'){
+      for(const t of f.slice(3)){
+        ref(t,'event')
+        if(grouped.has(t.value)) report('GROUP_OVERLAP',t)
+        grouped.add(t.value)
+      }
+      groups.push({...base,label:a,reason:b,members:f.slice(3).map(t=>t.value)})
+    } else if(kind==='split'){
+      ref(f[1],'flow')
+      for(const t of f.slice(2))ref(t,'link')
+      for(const t of f.slice(1)){
+        if(assigned.has(t.value))report('SPLIT_REUSE',t)
+        assigned.add(t.value)
+      }
+      splits.push({...base,flow:a,parts:f.slice(2).map(t=>t.value)})
+    } else if(kind==='transform'){
+      ref(f[1],'event')
+      for(const t of f.slice(2,5)) ref(t,'step')
+      decisions.push({...base,kind,event:a,input:b,center:c,output:d,reason:f[5].value})
+    } else if(kind==='dispatch'){
+      ref(f[1],'event')
+      ref(f[2],'step')
+      decisions.push({...base,kind,event:a,selector:b,criterion:c,reason:d})
+    } else if(kind==='branch'){
+      ref(f[1],'dispatch')
+      ref(f[2],'step')
+      decisions.push({...base,kind,dispatch:a,destination:b,condition:c})
+    } else if(kind==='call'){
+      ref(f[1],'module')
+      ref(f[2],'module')
+      ref(f[3],'term')
+      if(a===b) report('SELF_CALL',f[2])
+      calls.push({...base,caller:a,callee:b,term:c,reason:d})
+    } else if(kind==='module'){
+      ref(f[1],'step')
+      modules.push({...base,step:a,responsibility:b,reason:c})
+    } else if(kind==='flow'||kind==='link'){
+      const detail=kind==='link'
+      if(detail) ref(f[1],'event')
+      const [src,dst,term]=f.slice(detail?2:1)
+      const process=detail?'step':'event'
+      const ends=[src,dst].map(t=>ref(t,process,'entity','store'))
+      const count=ends.filter(x=>x?.kind===process).length
+      if(!count||(!detail&&count===2)||src.value===dst.value) report('ENDPOINT',src)
+      ends.forEach((x,i)=>{
+        if(x?.kind==='step'&&x.fields[1].value!==a) report('PARENT',f[1])
+        if(!detail&&x?.kind==='store'){
+          const key=x.fields[0].value
+          access.set(key,(access.get(key)||0)|(1<<i))
+        }
+      })
+      ref(term,'term')
+      flows.push({...base,source:src.value,target:dst.value,term:term.value,parent:detail?a:null})
+    } else nodes.push({...base,kind,label:a})
+  }
+  if(!nodes.some(n=>n.kind==='event')) report('EVENT',first)
+  for(const n of nodes) if(n.kind==='store'&&access.get(n.id)!==3)
+    report('STORE_ACCESS',symbols.get(n.id).fields[0],{severity:'warning'})
+  // Remove leaves iteratively so deep declarations cannot overflow the call stack.
+  const users=new Map(), remaining=new Map(), queue=[]
+  for(const t of terms){
+    remaining.set(t.id,t.args.length)
+    if(!t.args.length) queue.push(t.id)
+    for(const arg of t.args){
+      if(!users.has(arg)) users.set(arg,[])
+      users.get(arg).push(t.id)
+    }
+  }
+  for(const key of queue) for(const id of users.get(key)??[]){
+    remaining.set(id,remaining.get(id)-1)
+    if(!remaining.get(id)) queue.push(id)
+  }
+  if(queue.length<terms.length&&!diagnostics.some(d=>d.code==='REFERENCE'))
+    report('CYCLIC_TYPE',symbols.get(terms.find(t=>remaining.get(t.id)).id).fields[0])
+  const ir=diagnostics.some(d=>d.severity==='error')?null:{version:1,system,nodes,terms,flows,groups,modules,decisions,calls,splits}
+  return {diagnostics,ir}
+}
+
+
+
+function analyze(source){
+  const result=compile(source)
+  if(!result.ir) return result
+  const {nodes,flows,groups,terms,modules,system}=result.ir
+  const events=nodes.filter(n=>n.kind==='event')
+  const top=flows.filter(f=>!f.parent)
+  const views={}
+  const lookup=new Map(nodes.map(n=>[n.id,n]))
+  const isExternal=id=>lookup.get(id)?.kind==='entity'
+  function project(key,edges,extra=[]){
+    const ids=new Set(edges.flatMap(e=>[e.source,e.target]))
+    views[key]={nodes:[...new Map([...extra,...nodes.filter(n=>ids.has(n.id))].map(n=>[n.id,n])).values()],flows:edges}
+  }
+  project('preliminary',top,nodes.filter(n=>n.kind!=='step'))
+  const root={id:'@system',kind:'system',label:system}
+  project('context',top.filter(f=>isExternal(f.source)||isExternal(f.target)).map(f=>({
+    ...f,source:isExternal(f.source)?f.source:root.id,target:isExternal(f.target)?f.target:root.id
+  })),[root])
+  const owners=new Map(groups.flatMap(g=>g.members.map(id=>[id,g.id])))
+  const owner=id=>owners.get(id)??id
+  const hidden=new Set()
+  for(const store of nodes.filter(n=>n.kind==='store')){
+    const peers=top.filter(f=>[f.source,f.target].includes(store.id)).map(f=>f.source===store.id?f.target:f.source)
+    if(peers.length&&owners.has(peers[0])&&peers.every(id=>owner(id)===owner(peers[0]))) hidden.add(store.id)
+  }
+  project('abstract',top.filter(f=>!hidden.has(f.source)&&!hidden.has(f.target))
+    .map(f=>({...f,source:owner(f.source),target:owner(f.target)})),
+    [...groups.map(g=>({...g,kind:'group'})),...events.filter(e=>!owners.has(e.id))])
+  const matrix=[]
+  const splitByFlow=new Map(result.ir.splits.map(s=>[s.flow,s]))
+  const termById=new Map(terms.map(t=>[t.id,t]))
+  const byFlow=new Map(flows.map(f=>[f.id,f]))
+  const checks=[]
+  const inputs=new Set(flows.map(f=>f.target)),outputs=new Set(flows.map(f=>f.source))
+  for(const n of nodes.filter(n=>n.kind==='event'||n.kind==='step')){
+    if(!inputs.has(n.id)&&n.mode!=='at')checks.push({id:n.id,line:n.line,review:'NO_INPUT'})
+    if(!outputs.has(n.id))checks.push({id:n.id,line:n.line,review:'NO_OUTPUT'})
+  }
+  const validSplits=new Set()
+  for(const split of result.ir.splits){
+    const parent=byFlow.get(split.flow)
+    const out=lookup.get(parent.source).kind==='event'
+    const event=out?parent.source:parent.target
+    const definition=termById.get(parent.term)
+    const matches=definition.op==='record'&&definition.args.length===split.parts.length&&
+      split.parts.every((id,i)=>{
+        const child=byFlow.get(id)
+        return child.parent===event&&child.term===definition.args[i]&&
+          (out?child.target===parent.target:child.source===parent.source)
+      })
+    if(matches)validSplits.add(split.id)
+    else result.diagnostics.push({code:'SPLIT_MISMATCH',severity:'error',line:split.line,column:1,end:6,value:split.id,parent:event})
+  }
+  for(const event of events){
+    const id=event.id
+    const boundary=top.filter(f=>f.source===id||f.target===id)
+    project('event/'+id,boundary,[event])
+    matrix.push({id,mode:event.mode,condition:event.condition,
+      support:boundary.filter(f=>f.target===id&&(event.mode==='at'||f.id!==event.condition)).map(f=>f.id),
+      outputs:boundary.filter(f=>f.source===id).map(f=>f.id)})
+    const steps=nodes.filter(n=>n.parent===id)
+    if(!steps.length) continue
+    const detail=flows.filter(f=>f.parent===id)
+    project('detail/'+id,detail,steps)
+    const interfaceOf=(edges,inside)=>edges.flatMap(f=>{
+      const outgoing=inside.has(f.source)
+      if(outgoing===inside.has(f.target)) return []
+      const key=[outgoing?'out':'in',outgoing?f.target:f.source,f.term].join('/')
+      return [{key,flow:f}]
+    })
+    const actual=interfaceOf(detail,new Set(steps.map(s=>s.id)))
+    function issue(code,item){
+      result.diagnostics.push({code,severity:'error',line:item.flow.line,column:1,end:5,value:item.key,parent:id})
+    }
+    const expected=interfaceOf(boundary,new Set([id]))
+    for(const item of expected){
+      const split=splitByFlow.get(item.flow.id)
+      if(!split||!validSplits.has(split.id))continue
+      for(const part of split.parts){
+        const pos=actual.findIndex(a=>a.flow.id===part)
+        if(pos>=0)actual.splice(pos,1)
+      }
+    }
+    for(const item of expected){
+      if(validSplits.has(splitByFlow.get(item.flow.id)?.id))continue
+      const index=actual.findIndex(a=>a.key===item.key)
+      if(index<0) issue('MISSING_BOUNDARY',item)
+      else actual.splice(index,1)
+    }
+    for(const item of actual) issue('EXTRA_BOUNDARY',item)
+  }
+  if(modules.length) views.modules={
+    nodes:modules.map(m=>({...m,kind:'module',label:m.responsibility})),
+    flows:result.ir.calls.map(c=>({...c,source:c.caller,target:c.callee}))
+  }
+  const design=reviewDesign(result.ir,result.diagnostics)
+  return {...result,views,matrix,checks,splits:result.ir.splits,dictionary:terms,structure:modules,design,evidence:traceDesign(result.ir,result.diagnostics),
+    decisions:result.ir.decisions.map(d=>({
+      id:d.id,kind:d.kind,scope:d.event??d.dispatch,
+      path:d.kind==='transform'?[d.input,d.center,d.output].join(' → '):d.selector??d.destination,
+      criterion:d.criterion??d.condition??'',reason:d.reason??'',line:d.line
+    })),calls:result.ir.calls,review:design.modules}
+}
+
+function reviewDesign({nodes,flows,decisions,modules,calls},diagnostics){
+  const parent=new Map(nodes.map(n=>[n.id,n.parent]))
+  const links=new Set(flows.filter(f=>f.parent).map(f=>f.source+'/'+f.target))
+  const issue=(item,code,value)=>diagnostics.push({
+    code,value,line:item.line,column:1,end:item.kind.length+1,severity:'error'
+  })
+  const branches=new Map()
+  for(const item of decisions) if(item.kind==='branch'){
+    if(!branches.has(item.dispatch)) branches.set(item.dispatch,[])
+    branches.get(item.dispatch).push(item)
+  }
+  function checkLink(item,event,from,to){
+    if(parent.get(to)!==event) issue(item,'DESIGN_SCOPE',to)
+    else if(!links.has(from+'/'+to)) issue(item,'DESIGN_LINK',from+' → '+to)
+  }
+  for(const item of decisions){
+    if(item.kind==='branch') continue
+    const start=item.input??item.selector
+    if(parent.get(start)!==item.event) issue(item,'DESIGN_SCOPE',start)
+    if(item.kind==='transform'){
+      if(new Set([start,item.center,item.output]).size!==3) issue(item,'DISTINCT_STEPS',item.id)
+      checkLink(item,item.event,start,item.center)
+      checkLink(item,item.event,item.center,item.output)
+    } else {
+      const options=branches.get(item.id)??[]
+      if(options.length<2) issue(item,'BRANCH_COUNT',item.id)
+      const seen=new Set()
+      for(const b of options){
+        const key=b.condition.trim().normalize('NFC')
+        if(seen.has(key)) issue(b,'DUPLICATE_CONDITION',key)
+        seen.add(key)
+        checkLink(b,item.event,start,b.destination)
+      }
+    }
+  }
+  const outgoing=new Map(modules.map(m=>[m.id,new Set()]))
+  for(const c of calls) outgoing.get(c.caller).add(c.callee)
+  return {
+    status:diagnostics.some(d=>d.severity==='error')?'blocked':'review',
+    modules:modules.map(m=>({id:m.id,step:m.step,responsibility:m.responsibility,
+      fanOut:outgoing.get(m.id).size,targets:[...outgoing.get(m.id)]})),
+    questions:['Does each module have one coherent purpose?',
+      'Which data or control dependencies can be reduced?',
+      'Are the branch conditions exclusive and complete?']
+  }
+}
+
+// Direct evidence is a projection of source declarations, never a proposed call.
+function traceDesign(ir,diagnostics){
+  const {decisions,modules,calls,terms,nodes,flows}=ir
+  const byId=new Map([...nodes,...terms,...modules,...decisions].map(x=>[x.id,x]))
+  const at=x=>x.id+'@'+x.line
+  const links=new Map(), branches=new Map()
+  function append(map,k,v){
+    if(!map.has(k))map.set(k,[])
+    map.get(k).push(v)
+  }
+  for(const f of flows) if(f.parent) append(links,f.source+'/'+f.target,f)
+  for(const d of decisions) if(d.kind==='branch') append(branches,d.dispatch,d)
+  function evidence(item,kind,steps,refs,pairs=[]){
+    const matches=pairs.flatMap(([a,b])=>links.get(a+'/'+b)??[])
+    const parents=[...new Set(steps.map(id=>byId.get(id).parent))]
+    const lines=new Set([item,...refs,...steps.map(id=>byId.get(id)),...matches].map(x=>x.line))
+    return {
+      declaration:at(item),kind,
+      events:parents.map(id=>at(byId.get(id))),
+      steps:steps.map(id=>at(byId.get(id))),
+      references:refs.map(at),
+      links:matches.map(f=>at(f)+' / '+at(byId.get(f.term))),
+      diagnostics:diagnostics.filter(d=>lines.has(d.line)||parents.includes(d.parent)).map(d=>d.code+'@'+d.line)
+    }
+  }
+  const rows=[]
+  for(const d of decisions){
+    if(d.kind==='transform'){
+      rows.push(evidence(d,d.kind,[d.input,d.center,d.output],[],[[d.input,d.center],[d.center,d.output]]))
+    }else if(d.kind==='dispatch'){
+      rows.push(evidence(d,d.kind,[d.selector],branches.get(d.id)??[]))
+    }else{
+      const dispatch=byId.get(d.dispatch)
+      const pair=[dispatch.selector,d.destination]
+      rows.push(evidence(d,d.kind,pair,[dispatch],[pair]))
+    }
+  }
+  for(const m of modules)rows.push(evidence(m,'module',[m.step],[]))
+  for(const c of calls){
+    const refs=[byId.get(c.caller),byId.get(c.callee),byId.get(c.term)]
+    rows.push(evidence(c,'call',refs.slice(0,2).map(m=>m.step),refs))
+  }
+  return rows.sort((a,b)=>Number(a.declaration.split('@')[1])-Number(b.declaration.split('@')[1]))
+}
+
+const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
+const overlap=(a,b,c,d)=>Math.min(b,d)>Math.max(a,c)
+const intersects=(a,b)=>overlap(a.x,a.x+a.w,b.x,b.x+b.w)&&overlap(a.y,a.y+a.h,b.y,b.y+b.h)
+
+function measure({nodes,routes}){
+  const labels=routes.map(r=>r.labelBox)
+  const boxes=[...nodes,...labels]
+  const metrics={boxHits:0,nodeHits:0,labelHits:0,shared:0,crossings:0,length:0}
+  for(let i=0;i<boxes.length;i++) for(let j=0;j<i;j++)
+    if(intersects(boxes[i],boxes[j])) metrics.boxHits++
+  const segments=[], pairs=new Set()
+  for(const r of routes) for(let i=1;i<r.points.length;i++){
+    const [a,b]=r.points[i-1], [c,d]=r.points[i]
+    if(a!==c&&b!==d) throw Error('Expected orthogonal segments')
+    const x=Math.min(a,c), y=Math.min(b,d), w=Math.abs(c-a), h=Math.abs(d-b)
+    metrics.length+=w+h
+    const stroke={x:x-1,y:y-1,w:w+2,h:h+2}
+    for(const n of nodes) if((n.instance??n.id)!==(r.fromInstance??r.source)&&(n.instance??n.id)!==(r.toInstance??r.target)&&intersects(stroke,n)) metrics.nodeHits++
+    for(const label of labels) if(intersects(stroke,label)) metrics.labelHits++
+    for(const s of segments){
+      if(s.id===r.id) continue
+      if(w&&s.w){
+        if(y===s.y&&overlap(x,x+w,s.x,s.x+s.w)) metrics.shared++
+      } else if(h&&s.h){
+        if(x===s.x&&overlap(y,y+h,s.y,s.y+s.h)) metrics.shared++
+      } else {
+        const v=w?s:{x,y,h}, u=w?{x,y,w}:s
+        if(v.x>u.x&&v.x<u.x+u.w&&u.y>v.y&&u.y<v.y+v.h) {
+          metrics.crossings++
+          pairs.add(JSON.stringify([s.id,r.id].sort()))
+        }
+      }
+    }
+    segments.push({x,y,w,h,id:r.id})
+  }
+  return {...metrics,crossingPairs:pairs.size}
+}
+
+function draw(order,edges,adj){
+  let y=12
+  const ports=new Map()
+  const nodes=order.map(n=>{
+    const h=Math.max(56,36+adj.get(n.id).length*32)
+    const box={...n,x:12,y,w:200,h}
+    ports.set(n.id,y+52)
+    y+=h+16
+    return box
+  })
+  function port(id){
+    const value=ports.get(id)
+    ports.set(id,value+32)
+    return value
+  }
+  const routes=edges.map((e,i)=>{
+    const a=port(e.source),b=port(e.target),x=404+i*12
+    return {...e,points:[[212,a],[x,a],[x,b],[212,b]],labelBox:{x:224,y:a-24,w:168,h:20}}
+  })
+  const result={nodes,routes,width:424+12*edges.length,height:y}
+  return {...result,metrics:measure(result)}
+}
+
+function legacy(graph,baseline=false){
+  const nodes=[...graph.nodes].sort(byId), edges=[...graph.flows].sort(byId)
+  const adj=new Map(nodes.map(n=>[n.id,[]]))
+  if(adj.size!==nodes.length||new Set(edges.map(e=>e.id)).size!==edges.length) throw Error('Duplicate ID')
+  for(const {source:a,target:b} of edges){
+    if(a===b||!adj.has(a)||!adj.has(b)) throw Error('Invalid endpoints')
+    adj.get(a).push(b)
+    adj.get(b).push(a)
+  }
+  const base=draw(nodes,edges,adj)
+  if(baseline) return base
+  const anchor=new Map(nodes.map(n=>[n.id,adj.get(n.id).reduce((best,id)=>
+    adj.get(id).length>adj.get(best).length?id:best,n.id)]))
+  const sorted=nodes.sort((a,b)=>byId({id:anchor.get(a.id)},{id:anchor.get(b.id)})||byId(a,b))
+  const rank=new Map(sorted.map((n,i)=>[n.id,i]))
+  const span=e=>Math.abs(rank.get(e.source)-rank.get(e.target))
+  const candidate=draw(sorted,edges.sort((a,b)=>span(a)-span(b)||byId(a,b)),adj)
+  return candidate.metrics.crossings<base.metrics.crossings?candidate:base
+}
+
+// Color each component independently. The larger class occupies the spine.
+function partition(nodes,adj){
+  const seen=new Map(), core=[], hubs=[]
+  for(const start of nodes){
+    if(seen.has(start.id)) continue
+    const sets=[[],[]], queue=[start.id]
+    seen.set(start.id,0)
+    for(const id of queue){
+      const side=seen.get(id)
+      sets[side].push(id)
+      for(const peer of adj.get(id)){
+        if(seen.get(peer)===side) return null
+        if(seen.has(peer)) continue
+        seen.set(peer,1-side)
+        queue.push(peer)
+      }
+    }
+    if(sets[0].length<sets[1].length) sets.reverse()
+    core.push(...sets[0])
+    hubs.push(...sets[1])
+  }
+  return {core,hubs}
+}
+
+// Count inversions between hub pairs. On opposite sides their edges cannot cross.
+function splitHubs(hubs,core,adj){
+  const rank=new Map(core.map((id,i)=>[id,i]))
+  const positions=hubs.map(id=>adj.get(id).map(x=>rank.get(x)))
+  const mean=positions.map(a=>a.reduce((s,x)=>s+x,0)/a.length)
+  const order=hubs.map((_,i)=>i).sort((i,j)=>mean[i]-mean[j]||i-j)
+  const weights=positions.map((a,i)=>positions.map((b,j)=>{
+    if(i===j)return 0
+    let count=0
+    for(const x of a) for(const y of b) if(x>y) count++
+    return count
+  }))
+  let best=Infinity, groups
+  const limit=hubs.length<=10?2**Math.max(0,hubs.length-1):1
+  for(let mask=0;mask<limit;mask++){
+    const sides=[[],[]], loads=[0,0]
+    let score=0
+    for(const i of order){
+      const cost=sides.map(side=>side.reduce((sum,j)=>sum+weights[j][i],0))
+      const side=limit>1?(mask>>i)&1:Number(cost[0]>cost[1]||(cost[0]===cost[1]&&loads[0]>loads[1]))
+      sides[side].push(i)
+      loads[side]+=positions[i].length
+      score+=cost[side]
+    }
+    const value=score+Math.abs(loads[0]-loads[1])/(1+loads[0]+loads[1])
+    if(value<best){
+      best=value
+      groups=sides.map(side=>side.map(i=>hubs[i]))
+    }
+  }
+  return groups
+}
+
+function layered(graph,grouped=true){
+  const nodes=[...graph.nodes].sort(byId), edges=[...graph.flows].sort(byId)
+  const adj=new Map(nodes.map(n=>[n.id,[]]))
+  const lookup=new Map(nodes.map(n=>[n.id,n]))
+  for(const e of edges){
+    adj.get(e.source).push(e.target)
+    adj.get(e.target).push(e.source)
+  }
+  const parts=partition(nodes,adj)
+  if(!parts) return null
+  const {core,hubs}=parts
+  const signature=new Map(core.map(id=>[id,JSON.stringify([...adj.get(id)].sort())]))
+  core.sort((a,b)=>byId({id:grouped?signature.get(a):a},{id:grouped?signature.get(b):b})||byId({id:a},{id:b}))
+  const sides=splitHubs(hubs,core,adj)
+  const sideOf=new Map(sides.flatMap((list,i)=>list.map(id=>[id,i])))
+  const portOrder=new Map(sides.flatMap(list=>list.map((id,i)=>[id,i])))
+  const rows=new Map(core.map(id=>[id,[[],[]]]))
+  const outer=new Map(hubs.map(id=>[id,[]]))
+  for(const edge of edges){
+    const forward=rows.has(edge.source)
+    const hub=forward?edge.target:edge.source
+    rows.get(forward?edge.source:edge.target)[sideOf.get(hub)].push({edge,hub,forward})
+  }
+  const boxes=[],routes=[]
+  let height=16
+  for(const id of core){
+    const lists=rows.get(id)
+    const h=32*Math.max(1,...lists.map(a=>a.length))+24
+    boxes.push({...lookup.get(id),x:0,y:height,w:200,h})
+    for(const list of lists){
+      list.sort((a,b)=>portOrder.get(a.hub)-portOrder.get(b.hub)||byId(a.edge,b.edge))
+      list.forEach((entry,i)=>{
+        entry.inner=height+32+i*32
+        outer.get(entry.hub).push(entry)
+      })
+    }
+    height+=h+16
+  }
+  const lanes=[[],[]], sideBoxes=[[],[]]
+  sides.forEach((list,i)=>{
+    let y=20
+    for(const id of list){
+      const entries=outer.get(id)
+      const h=48+entries.length*16
+      sideBoxes[i].push({...lookup.get(id),x:0,y,w:200,h})
+      entries.forEach((entry,k)=>{
+        entry.outer=y+48+16*k
+        lanes[i].push(entry)
+      })
+      y+=h+16
+    }
+    height=Math.max(height,y)
+  })
+  const span=lanes.map(a=>a.length?420+8*a.length:0)
+  const center=16+span[0]
+  for(const box of boxes) box.x=center
+  lanes.forEach((list,i)=>{
+    const sign=i?1:-1, start=center+(i?200:0), end=start+sign*(span[i]-200)
+    for(const box of sideBoxes[i]){
+      box.x=end-(i?0:200)
+      boxes.push(box)
+    }
+    // Upward bends from top to bottom, downward bends in reverse order.
+    const key=e=>e.inner>e.outer?e.inner:-e.inner
+    list.sort((a,b)=>key(a)-key(b))
+    list.forEach(({edge,inner,outer,forward},k)=>{
+      const bend=start+sign*(196+8*k)
+      const points=[[start,inner],[bend,inner],[bend,outer],[end,outer]]
+      routes.push({...edge,points:forward?points:points.reverse(),
+        labelBox:{x:start+(i?12:-180),y:inner-24,w:168,h:20}})
+    })
+  })
+  const result={nodes:boxes,routes,width:232+span[0]+span[1],height}
+  return {...result,metrics:measure(result)}
+}
+
+function layout(graph,baseline=false){
+  const original=legacy(graph,baseline)
+  if(baseline) return original
+  const candidates=[original,layered(graph,false),layered(graph,true)].filter(g=>g&&
+    !['boxHits','nodeHits','labelHits','shared'].some(key=>g.metrics[key]))
+  return candidates.sort((a,b)=>a.metrics.crossings-b.metrics.crossings||
+    a.metrics.length-b.metrics.length||a.width*a.height-b.width*b.height)[0]??original
+}
+
+// A visual occurrence never replaces an IR identifier.
+function eventCells(graph,channels=null){
+  const fallback=reason=>({...layout(graph),fallback:reason,copies:0})
+  const sorted=[...graph.nodes].sort(byId)
+  const index=new Map(sorted.map(n=>[n.id,n]))
+  if(sorted.some(n=>!['event','entity','store'].includes(n.kind)))return fallback('node kind')
+  if(sorted.some(n=>n.id.length>36))return fallback('long ID')
+  const cells=new Map(sorted.filter(n=>n.kind==='event').map(n=>[n.id,new Map()]))
+  const count=new Map(), serial=new Map()
+  for(const edge of [...graph.flows].sort(byId)){
+    const a=cells.has(edge.source), b=cells.has(edge.target)
+    if(a===b)return fallback('nonlocal link')
+    const peers=cells.get(a?edge.source:edge.target)
+    const peer=a?edge.target:edge.source
+    if(!index.has(peer))throw Error('Missing peer')
+    if(!peers.has(peer)){
+      peers.set(peer,[])
+      count.set(peer,(count.get(peer)??0)+1)
+    }
+    peers.get(peer).push(edge)
+  }
+  for(const n of sorted) if(!cells.has(n.id)&&!count.has(n.id)) cells.set(n.id,new Map())
+  const nodes=[],routes=[],blocks=[]
+  const w=Math.max(208,Math.max(0,...sorted.map(n=>n.id.length))*8+32)
+  const gap=192, cellWidth=3*w+2*gap+48
+  const columns=channels?1:Math.max(1,Math.ceil(Math.sqrt(cells.size/3)))
+  let y=56, rowHeight=0, i=0
+  function occurrence(id,x,top,h){
+    const total=count.get(id)??1
+    const ordinal=(serial.get(id)??0)+1
+    serial.set(id,ordinal)
+    const node={...index.get(id),x,y:top,w,h,ordinal,total,instance:id+'@'+ordinal}
+    nodes.push(node)
+    return node
+  }
+  for(const [id,peers] of channels?channels.order.map(id=>[id,cells.get(id)]):cells){
+    const col=i++%columns
+    if(col===0&&i>1){y+=rowHeight;rowHeight=0}
+    const left=col*cellWidth+24, mid=left+w+gap
+    const sides=[[],[]], heights=[0,0]
+    for(const [peer,edges] of peers){
+      const s=edges[0].source===id?1:0
+      const h=64+(edges.length-1)*32
+      sides[s].push({peer,edges,h})
+      heights[s]+=h+12
+    }
+    const height=Math.max(76,...heights)-12
+    const extra=(channels?.ports.get(id)?.length??0)*32
+    const center=occurrence(id,mid,y+12,height+extra)
+    if(extra) channels.ports.get(id).forEach((edge,k)=>{
+      const point=[mid+w,y+12+height+26+32*k]
+      channels.endpoints.get(edge.id)[edge.source===id?0:1]=point
+    })
+    rowHeight=Math.max(rowHeight,height+extra+36)
+    blocks.push({id,x:left-12,y,w:cellWidth-24,h:height+extra+24})
+    sides.forEach((entries,s)=>{
+      let top=y+12+(height+12-heights[s])/2
+      for(const {peer,edges,h} of entries){
+        const other=occurrence(peer,s?mid+w+gap:left,top,h)
+        const start=s?mid+w:mid,end=s?other.x:other.x+w
+        edges.forEach((edge,k)=>{
+          const dy=top+36+k*32, forward=edge.source===id
+          const points=[[start,dy],[end,dy]]
+          routes.push({...edge,points:forward?points:points.reverse(),
+            fromInstance:forward?center.instance:other.instance,
+            toInstance:forward?other.instance:center.instance,
+            labelBox:{x:Math.min(start,end)+12,y:dy-24,w:168,h:20}})
+        })
+        top+=h+12
+      }
+    })
+  }
+  const result={nodes,routes,blocks,width:columns*cellWidth,height:y+rowHeight+8,copies:nodes.length-sorted.length}
+  return {...result,metrics:measure(result)}
+}
+
+function hybrid(graph){
+  const process=n=>n.kind==='step'||n.kind==='event'
+  const ids=new Set(graph.nodes.filter(process).map(n=>n.id))
+  const local=[],direct=[]
+  const ports=new Map([...ids].map(id=>[id,[]]))
+  const endpoints=new Map()
+  const fallback=reason=>({...layout(graph),fallback:reason,copies:0})
+  for(const edge of [...graph.flows].sort(byId)){
+    if(ids.has(edge.source)&&ids.has(edge.target)){
+      direct.push(edge)
+      ports.get(edge.source).push(edge)
+      ports.get(edge.target).push(edge)
+      endpoints.set(edge.id,[])
+    }else local.push(edge)
+  }
+  const normalized=graph.nodes.map(n=>process(n)?{...n,kind:'event'}:n)
+  const ordered=[...ids].sort().sort((a,b)=>ports.get(a).length-ports.get(b).length)
+  const order=[],seen=new Set()
+  const peer=(edge,id)=>edge.source===id?edge.target:edge.source
+  for(const root of ordered){
+    const queue=[root]
+    for(const id of queue){
+      if(seen.has(id)) continue
+      seen.add(id)
+      order.push(id)
+      for(const edge of ports.get(id))queue.push(peer(edge,id))
+    }
+  }
+  const linked=new Set(local.flatMap(e=>[e.source,e.target]))
+  for(const n of [...graph.nodes].sort(byId))if(!ids.has(n.id)&&!linked.has(n.id))order.push(n.id)
+  const rank=new Map(order.map((id,i)=>[id,i]))
+  for(const [id,list] of ports)list.sort((a,b)=>rank.get(peer(a,id))-rank.get(peer(b,id))||
+    (rank.get(id)<rank.get(peer(a,id))?byId(a,b):byId(b,a)))
+  const candidate=eventCells({nodes:normalized,flows:local},direct.length?{ports,endpoints,order}:null)
+  if(candidate.fallback)return fallback(candidate.fallback)
+  const original=new Map(graph.nodes.map(n=>[n.id,n.kind]))
+  for(const n of candidate.nodes)n.kind=original.get(n.id)
+  if(!direct.length)return candidate
+  const distance=e=>Math.abs(rank.get(e.source)-rank.get(e.target))
+  direct.sort((a,b)=>distance(a)-distance(b)||byId(a,b)).forEach((edge,i)=>{
+    const [from,to]=endpoints.get(edge.id), lane=candidate.width+12*i
+    candidate.routes.push({...edge,fromInstance:edge.source+'@1',toInstance:edge.target+'@1',
+      points:[from,[lane,from[1]],[lane,to[1]],to],
+      labelBox:{x:from[0]+12,y:from[1]-24,w:168,h:20}})
+  })
+  candidate.width+=direct.length*12+8
+  candidate.metrics=measure(candidate)
+  if(['boxHits','shared','nodeHits','labelHits'].some(key=>candidate.metrics[key]))return fallback('geometry')
+  if(candidate.metrics.crossings){
+    const canonical=layout(graph)
+    if(canonical.metrics.crossings<candidate.metrics.crossings)return {...canonical,fallback:'crossings',copies:0}
+  }
+  return candidate
+}
+
+// Use generated node tokens. IDs and labels remain visible inside quotes.
+// ~HEX~ is reversible and never introduces active HTML or Mermaid syntax.
+function mermaidText(value){
+  return Array.from(value,ch=>/^[\p{L}\p{M}\p{N} .,_:/@()+-]$/u.test(ch)?
+    ch:'~'+ch.codePointAt(0).toString(16).toUpperCase()+'~').join('')
+}
+function toMermaid(model,key){
+  if(!model.ir||model.diagnostics.some(d=>d.severity==='error'))throw Error('INVALID_MODEL')
+  if(!Object.hasOwn(model.views,key))throw Error('GRAPH_REQUIRED')
+  const graph=model.views[key]
+  if(!graph.nodes.length)throw Error('EMPTY_GRAPH')
+  const sorted=items=>[...items].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)
+  const lines=['flowchart LR','  %% Canonical view '+mermaidText(key)+' / escaped characters use ~HEX~']
+  const names=new Map()
+  for(const n of sorted(graph.nodes)){
+    const name='n'+names.size
+    names.set(n.id,name)
+    const caption=mermaidText(n.kind+' / '+n.id+' / '+n.label)
+    const [left,right]=n.kind==='store'?['[(',')]']:['step','event','system'].includes(n.kind)?['(',')']:['[',']']
+    lines.push('  '+name+left+'"'+caption+'"'+right)
+  }
+  for(const f of sorted(graph.flows)){
+    if(!names.has(f.source)||!names.has(f.target))throw Error('MISSING_ENDPOINT')
+    lines.push('  '+names.get(f.source)+' -->|"'+mermaidText(f.id+' / '+f.term)+'"| '+names.get(f.target))
+  }
+  return lines.join('\n')+'\n'
+}
+
+
+
+
+const $=id=>document.getElementById(id)
+const source=$('source'), view=$('view'), canvas=$('canvas')
+let result, image, zoom=1, dirty=true
+const historyStack=[]
+const tr=(en,es)=>$('lang').value==='ES'?es:en
+const labels={
+  tutorial:['Guided tour','Visita guiada'],previous:['Previous','Anterior'],next:['Next','Siguiente'],stop:['Exit tour','Salir de la guía'],
+  fresh:['New','Nuevo'],open:['Open','Abrir'],undo:['Undo','Deshacer'],redo:['Redo','Rehacer'],
+  guide:['Quick guide','Guía rápida'],
+  instructions:['Choose New. Change the name inside quotes, then Analyze (Ctrl+Enter). Inspect context and preliminary. Remove the last flow, analyze and inspect checks. Save (Ctrl+S) and reopen the .dfd file.',
+    'Elegir Nuevo. Cambiar el nombre entre comillas y pulsar Analizar (Ctrl+Enter). Explorar context y preliminary. Quitar el último flujo, analizar y consultar checks. Guardar (Ctrl+S) y volver a abrir el .dfd.'],
+  wide:['Expand','Ampliar'],aliasText:["Experimental event cells","Celdas por evento · experimental"],detail:["Open event","Abrir evento"],design:["Design example","Ejemplo de diseño"],demo:["50 events","50 eventos"],fit:['Fit','Ajustar'],locate:['Locate','Localizar'],clear:['Clear','Limpiar'],run:['Analyze','Analizar'],save:['Source ↓','Fuente ↓'],caption:['Source','Fuente'],
+  preview:['Preview','Vista'],back:['Back','Volver'],tableTitle:['Flow table','Tabla de flujos']}
+const viewNames={
+  preliminary:['Preliminary DFD','DFD preliminar'],context:['Context','Contexto'],abstract:['Abstract DFD','DFD abstracto'],
+  modules:['Module calls','Llamadas entre módulos'],event:['Event','Evento'],detail:['Detail','Explosión'],
+  checks:['Process checks','Revisión de procesos'],splits:['Record mappings','Composición de registros'],
+  dictionary:['Data dictionary','Diccionario de datos'],matrix:['Event matrix','Matriz de sucesos'],
+  review:['Design review','Revisión del diseño'],decisions:['Decisions','Decisiones'],calls:['Calls','Llamadas'],
+  evidence:['Evidence','Evidencia'],structure:['Responsibilities','Responsabilidades']
+}
+function viewName(key){
+  const [kind,id]=key.split('/')
+  return tr(...viewNames[kind])+(id?' / '+id:'')
+}
+function status(state,text){
+  $('status').dataset.state=state
+  $('status').textContent=text
+}
+function localize(){
+  document.documentElement.lang=$('lang').value.toLowerCase()
+  for(const [key,pair] of Object.entries(labels)) $(key).textContent=tr(...pair)
+  $('find').placeholder=tr('Node or flow ID','ID de nodo o flujo')
+  syncFile()
+  $('find').ariaLabel=$('find').placeholder
+  $('less').ariaLabel=tr('Zoom out','Alejar')
+  $('more').ariaLabel=tr('Zoom in','Acercar')
+  const touring=!$('lesson').hidden
+  if(dirty) invalidate()
+  else run()
+  if(touring)showLesson(lessonIndex)
+}
+function invalidate(){
+  document.querySelector('main').classList.remove('wide')
+  $('wide').setAttribute('aria-pressed','false')
+  dirty=true
+  image=null
+  $('modes').hidden=true
+  $('tools').hidden=true
+  $('lesson').hidden=true
+  $('projection').textContent=''
+  canvas.dataset.placeholder=source.value.trim()?tr('Analyze to update the preview.','Analizar para actualizar la vista.'):tr('Choose New, Open or Guided tour.','Elegir Nuevo, Abrir o Visita guiada.')
+  status('pending',source.value.trim()?tr('Analyze changes','Analizar cambios'):tr('Empty source','Fuente vacía'))
+  $('tableTitle').textContent=tr(...labels.tableTitle)
+  for(const id of ['legend','issues','canvas','data','scope','ids']) $(id).replaceChildren()
+  for(const id of ['json','mmd','svg','back','view','less','more']) $(id).disabled=true
+  historyStack.length=0
+}
+const columnES={source:'origen',target:'destino',term:'término',line:'línea',mode:'modo',condition:'condición',
+  support:'apoyos',outputs:'salidas',op:'operador',args:'argumentos',step:'paso',reason:'motivo',responsibility:'responsabilidad',
+  scope:'ámbito',path:'trayecto',kind:'tipo',criterion:'criterio',caller:'emisor',callee:'receptor',review:'revisión',
+  declaration:'declaración',events:'eventos',steps:'pasos',references:'referencias',links:'enlaces',diagnostics:'diagnósticos',
+  targets:'destinos',fanOut:'destinos distintos',flow:'flujo',parts:'partes'}
+function table(rows){
+  const t=document.createElement('table')
+  if(rows.length){
+    for(const [i,values] of [Object.keys(rows[0]),...rows.map(r=>Object.values(r))].entries()){
+      const row=t.insertRow()
+      for(const value of values){
+        const cell=document.createElement(i?'td':'th')
+        if(!i){
+          cell.scope='col'
+          cell.textContent=tr(value,columnES[value]??value)
+        }else if(view.value==='evidence'&&typeof value==='string'&&value.includes('@')){
+          const button=document.createElement('button')
+          button.textContent=value
+          button.onclick=()=>{
+            const line=Number(value.split('@')[1])
+            const rows=source.value.split('\n')
+            const start=rows.slice(0,line-1).reduce((a,s)=>a+s.length+1,0)
+            source.focus()
+            source.setSelectionRange(start,start+rows[line-1].length)
+            source.scrollTop=Math.max(0,(line-3)*parseFloat(getComputedStyle(source).lineHeight))
+          }
+          cell.append(button)
+        }else cell.textContent=String(value??'')
+        row.append(cell)
+      }
+    }
+  }else t.textContent=tr('No entries','Sin registros')
+  $('data').replaceChildren(t)
+}
+function renderSvg(graph,preview=false){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  function add(name,attrs,text){
+    const el=document.createElementNS(svg.namespaceURI,name)
+    for(const [key,value] of Object.entries(attrs)) el.setAttribute(key,value)
+    if(text!==undefined) el.textContent=text
+    el.dataset.ref=current
+    svg.append(el)
+    return el
+  }
+  svg.setAttribute('viewBox','0 0 '+graph.width+' '+graph.height)
+  svg.setAttribute('role','img')
+  svg.setAttribute('aria-label',view.value)
+  function label(x,y,text,limit){
+    const chars=Array.from(text)
+    const el=add('text',{x,y,'font-size':13,'font-family':'monospace',fill:'#15374b'},chars.length>limit?chars.slice(0,limit-1).join('')+'…':text)
+    const title=document.createElementNS(svg.namespaceURI,'title')
+    title.textContent=text
+    el.append(title)
+    return el
+  }
+  let current
+  if(graph.blocks){
+    current='@legend'
+    label(16,20,tr('Experimental · repeated ID = same entity or store','Experimental · ID repetido = misma entidad o depósito'),90)
+    label(16,40,tr('Repeat i/n · all flows included','Repetición i/n · incluye todos los flujos'),90)
+    for(const block of graph.blocks){
+      current=block.id
+      add('rect',{x:block.x,y:block.y,width:block.w,height:block.h,rx:8,fill:'#fff',stroke:'#91a7b3','stroke-dasharray':'5 3','data-block':block.id})
+    }
+  }
+  const bubbles=new Map()
+  current='@legend'
+  if(view.value!=='modules'){
+    const legend=tr('Oval = process · rectangle = external entity · parallel lines = store · arrow = flow',
+      'Óvalo = proceso · rectángulo = entidad externa · líneas paralelas = almacén · flecha = flujo')
+    add('desc',{},legend)
+    if(preview)$('legend').textContent+=' · '+legend
+  }
+  for(const n of graph.nodes){
+    current=n.id
+    const key=n.instance??n.id, cx=n.x+n.w/2, cy=n.y+n.h/2
+    const style={'data-instance':key,'data-kind':n.kind,fill:'#f2fbfa',stroke:'#124f50','stroke-width':2}
+    const right=n.x+n.w, bottom=n.y+n.h
+    if(n.kind==='store'){
+      add('path',{...style,fill:'none',d:'M'+n.x+' '+n.y+'H'+right+'M'+n.x+' '+bottom+'H'+right})
+    }else if(n.kind==='entity'||n.kind==='module'){
+      add('rect',{...style,x:n.x,y:n.y,width:n.w,height:n.h,rx:n.kind==='module'?6:0})
+    }else{
+      bubbles.set(key,n)
+      add('ellipse',{...style,cx,cy,rx:n.w/2,ry:n.h/2})
+    }
+    const center=(dy,text)=>label(cx,cy+dy,text,Math.floor(n.w*(bubbles.has(key) ? .76 : .9)/8)).setAttribute('text-anchor','middle')
+      if(['entity','store'].includes(n.kind)&&n.ordinal>1)
+        add('path',{d:'M'+(right-16)+' '+n.y+'l16 16',stroke:style.stroke,'stroke-width':2})
+    center(n.total>1?-13:-5,n.id)
+    center(n.total>1?5:13,n.label)
+    if(n.total>1) center(23,tr('repeat ','copia ')+n.ordinal+'/'+n.total)
+  }
+  function port(key,[x,y]){
+    const n=bubbles.get(key)
+    if(!n)return [x,y]
+    const v=2*(y-n.y)/n.h-1
+    return [n.x+n.w/2*(1+(x===n.x?-1:1)*Math.sqrt(Math.max(0,1-v*v))),y]
+  }
+  for(const r of graph.routes){
+    current=r.id
+    const from=r.fromInstance??r.source,to=r.toInstance??r.target
+    const points=[port(from,r.points[0]),...r.points.slice(1,-1),port(to,r.points.at(-1))]
+    add('polyline',{'data-from':from,'data-to':to,points:points.join(' '),stroke:'#345974',fill:'none','stroke-width':2})
+    const [x,y]=points.at(-1)
+    const tail=x+10*Math.sign(r.points.at(-2)[0]-x)
+    add('polygon',{points:[x+','+y,tail+','+(y-5),tail+','+(y+5)].join(' '),fill:'#345974'})
+    label(r.labelBox.x,r.labelBox.y+15,r.id+' / '+r.term,19)
+  }
+  return svg
+}
+function resize(){
+  if(!image)return
+  const box=image.viewBox.baseVal
+  image.setAttribute('width',Math.round(box.width*zoom))
+  image.setAttribute('height',Math.round(box.height*zoom))
+}
+function render(){
+  const key=view.value,g=result.views?.[key]
+  delete canvas.dataset.placeholder
+  $('projection').textContent=viewName(key)+(g?' · '+g.nodes.length+tr(' nodes',' nodos')+' · '+g.flows.length+tr(' edges',' conexiones'):'')
+  $('mmd').disabled=!g?.nodes.length||result.diagnostics.some(d=>d.severity==='error')
+  $('mmd').title=$('mmd').disabled?tr('Choose a valid graph','Seleccionar un gráfico válido'):tr('Canonical flowchart','Grafo canónico')
+  if(!g||g.flows.length>500||g.nodes.length>300){
+    document.querySelector('main').classList.remove('wide')
+    $('wide').setAttribute('aria-pressed','false')
+  }
+  image=null
+  $('modes').hidden=true
+  $('tools').hidden=true
+  $('find').value=''
+  $('scope').textContent=''
+  $('ids').replaceChildren()
+  $('legend').replaceChildren()
+  canvas.replaceChildren()
+  $('back').disabled=!historyStack.length
+  $('tableTitle').textContent=g?tr(...labels.tableTitle):viewName(key)
+  if(g){
+    table(g.flows.map(({id,source,target,term})=>({id,source,target,term})))
+    if(g.flows.length<=500&&g.nodes.length<=300){
+      $('modes').hidden=key!=='preliminary'&&!key.startsWith('detail/')
+      geometry=!$('modes').hidden&&$('aliases').checked?hybrid(g):layout(g)
+      $('paging').hidden=!geometry.blocks
+      $('legend').textContent=geometry.blocks?
+        tr('Repeat i/n = same canonical ID. Extra occurrences: ','Copia i/n = mismo ID canónico. Apariciones adicionales: ')+geometry.copies+
+        tr('. Full diagram. Use arrows to center events.','. Diagrama completo. Las flechas centran eventos.'):
+        (geometry.fallback?tr('Canonical fallback · ','Vista canónica · ')+geometry.fallback:tr('Canonical diagram','Diagrama canónico'))
+      cellIndex=0
+      updateCounter()
+      image=renderSvg(geometry,true)
+      $('tools').hidden=false
+      for(const item of [...g.nodes,...g.flows]) $('ids').append(new Option(item.id,item.id))
+      resetFocus()
+      canvas.append(image)
+      resize()
+    } else canvas.textContent=tr('Graph limit. Use table.','Límite gráfico. Consultar tabla.')
+  } else {
+    table(result[key]??[])
+    if(['decisions','calls','review','evidence','structure'].includes(key)){
+      $('scope').textContent=result.design.status==='blocked'?
+        tr('Blocked · resolve errors','Bloqueado · resolver errores'):
+        tr('Review responsibilities and shared state','Revisar responsabilidades y estado compartido')
+    }
+  }
+  for(const id of ['svg','less','more']) $(id).disabled=!image
+}
+function run(){
+  const previous=view.value
+  invalidate()
+  status('pending',tr('Analyzing…','Analizando…'))
+  source.setAttribute('aria-busy','true')
+  try{result=analyze(source.value)}finally{source.removeAttribute('aria-busy')}
+  dirty=false
+  $('json').disabled=false
+  const failed=result.diagnostics.some(d=>d.severity==='error')
+  status(failed?'error':'ready',failed?tr('Fix errors','Corregir errores')+' · '+result.diagnostics.length:
+    result.diagnostics.length||result.checks?.length?tr('Review observations','Revisar observaciones')+' · '+(result.diagnostics.length+(result.checks?.length??0)):
+    tr('Analysis complete','Análisis completo'))
+  if(!result.ir)canvas.dataset.placeholder=tr('Select a diagnostic to locate the source.','Elegir un diagnóstico para localizar la declaración.')
+  for(const d of result.diagnostics){
+    const button=document.createElement('button')
+    const hints={
+      LEX:['Check quotes and escapes','Revisar comillas y escapes'],
+      REFERENCE:['Check ID and declaration type','Revisar ID y tipo de declaración'],
+      SYNTAX:['Check missing or misplaced field','Revisar campo faltante o desplazado'],
+      STATEMENT:['Unknown declaration','Declaración desconocida'],
+      DUPLICATE:['ID already declared','ID ya declarado'],
+      ENDPOINT:['Check allowed endpoints','Revisar extremos permitidos'],
+      MISSING_BOUNDARY:['Detail lacks a parent flow','Falta un flujo del padre en el detalle'],
+      EXTRA_BOUNDARY:['Unexpected detail flow','Flujo adicional en detalle'],
+      SPLIT_MISMATCH:['Check record order, direction and peer','Revisar orden del registro, dirección y contraparte'],
+      STORE_ACCESS:['Check store reads and writes','Revisar lecturas y escrituras del depósito'],
+      LIMIT:['Source exceeds 262144 units','Fuente superior a 262144 unidades']
+    }
+    const hint=tr(...(hints[d.code]??['Review this declaration','Revisar esta declaración']))
+    button.textContent=d.line+':'+d.column+' · '+d.code+' '+String(d.value??'').slice(0,90)+' · '+hint
+    button.onclick=()=>{
+      const offset=source.value.split('\n').slice(0,d.line-1).reduce((a,l)=>a+l.length+1,0)
+      source.focus()
+      source.setSelectionRange(offset+d.column-1,offset+d.end-1)
+      source.scrollTop=Math.max(0,(d.line-3)*parseFloat(getComputedStyle(source).lineHeight))
+    }
+    $('issues').append(button)
+  }
+  view.replaceChildren()
+  if(!result.ir)return
+  const keys=[...Object.keys(result.views),'matrix','checks','splits','dictionary','structure','decisions','calls','review','evidence']
+  for(const key of keys) view.add(new Option(viewName(key),key))
+  view.value=keys.includes(previous)?previous:'context'
+  view.dataset.current=view.value
+  view.disabled=false
+  zoom=1
+  render()
+}
+view.onchange=()=>{
+  $('lesson').hidden=true
+  historyStack.push([view.dataset.current,zoom,canvas.scrollLeft,canvas.scrollTop,cellIndex])
+  view.dataset.current=view.value
+  zoom=1
+  render()
+  canvas.scrollTo(0,0)
+}
+$('back').onclick=()=>{
+  $('lesson').hidden=true
+  const [key,z,x,y,savedCell]=historyStack.pop()
+  view.value=view.dataset.current=key
+  zoom=z
+  render()
+  cellIndex=savedCell
+  updateCounter()
+  canvas.scrollTo(x,y)
+}
+function download(ext,text){
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}))
+  link.download='model.'+ext
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+$('save').onclick=()=>{
+  download('dfd',source.value)
+  savedText=source.value
+  requested=true
+  syncFile()
+}
+$('mmd').onclick=()=>download('mmd',toMermaid(result,view.value))
+$('json').onclick=()=>download('json',JSON.stringify(result,null,2))
+$('svg').onclick=()=>{
+  const full=renderSvg(geometry)
+  const description=full.querySelector('desc')??document.createElementNS(full.namespaceURI,'desc')
+  const symbols=description.textContent
+  description.textContent=viewName(view.value)+' · '+tr('Arrows carry ID / term. Repeated symbols share their canonical ID.','Flechas con ID / término. Los símbolos repetidos comparten ID canónico.')
+  if(symbols)description.textContent+=' '+symbols
+  full.prepend(description)
+  full.setAttribute('width',geometry.width)
+  full.setAttribute('height',geometry.height)
+  download('svg',new XMLSerializer().serializeToString(full))
+}
+let geometry,drag,cellIndex=0
+function updateCounter(){
+  const block=geometry.blocks?.[cellIndex]
+  if(!block)return
+  $('counter').textContent=block.id+' · '+(cellIndex+1)+' / '+geometry.blocks.length
+  $('detail').disabled=!result.views['event/'+block.id]
+}
+function goCell(index){
+  if(!geometry.blocks?.length)return
+  cellIndex=(index+geometry.blocks.length)%geometry.blocks.length
+  const box=geometry.blocks[cellIndex]
+  resetFocus()
+  $('find').value=box.id
+  zoom=Math.max(.85,Math.min(1,(canvas.clientWidth-12)/box.w))
+  resize()
+  centerAt(box.x+box.w/2,box.y+box.h/2)
+  updateCounter()
+}
+$('wide').onclick=()=>{
+  const active=document.querySelector('main').classList.toggle('wide')
+  $('wide').setAttribute('aria-pressed',String(active))
+  if(geometry.blocks)goCell(cellIndex)
+}
+$('aliases').onchange=()=>{
+  zoom=1
+  render()
+  if(geometry.blocks)goCell(0)
+  else canvas.scrollTo(0,0)
+}
+$('prevCell').ariaLabel='Previous cell / Celda anterior'
+$('nextCell').ariaLabel='Next cell / Celda siguiente'
+$('prevCell').onclick=()=>goCell(cellIndex-1)
+$('nextCell').onclick=()=>goCell(cellIndex+1)
+$('detail').onclick=()=>{
+  const id=geometry.blocks[cellIndex].id
+  view.value=result.views['detail/'+id]?'detail/'+id:'event/'+id
+  view.onchange()
+}
+function centerAt(x,y){
+  canvas.scrollTo(x*zoom-canvas.clientWidth/2,y*zoom-canvas.clientHeight/2)
+}
+function scaleTo(next){
+  const x=(canvas.scrollLeft+canvas.clientWidth/2)/zoom
+  const y=(canvas.scrollTop+canvas.clientHeight/2)/zoom
+  zoom=next
+  resize()
+  centerAt(x,y)
+}
+$('more').onclick=()=>scaleTo(Math.min(3,zoom*1.4))
+$('less').onclick=()=>scaleTo(Math.max(.01,zoom/1.4))
+$('fit').onclick=()=>{
+  if(!image)return
+  zoom=Math.min(1,(canvas.clientWidth-4)/geometry.width,(window.innerHeight*.59-4)/geometry.height)
+  resize()
+  canvas.scrollTo(0,0)
+}
+function resetFocus(){
+  if(!image)return
+  for(const el of image.children) el.removeAttribute('opacity')
+  $('scope').textContent=tr('All flows','Todos los flujos')+' · '+geometry.routes.length+
+    ' · '+geometry.metrics.crossings+' '+tr('crossings','cruces')
+}
+$('clear').onclick=()=>{
+  $('find').value=''
+  resetFocus()
+}
+$('locate').onclick=()=>{
+  if(!image)return
+  resetFocus()
+  const id=$('find').value.trim()
+  const node=geometry.nodes.find(n=>n.id===id)
+  const flow=geometry.routes.find(r=>r.id===id)
+  if(!node&&!flow){
+    $('scope').textContent+=tr(' · ID not found',' · ID desconocido')
+    return
+  }
+  const related=flow?[flow]:geometry.routes.filter(r=>r.source===id||r.target===id)
+  const active=new Set([id,...related.flatMap(r=>[r.id,r.source,r.target])])
+  for(const el of image.children) if(el.dataset.ref!=='@legend'&&!active.has(el.dataset.ref)) el.setAttribute('opacity','.16')
+  const box=node??flow.labelBox
+  if(geometry.blocks){
+    const index=geometry.blocks.findIndex(b=>box.x>=b.x&&box.x<b.x+b.w&&box.y>=b.y&&box.y<b.y+b.h)
+    if(index>=0){cellIndex=index;updateCounter()}
+  }
+  zoom=1
+  resize()
+  centerAt(box.x+box.w/2,box.y+box.h/2)
+  $('scope').textContent=tr('Highlighted','Resaltados')+' '+related.length+'/'+geometry.routes.length+
+    ' · '+(flow?flow.source+' → '+flow.target+' · '+flow.term:node.label)+' · '+tr('Full SVG export','Exportación SVG completa')
+}
+$('find').onkeydown=e=>{if(e.key==='Enter') $('locate').click()}
+canvas.onpointerdown=e=>{
+  if(e.pointerType!=='mouse'||e.button!==0)return
+  drag=[e.clientX+canvas.scrollLeft,e.clientY+canvas.scrollTop]
+  canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{if(drag)canvas.scrollTo(drag[0]-e.clientX,drag[1]-e.clientY)}
+canvas.onlostpointercapture=()=>{drag=null}
+$('lang').onchange=localize
+
+$('run').onclick=run
+let savedText='',requested=false,cursor=0,version=0
+const revisions=[]
+function syncFile(){
+  $('undo').disabled=cursor===0
+  $('redo').disabled=cursor===revisions.length-1
+  $('fileState').textContent=source.value!==savedText?tr('Unsaved changes','Cambios sin guardar'):
+    requested?tr('Download requested · verify file','Descarga solicitada · verificar archivo'):
+      tr('No local edits','Sin cambios locales')
+}
+function installText(text){
+  source.value=text
+  version++
+  revisions.length=0
+  revisions.push(source.value)
+  cursor=0
+  savedText=source.value
+  requested=false
+  syncFile()
+}
+source.oninput=()=>{
+  if(source.value===revisions[cursor])return
+  version++
+  revisions.splice(cursor+1)
+  revisions.push(source.value)
+  if(revisions.length>40)revisions.shift()
+  cursor=revisions.length-1
+  invalidate()
+  syncFile()
+}
+function restore(delta){
+  if(revisions[cursor+delta]===undefined)return
+  cursor+=delta
+  version++
+  source.value=revisions[cursor]
+  invalidate()
+  syncFile()
+  source.focus()
+}
+$('undo').onclick=()=>restore(-1)
+$('redo').onclick=()=>restore(1)
+function replaceAllowed(){
+  return source.value===savedText||confirm(tr('Replace unsaved edits?','¿Reemplazar cambios sin guardar?'))
+}
+$('fresh').onclick=()=>{
+  if(!replaceAllowed())return
+  installText('system "Seed desk"\nentity visitor "Visitor"\nterm request = text\nterm receipt = text\nevent record on form "Record request"\nflow form visitor -> record : request\nflow reply record -> visitor : receipt\n')
+  run()
+  source.focus()
+}
+$('open').onclick=()=>$('file').click()
+$('file').onchange=async()=>{
+  const file=$('file').files[0]
+  $('file').value=''
+  if(!file)return
+  const before=++version
+  try{
+    if(file.size>1048576)throw Error('size')
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+    if(text.length>262144||text.includes('\0'))throw Error('size')
+    if(before!==version||!replaceAllowed())return
+    installText(text)
+    run()
+  }catch{
+    if(before===version)$('status').textContent=tr('Check UTF-8, size and file contents','Revisar UTF-8, tamaño y contenido')
+  }
+}
+document.addEventListener('keydown',event=>{
+  if(!(event.ctrlKey||event.metaKey)||event.altKey||event.isComposing)return
+  const key=event.key.toLowerCase()
+  const action=key==='s'?'save':key==='enter'?'run':event.target===source?
+    (key==='z'?(event.shiftKey?'redo':'undo'):key==='y'?'redo':null):null
+  if(action){event.preventDefault();$(action).click()}
+})
+window.addEventListener('beforeunload',event=>{
+  if(source.value!==savedText){event.preventDefault();event.returnValue=true}
+})
+const suppliesText="# Campus print workshop · synthetic teaching case\nsystem \"Campus supply desk\"\nentity workshop \"Print workshop\"\nentity purchasing \"Purchasing office\"\nstore journal \"Material requests\"\nterm item = text\nterm quantity = number\nterm request = record item quantity\nterm receipt = text\nterm requests = list request\nterm total = record item quantity\nterm summary = list total\nevent register on form \"Register a request\"\nflow form workshop -> register : request\nflow accepted register -> workshop : receipt\nflow archive register -> journal : request\nevent planning at \"Friday 16:00\" \"Plan weekly supplies\"\nflow history journal -> planning : requests\nflow forecast planning -> purchasing : summary\ngroup supply \"Coordinate supplies\" \"One team owns the request lifecycle\" register planning\nstep collect planning \"Collect weekly requests\"\nstep aggregate planning \"Total quantities by item\"\nstep prepare planning \"Prepare purchase list\"\nlink extract planning journal -> collect : requests\nlink weekly planning collect -> aggregate : requests\nlink totals planning aggregate -> prepare : summary\nlink send planning prepare -> purchasing : summary\ntransform weeklyPlan planning collect aggregate prepare \"Grouping by item determines weekly demand\"\nmodule planner aggregate \"Sum item quantities\" \"Keep demand policy independent of presentation\"\nmodule publisher prepare \"Prepare list\" \"Separate purchasing office formatting\"\ncall deliver planner publisher summary \"Only aggregated quantities cross this boundary\"\n"
+const lessonSteps=[
+  ['matrix','Compare the workshop request with the scheduled Friday review.','Comparar la solicitud del taller con la revisión programada del viernes.'],
+  ['context','Follow the request, receipt and forecast across the system boundary.','Seguir la solicitud, el recibo y la previsión a través de la frontera.'],
+  ['event/register','The workshop triggers registration. The journal keeps a copy.','El taller inicia el registro. El depósito guarda una copia.'],
+  ['preliminary','Two asynchronous events exchange data through journal.','Dos eventos asincrónicos intercambian datos mediante journal.'],
+  ['abstract','One justified group hides the internal journal. Check the three external flows.','Un grupo justificado oculta el depósito interno. Verificar los tres flujos externos.'],
+  ['detail/planning','Compare history and forecast with extract and send. Try removing link send after the tour.','Comparar history y forecast con extract y send. Al terminar, probar a quitar link send.'],
+  ['dictionary','Inspect the request record and the list of totals.','Examinar el registro request y la lista de totales.'],
+  ['modules','Only the declared call appears. Inspect evidence for the analyst’s rationale.','Sólo aparece la llamada declarada. Consultar evidence para rastrear la decisión.']
+]
+let lessonIndex=0
+function showLesson(index){
+  lessonIndex=index
+  const [key,en,es]=lessonSteps[index]
+  view.value=key
+  view.onchange()
+  $('lesson').hidden=false
+  if(image&&canvas.clientWidth/geometry.width>=.56)$('fit').click()
+  $('stepText').textContent=(index+1)+' / '+lessonSteps.length+' · '+viewName(key)+' — '+tr(en,es)
+  $('previous').disabled=index===0
+  $('next').disabled=index===lessonSteps.length-1
+  if($('next').disabled)$('stop').focus()
+  if($('previous').disabled)$('next').focus()
+}
+$('tutorial').onclick=()=>{
+  if(!replaceAllowed())return
+  installText(suppliesText)
+  $('aliases').checked=false
+  run()
+  showLesson(0)
+  $('next').focus()
+}
+$('previous').onclick=()=>showLesson(lessonIndex-1)
+$('next').onclick=()=>showLesson(lessonIndex+1)
+$('stop').onclick=()=>{$('lesson').hidden=true;view.focus()}
+const designText="system \"Field station\"\nentity team \"Field team\"\nentity lab \"Lab\"\nterm reading = number\nterm summary = text\nterm request = text\nterm reply = text\nevent measure on signal \"Assess sample\"\nflow signal team -> measure : reading\nflow status measure -> lab : summary\nstep decode measure \"Read measurement\"\nstep compare measure \"Check threshold\"\nstep format measure \"Write summary\"\nlink entry measure team -> decode : reading\nlink value measure decode -> compare : reading\nlink verdict measure compare -> format : summary\nlink exit measure format -> lab : summary\ntransform pipeline measure decode compare format \"The threshold decision changes the meaning of the reading\"\nmodule evaluator compare \"Evaluate reading\" \"Keep threshold rules together\"\nmodule writer format \"Format summary\" \"Isolate presentation\"\ncall handoff evaluator writer summary \"Send a reviewed summary to the formatter\"\nevent consult on ask \"Handle request\"\nflow ask lab -> consult : request\nflow result consult -> team : reply\nstep route consult \"Classify request\"\nstep recent consult \"Find recent reading\"\nstep history consult \"Find earlier readings\"\nstep respond consult \"Assemble reply\"\nlink received consult lab -> route : request\nlink current consult route -> recent : request\nlink older consult route -> history : request\nlink today consult recent -> respond : reply\nlink earlier consult history -> respond : reply\nlink dispatched consult respond -> team : reply\ndispatch lookup consult route \"Requested period\" \"Different retrieval methods by period\"\nbranch latest lookup recent \"Today\"\nbranch prior lookup history \"Before today\"\n"
+const demoText="system \"Observation review\"\nentity in \"Requester\"\nentity out \"Reviewer\"\nterm observation = text\nstore store0 \"Archive 0\"\nstore store1 \"Archive 1\"\nstore store2 \"Archive 2\"\nstore store3 \"Archive 3\"\nstore store4 \"Archive 4\"\nevent event0 on f0 \"Record sample 0\"\nevent event1 on f4 \"Record sample 1\"\nevent event2 on f8 \"Record sample 2\"\nevent event3 on f12 \"Record sample 3\"\nevent event4 on f16 \"Record sample 4\"\nevent event5 on f20 \"Record sample 5\"\nevent event6 on f24 \"Record sample 6\"\nevent event7 on f28 \"Record sample 7\"\nevent event8 on f32 \"Record sample 8\"\nevent event9 on f36 \"Record sample 9\"\nevent event10 on f40 \"Record sample 10\"\nevent event11 on f44 \"Record sample 11\"\nevent event12 on f48 \"Record sample 12\"\nevent event13 on f52 \"Record sample 13\"\nevent event14 on f56 \"Record sample 14\"\nevent event15 on f60 \"Record sample 15\"\nevent event16 on f64 \"Record sample 16\"\nevent event17 on f68 \"Record sample 17\"\nevent event18 on f72 \"Record sample 18\"\nevent event19 on f76 \"Record sample 19\"\nevent event20 on f80 \"Record sample 20\"\nevent event21 on f84 \"Record sample 21\"\nevent event22 on f88 \"Record sample 22\"\nevent event23 on f92 \"Record sample 23\"\nevent event24 on f96 \"Record sample 24\"\nevent event25 on f100 \"Record sample 25\"\nevent event26 on f104 \"Record sample 26\"\nevent event27 on f108 \"Record sample 27\"\nevent event28 on f112 \"Record sample 28\"\nevent event29 on f116 \"Record sample 29\"\nevent event30 on f120 \"Record sample 30\"\nevent event31 on f124 \"Record sample 31\"\nevent event32 on f128 \"Record sample 32\"\nevent event33 on f132 \"Record sample 33\"\nevent event34 on f136 \"Record sample 34\"\nevent event35 on f140 \"Record sample 35\"\nevent event36 on f144 \"Record sample 36\"\nevent event37 on f148 \"Record sample 37\"\nevent event38 on f152 \"Record sample 38\"\nevent event39 on f156 \"Record sample 39\"\nevent event40 on f160 \"Record sample 40\"\nevent event41 on f164 \"Record sample 41\"\nevent event42 on f168 \"Record sample 42\"\nevent event43 on f172 \"Record sample 43\"\nevent event44 on f176 \"Record sample 44\"\nevent event45 on f180 \"Record sample 45\"\nevent event46 on f184 \"Record sample 46\"\nevent event47 on f188 \"Record sample 47\"\nevent event48 on f192 \"Record sample 48\"\nevent event49 on f196 \"Record sample 49\"\nflow f0 in -> event0 : observation\nflow f1 event0 -> out : observation\nflow f2 event0 -> store0 : observation\nflow f3 store1 -> event0 : observation\nflow f4 in -> event1 : observation\nflow f5 event1 -> out : observation\nflow f6 event1 -> store1 : observation\nflow f7 store2 -> event1 : observation\nflow f8 in -> event2 : observation\nflow f9 event2 -> out : observation\nflow f10 event2 -> store2 : observation\nflow f11 store3 -> event2 : observation\nflow f12 in -> event3 : observation\nflow f13 event3 -> out : observation\nflow f14 event3 -> store3 : observation\nflow f15 store4 -> event3 : observation\nflow f16 in -> event4 : observation\nflow f17 event4 -> out : observation\nflow f18 event4 -> store4 : observation\nflow f19 store0 -> event4 : observation\nflow f20 in -> event5 : observation\nflow f21 event5 -> out : observation\nflow f22 event5 -> store0 : observation\nflow f23 store1 -> event5 : observation\nflow f24 in -> event6 : observation\nflow f25 event6 -> out : observation\nflow f26 event6 -> store1 : observation\nflow f27 store2 -> event6 : observation\nflow f28 in -> event7 : observation\nflow f29 event7 -> out : observation\nflow f30 event7 -> store2 : observation\nflow f31 store3 -> event7 : observation\nflow f32 in -> event8 : observation\nflow f33 event8 -> out : observation\nflow f34 event8 -> store3 : observation\nflow f35 store4 -> event8 : observation\nflow f36 in -> event9 : observation\nflow f37 event9 -> out : observation\nflow f38 event9 -> store4 : observation\nflow f39 store0 -> event9 : observation\nflow f40 in -> event10 : observation\nflow f41 event10 -> out : observation\nflow f42 event10 -> store0 : observation\nflow f43 store1 -> event10 : observation\nflow f44 in -> event11 : observation\nflow f45 event11 -> out : observation\nflow f46 event11 -> store1 : observation\nflow f47 store2 -> event11 : observation\nflow f48 in -> event12 : observation\nflow f49 event12 -> out : observation\nflow f50 event12 -> store2 : observation\nflow f51 store3 -> event12 : observation\nflow f52 in -> event13 : observation\nflow f53 event13 -> out : observation\nflow f54 event13 -> store3 : observation\nflow f55 store4 -> event13 : observation\nflow f56 in -> event14 : observation\nflow f57 event14 -> out : observation\nflow f58 event14 -> store4 : observation\nflow f59 store0 -> event14 : observation\nflow f60 in -> event15 : observation\nflow f61 event15 -> out : observation\nflow f62 event15 -> store0 : observation\nflow f63 store1 -> event15 : observation\nflow f64 in -> event16 : observation\nflow f65 event16 -> out : observation\nflow f66 event16 -> store1 : observation\nflow f67 store2 -> event16 : observation\nflow f68 in -> event17 : observation\nflow f69 event17 -> out : observation\nflow f70 event17 -> store2 : observation\nflow f71 store3 -> event17 : observation\nflow f72 in -> event18 : observation\nflow f73 event18 -> out : observation\nflow f74 event18 -> store3 : observation\nflow f75 store4 -> event18 : observation\nflow f76 in -> event19 : observation\nflow f77 event19 -> out : observation\nflow f78 event19 -> store4 : observation\nflow f79 store0 -> event19 : observation\nflow f80 in -> event20 : observation\nflow f81 event20 -> out : observation\nflow f82 event20 -> store0 : observation\nflow f83 store1 -> event20 : observation\nflow f84 in -> event21 : observation\nflow f85 event21 -> out : observation\nflow f86 event21 -> store1 : observation\nflow f87 store2 -> event21 : observation\nflow f88 in -> event22 : observation\nflow f89 event22 -> out : observation\nflow f90 event22 -> store2 : observation\nflow f91 store3 -> event22 : observation\nflow f92 in -> event23 : observation\nflow f93 event23 -> out : observation\nflow f94 event23 -> store3 : observation\nflow f95 store4 -> event23 : observation\nflow f96 in -> event24 : observation\nflow f97 event24 -> out : observation\nflow f98 event24 -> store4 : observation\nflow f99 store0 -> event24 : observation\nflow f100 in -> event25 : observation\nflow f101 event25 -> out : observation\nflow f102 event25 -> store0 : observation\nflow f103 store1 -> event25 : observation\nflow f104 in -> event26 : observation\nflow f105 event26 -> out : observation\nflow f106 event26 -> store1 : observation\nflow f107 store2 -> event26 : observation\nflow f108 in -> event27 : observation\nflow f109 event27 -> out : observation\nflow f110 event27 -> store2 : observation\nflow f111 store3 -> event27 : observation\nflow f112 in -> event28 : observation\nflow f113 event28 -> out : observation\nflow f114 event28 -> store3 : observation\nflow f115 store4 -> event28 : observation\nflow f116 in -> event29 : observation\nflow f117 event29 -> out : observation\nflow f118 event29 -> store4 : observation\nflow f119 store0 -> event29 : observation\nflow f120 in -> event30 : observation\nflow f121 event30 -> out : observation\nflow f122 event30 -> store0 : observation\nflow f123 store1 -> event30 : observation\nflow f124 in -> event31 : observation\nflow f125 event31 -> out : observation\nflow f126 event31 -> store1 : observation\nflow f127 store2 -> event31 : observation\nflow f128 in -> event32 : observation\nflow f129 event32 -> out : observation\nflow f130 event32 -> store2 : observation\nflow f131 store3 -> event32 : observation\nflow f132 in -> event33 : observation\nflow f133 event33 -> out : observation\nflow f134 event33 -> store3 : observation\nflow f135 store4 -> event33 : observation\nflow f136 in -> event34 : observation\nflow f137 event34 -> out : observation\nflow f138 event34 -> store4 : observation\nflow f139 store0 -> event34 : observation\nflow f140 in -> event35 : observation\nflow f141 event35 -> out : observation\nflow f142 event35 -> store0 : observation\nflow f143 store1 -> event35 : observation\nflow f144 in -> event36 : observation\nflow f145 event36 -> out : observation\nflow f146 event36 -> store1 : observation\nflow f147 store2 -> event36 : observation\nflow f148 in -> event37 : observation\nflow f149 event37 -> out : observation\nflow f150 event37 -> store2 : observation\nflow f151 store3 -> event37 : observation\nflow f152 in -> event38 : observation\nflow f153 event38 -> out : observation\nflow f154 event38 -> store3 : observation\nflow f155 store4 -> event38 : observation\nflow f156 in -> event39 : observation\nflow f157 event39 -> out : observation\nflow f158 event39 -> store4 : observation\nflow f159 store0 -> event39 : observation\nflow f160 in -> event40 : observation\nflow f161 event40 -> out : observation\nflow f162 event40 -> store0 : observation\nflow f163 store1 -> event40 : observation\nflow f164 in -> event41 : observation\nflow f165 event41 -> out : observation\nflow f166 event41 -> store1 : observation\nflow f167 store2 -> event41 : observation\nflow f168 in -> event42 : observation\nflow f169 event42 -> out : observation\nflow f170 event42 -> store2 : observation\nflow f171 store3 -> event42 : observation\nflow f172 in -> event43 : observation\nflow f173 event43 -> out : observation\nflow f174 event43 -> store3 : observation\nflow f175 store4 -> event43 : observation\nflow f176 in -> event44 : observation\nflow f177 event44 -> out : observation\nflow f178 event44 -> store4 : observation\nflow f179 store0 -> event44 : observation\nflow f180 in -> event45 : observation\nflow f181 event45 -> out : observation\nflow f182 event45 -> store0 : observation\nflow f183 store1 -> event45 : observation\nflow f184 in -> event46 : observation\nflow f185 event46 -> out : observation\nflow f186 event46 -> store1 : observation\nflow f187 store2 -> event46 : observation\nflow f188 in -> event47 : observation\nflow f189 event47 -> out : observation\nflow f190 event47 -> store2 : observation\nflow f191 store3 -> event47 : observation\nflow f192 in -> event48 : observation\nflow f193 event48 -> out : observation\nflow f194 event48 -> store3 : observation\nflow f195 store4 -> event48 : observation\nflow f196 in -> event49 : observation\nflow f197 event49 -> out : observation\nflow f198 event49 -> store4 : observation\nflow f199 store0 -> event49 : observation\n"
+const initialText="system \"Sky log\"\nentity observer \"Observer\"\nentity curator \"Curator\"\nstore archive \"Sightings\"\nterm star = text\nterm note = text\nterm comment = optional note\nterm sighting = record star comment\nterm digest = list sighting\nevent submit on incoming \"Record sighting\"\nevent close at \"20:00 UTC\" \"Prepare digest\"\nflow incoming observer -> submit : sighting\nflow save submit -> archive : sighting\nflow read archive -> close : sighting\nflow report close -> curator : digest\ngroup manage \"Manage observations\" \"Shared observation lifecycle\" submit close\nstep collect close \"Collect sightings\"\nstep compose close \"Compose digest\"\nlink load close archive -> collect : sighting\nlink batch close collect -> compose : digest\nlink send close compose -> curator : digest\nmodule summarize compose \"Format digest\" \"Separate presentation from retrieval\"\n"
+installText(initialText)
+$('instructions').textContent=labels.instructions[0]
+$('design').onclick=()=>{
+  if(source.value!==initialText&&source.value!==designText&&!confirm(tr('Replace current source?','¿Reemplazar la fuente actual?'))) return
+  installText(designText)
+  run()
+  view.value='decisions'
+  view.onchange()
+}
+$('demo').onclick=()=>{
+  if(source.value!==initialText&&source.value!==demoText&&!confirm(tr('Replace current source?','¿Reemplazar la fuente actual?'))) return
+  installText(demoText)
+  run()
+  view.value='preliminary'
+  view.onchange()
+  $('find').value='event17'
+  $('locate').click()
+}
+run()
+
+</script></html>

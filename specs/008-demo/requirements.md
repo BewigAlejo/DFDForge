@@ -1,0 +1,8 @@
+# Demo 0.4 · revisión local
+
+- EXP-01. Dado el caso de suministros válido, exportar context, event/<id>, preliminary, abstract, detail/<id> y modules a flowchart LR. En cada proyección conservar ID y nombre de nodo, dirección, ID y término de cada flecha. En modules sólo llamadas explícitas. Identificar tipo y evitar colisiones con palabras reservadas. Declarar en el texto que se exporta geometría lógica canónica, sin coordenadas ni apariciones visuales.
+- EXP-02. Dada una etiqueta con comillas, sintaxis de directivas, HTML o saltos, mantener una sola declaración y evitar interpretación activa. Comparar instantáneas y comprobar parseo y renderizado con Mermaid 11.12.2 como prueba externa opcional. Rechazar vistas tabulares y modelos con errores en la exportación Mermaid. SVG conserva la geometría propia y metadatos.
+- UX-07. Recorrer ocho hitos del caso mediante teclado y botones. Mostrar estado vacío, cambios, análisis, revisión o éxito. Traducir instrucciones y títulos sin cambiar IDs. Exponer diagnóstico de frontera en variante incompleta. Adaptar barra de acciones a 320 px. Probar apertura, análisis y descarga en Chromium.
+- QA-01. Comprobar referencias, ciclos, modelos incompletos, caso de 200 eventos y reproducibilidad sin recursos privados. CI local explícita, sin publicación. Mantener validación de interfaz como paso adicional cuando Chromium y Playwright estén disponibles.
+
+ADR14. Mermaid es una salida textual independiente. La estructura de llamadas usa una proyección gráfica separada de la tabla de responsabilidades. El flujo estructurado de ejemplo requiere decisiones humanas. PNG y PDF se difieren para evitar límites de rasterizado y paginación de planos grandes. Se conserva SVG vectorial.
