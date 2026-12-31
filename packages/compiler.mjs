@@ -53,6 +53,7 @@ export function parse(source){
           if(!['on','at'].includes(fields[1].value)) throw problem('MODE',fields[1])
         } else take(part==='arg'?(fields[1].value==='on'?'i':'q'):part)
       }
+      if(['flow','link'].includes(kind)&&rest[pos]?.type==='q')take('q')
       if(pos<rest.length) throw problem('EXTRA',rest[pos])
       ast.push({kind,head,fields})
     } catch(error){ if(!error.code) throw error; diagnostics.push(error) }
@@ -140,7 +141,7 @@ export function compile(source){
     } else if(kind==='flow'||kind==='link'){
       const detail=kind==='link'
       if(detail) ref(f[1],'event')
-      const [src,dst,term]=f.slice(detail?2:1)
+      const [src,dst,term,caption]=f.slice(detail?2:1)
       const process=detail?'step':'event'
       const ends=[src,dst].map(t=>ref(t,process,'entity','store'))
       const count=ends.filter(x=>x?.kind===process).length
@@ -153,7 +154,7 @@ export function compile(source){
         }
       })
       ref(term,'term')
-      flows.push({...base,source:src.value,target:dst.value,term:term.value,parent:detail?a:null})
+      flows.push({...base,...(caption?{label:caption.value}:{}),source:src.value,target:dst.value,term:term.value,parent:detail?a:null})
     } else nodes.push({...base,kind,label:a})
   }
   if(!nodes.some(n=>n.kind==='event')) report('EVENT',first)

@@ -21,7 +21,7 @@ export function toMermaid(model,key){
   }
   for(const f of sorted(graph.flows)){
     if(!names.has(f.source)||!names.has(f.target))throw Error('MISSING_ENDPOINT')
-    lines.push('  '+names.get(f.source)+' -->|"'+mermaidText(f.id+' / '+f.term)+'"| '+names.get(f.target))
+    lines.push('  '+names.get(f.source)+' -->|"'+mermaidText(f.id+' / '+(f.label?f.label+' / ':'')+f.term)+'"| '+names.get(f.target))
   }
   return lines.join('\n')+'\n'
 }

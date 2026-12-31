@@ -1,0 +1,342 @@
+system "Circulación bibliotecaria"
+entity socio "Socio"
+entity director "Director"
+entity bibliotecario "Bibliotecario"
+entity catalogador "Catalogador"
+entity cajero "Cajero"
+store socios "Socios"
+store obras "Obras"
+store ejemplares "Ejemplares"
+store reservas "Reservas"
+store prestamos "Préstamos"
+store deudas "Deudas"
+store pagos "Pagos"
+store tarifas "Tarifas"
+term carnet = text
+term documento = text
+term nombre = text
+term contacto = text
+term estado = text
+term vencimiento = text
+term isbn = text
+term titulo = text
+term autor = text
+term materia = text
+term inventario = text
+term ubicacion = text
+term costo = number
+term reserva = text
+term turno = text
+term prestamo = text
+term fecha = text
+term demora = number
+term deuda = text
+term importe = number
+term saldo = number
+term pago = text
+term referencia = text
+term monto = number
+term concepto = text
+term tasa = number
+term motivo = text
+term desde = text
+term hasta = text
+term total = number
+term cantidad = number
+term ficha_socios = record carnet documento nombre contacto estado vencimiento
+term ficha_obras = record isbn titulo autor materia
+term ficha_ejemplares = record inventario isbn ubicacion estado costo
+term ficha_reservas = record reserva carnet isbn turno inventario estado vencimiento
+term ficha_prestamos = record prestamo carnet inventario fecha vencimiento estado demora
+term ficha_deudas = record deuda carnet prestamo importe saldo vencimiento
+term ficha_pagos = record pago deuda referencia monto estado fecha
+term ficha_tarifas = record concepto tasa fecha
+term sol_inscribir = record documento nombre contacto
+term res_inscribir = record carnet estado motivo
+term sol_actualizar = record carnet contacto
+term res_actualizar = record carnet estado motivo
+term sol_habilitar = record carnet fecha
+term res_habilitar = record carnet vencimiento estado motivo
+term sol_suspender = record carnet motivo fecha
+term res_suspender = record carnet estado fecha
+term sol_perfil = record carnet
+term res_perfil = record carnet estado vencimiento saldo
+term sol_altaobra = record isbn titulo autor materia
+term res_altaobra = record isbn estado motivo
+term sol_clasificar = record isbn materia
+term res_clasificar = record isbn materia estado
+term sol_ingresar = record isbn ubicacion costo fecha
+term res_ingresar = record inventario isbn ubicacion
+term sol_trasladar = record inventario ubicacion
+term res_trasladar = record inventario ubicacion estado
+term sol_buscar = record titulo autor materia
+term res_buscar = record catalogo_disponible fecha
+term sol_reservar = record carnet isbn fecha
+term res_reservar = record reserva turno estado motivo
+term sol_anular = record reserva carnet
+term res_anular = record reserva estado fecha
+term sol_asignar = record reserva inventario
+term res_asignar = record reserva inventario vencimiento
+term res_vencer = record fecha reservas_liberadas
+term sol_cola = record carnet isbn
+term res_cola = record reserva turno titulo
+term sol_prestar = record carnet inventario fecha
+term res_prestar = record prestamo vencimiento estado motivo
+term sol_prorrogar = record prestamo carnet
+term res_prorrogar = record prestamo vencimiento motivo
+term sol_devolver = record inventario fecha
+term res_devolver = record prestamo fecha demora
+term sol_extraviar = record prestamo fecha motivo
+term res_extraviar = record inventario fecha estado
+term sol_vigentes = record carnet
+term res_vigentes = record carnet prestamos_activos
+term sol_liquidar = record prestamo fecha
+term res_liquidar = record deuda importe vencimiento
+term sol_pagar = record deuda monto referencia
+term res_pagar = record pago monto saldo
+term sol_revertir = record pago motivo fecha
+term res_revertir = record pago deuda saldo
+term sol_tarifar = record concepto tasa fecha
+term res_tarifar = record concepto fecha estado
+term sol_eximir = record deuda motivo fecha
+term res_eximir = record deuda saldo fecha
+term sol_morosos = record desde hasta
+term res_morosos = record desde hasta detalle_mora total
+term sol_popularidad = record desde hasta
+term res_popularidad = record desde hasta resumen_demanda
+term res_caja = record fecha pagos_del_dia total
+term sol_stock = record ubicacion fecha
+term res_stock = record ubicacion fecha inventario_fisico
+term res_avisar = record carnet contacto prestamos_activos
+term item_catalogo = record isbn titulo autor ubicacion
+term catalogo_disponible = list item_catalogo
+term reservas_liberadas = list ficha_reservas
+term item_prestamo = record prestamo titulo inventario vencimiento
+term prestamos_activos = list item_prestamo
+term item_mora = record carnet deuda saldo demora
+term detalle_mora = list item_mora
+term item_demanda = record isbn titulo cantidad
+term resumen_demanda = list item_demanda
+term pagos_del_dia = list ficha_pagos
+term inventario_fisico = list ficha_ejemplares
+term paquete_prestar = record sol_prestar ficha_socios ficha_ejemplares ficha_deudas ficha_reservas
+term paquete_morosos = record sol_morosos ficha_socios ficha_deudas ficha_prestamos
+term paquete_liquidar = record sol_liquidar ficha_prestamos ficha_tarifas ficha_deudas
+event inscribir on mov_inscribir_1 "Registrar socio"
+event actualizar on mov_actualizar_1 "Modificar contacto"
+event habilitar on mov_habilitar_1 "Renovar membresía"
+event suspender on mov_suspender_1 "Suspender membresía"
+event perfil on mov_perfil_1 "Consultar membresía"
+event altaobra on mov_altaobra_1 "Registrar obra"
+event clasificar on mov_clasificar_1 "Modificar clasificación"
+event ingresar on mov_ingresar_1 "Incorporar ejemplar"
+event trasladar on mov_trasladar_1 "Trasladar ejemplar"
+event buscar on mov_buscar_1 "Consultar catálogo"
+event reservar on mov_reservar_1 "Registrar reserva"
+event anular on mov_anular_1 "Cancelar reserva"
+event asignar on mov_asignar_1 "Asignar ejemplar"
+event vencer at "18:00 UTC" "Liberar reservas vencidas"
+event cola on mov_cola_1 "Consultar lista de espera"
+event prestar on mov_prestar_1 "Registrar préstamo"
+event prorrogar on mov_prorrogar_1 "Prorrogar préstamo"
+event devolver on mov_devolver_1 "Registrar devolución"
+event extraviar on mov_extraviar_1 "Declarar extravío"
+event vigentes on mov_vigentes_1 "Consultar préstamos activos"
+event liquidar on mov_liquidar_1 "Calcular recargo"
+event pagar on mov_pagar_1 "Registrar pago"
+event revertir on mov_revertir_1 "Revertir pago"
+event tarifar on mov_tarifar_1 "Actualizar tarifa"
+event eximir on mov_eximir_1 "Conceder exención"
+event morosos on mov_morosos_1 "Generar informe de morosidad"
+event popularidad on mov_popularidad_1 "Analizar demanda de obras"
+event caja at "18:00 UTC" "Consolidar recaudación"
+event stock on mov_stock_1 "Generar inventario físico"
+event avisar at "18:00 UTC" "Emitir aviso de vencimiento"
+flow mov_inscribir_1 bibliotecario -> inscribir : sol_inscribir "ficha de inscripción"
+flow mov_inscribir_2 socios -> inscribir : ficha_socios "ficha de socio"
+flow mov_inscribir_3 inscribir -> socios : ficha_socios "socio registrado"
+flow mov_inscribir_4 inscribir -> bibliotecario : res_inscribir "constancia de inscripción"
+flow mov_actualizar_1 socio -> actualizar : sol_actualizar "datos de contacto"
+flow mov_actualizar_2 socios -> actualizar : ficha_socios "ficha de socio"
+flow mov_actualizar_3 actualizar -> socios : ficha_socios "contacto actualizado"
+flow mov_actualizar_4 actualizar -> socio : res_actualizar "confirmación de cambio"
+flow mov_habilitar_1 bibliotecario -> habilitar : sol_habilitar "solicitud de renovación"
+flow mov_habilitar_2 socios -> habilitar : ficha_socios "ficha de socio"
+flow mov_habilitar_3 deudas -> habilitar : ficha_deudas "detalle de deuda"
+flow mov_habilitar_4 habilitar -> socios : ficha_socios "membresía renovada"
+flow mov_habilitar_5 habilitar -> bibliotecario : res_habilitar "resultado de renovación"
+flow mov_suspender_1 director -> suspender : sol_suspender "orden de suspensión"
+flow mov_suspender_2 socios -> suspender : ficha_socios "ficha de socio"
+flow mov_suspender_3 prestamos -> suspender : ficha_prestamos "detalle de préstamo"
+flow mov_suspender_4 suspender -> socios : ficha_socios "membresía suspendida"
+flow mov_suspender_5 suspender -> director : res_suspender "constancia de suspensión"
+flow mov_perfil_1 socio -> perfil : sol_perfil "consulta de vigencia"
+flow mov_perfil_2 socios -> perfil : ficha_socios "ficha de socio"
+flow mov_perfil_3 deudas -> perfil : ficha_deudas "detalle de deuda"
+flow mov_perfil_4 perfil -> socio : res_perfil "situación de membresía"
+flow mov_altaobra_1 catalogador -> altaobra : sol_altaobra "ficha bibliográfica"
+flow mov_altaobra_2 obras -> altaobra : ficha_obras "datos bibliográficos"
+flow mov_altaobra_3 altaobra -> obras : ficha_obras "obra registrada"
+flow mov_altaobra_4 altaobra -> catalogador : res_altaobra "resultado de catalogación"
+flow mov_clasificar_1 catalogador -> clasificar : sol_clasificar "propuesta de clasificación"
+flow mov_clasificar_2 obras -> clasificar : ficha_obras "datos bibliográficos"
+flow mov_clasificar_3 clasificar -> obras : ficha_obras "clasificación actualizada"
+flow mov_clasificar_4 clasificar -> catalogador : res_clasificar "constancia de clasificación"
+flow mov_ingresar_1 catalogador -> ingresar : sol_ingresar "datos de adquisición"
+flow mov_ingresar_2 obras -> ingresar : ficha_obras "datos bibliográficos"
+flow mov_ingresar_3 ejemplares -> ingresar : ficha_ejemplares "ficha de ejemplar"
+flow mov_ingresar_4 ingresar -> ejemplares : ficha_ejemplares "ejemplar incorporado"
+flow mov_ingresar_5 ingresar -> catalogador : res_ingresar "etiqueta de inventario"
+flow mov_trasladar_1 bibliotecario -> trasladar : sol_trasladar "orden de traslado"
+flow mov_trasladar_2 ejemplares -> trasladar : ficha_ejemplares "ficha de ejemplar"
+flow mov_trasladar_3 prestamos -> trasladar : ficha_prestamos "detalle de préstamo"
+flow mov_trasladar_4 trasladar -> ejemplares : ficha_ejemplares "ubicación actualizada"
+flow mov_trasladar_5 trasladar -> bibliotecario : res_trasladar "resultado de traslado"
+flow mov_buscar_1 socio -> buscar : sol_buscar "criterios de búsqueda"
+flow mov_buscar_2 obras -> buscar : ficha_obras "datos bibliográficos"
+flow mov_buscar_3 ejemplares -> buscar : ficha_ejemplares "ficha de ejemplar"
+flow mov_buscar_4 buscar -> socio : res_buscar "catálogo disponible"
+flow mov_reservar_1 socio -> reservar : sol_reservar "solicitud de reserva"
+flow mov_reservar_2 socios -> reservar : ficha_socios "ficha de socio"
+flow mov_reservar_3 obras -> reservar : ficha_obras "datos bibliográficos"
+flow mov_reservar_4 reservas -> reservar : ficha_reservas "datos de reserva"
+flow mov_reservar_5 reservar -> reservas : ficha_reservas "reserva registrada"
+flow mov_reservar_6 reservar -> socio : res_reservar "turno de reserva"
+flow mov_anular_1 socio -> anular : sol_anular "pedido de cancelación"
+flow mov_anular_2 reservas -> anular : ficha_reservas "datos de reserva"
+flow mov_anular_3 anular -> reservas : ficha_reservas "reserva cancelada"
+flow mov_anular_4 anular -> socio : res_anular "confirmación de cancelación"
+flow mov_asignar_1 bibliotecario -> asignar : sol_asignar "selección de reserva"
+flow mov_asignar_2 reservas -> asignar : ficha_reservas "datos de reserva"
+flow mov_asignar_3 ejemplares -> asignar : ficha_ejemplares "ficha de ejemplar"
+flow mov_asignar_4 asignar -> reservas : ficha_reservas "reserva asignada"
+flow mov_asignar_5 asignar -> ejemplares : ficha_ejemplares "ejemplar apartado"
+flow mov_asignar_6 asignar -> socio : res_asignar "aviso de disponibilidad"
+flow mov_vencer_1 reservas -> vencer : ficha_reservas "datos de reserva"
+flow mov_vencer_2 ejemplares -> vencer : ficha_ejemplares "ficha de ejemplar"
+flow mov_vencer_3 vencer -> reservas : ficha_reservas "reservas vencidas"
+flow mov_vencer_4 vencer -> ejemplares : ficha_ejemplares "ejemplares liberados"
+flow mov_vencer_5 vencer -> bibliotecario : res_vencer "parte de liberación"
+flow mov_cola_1 socio -> cola : sol_cola "consulta de turno"
+flow mov_cola_2 reservas -> cola : ficha_reservas "datos de reserva"
+flow mov_cola_3 obras -> cola : ficha_obras "datos bibliográficos"
+flow mov_cola_4 cola -> socio : res_cola "posición en espera"
+flow mov_prestar_1 bibliotecario -> prestar : sol_prestar "solicitud de préstamo"
+flow mov_prestar_2 socios -> prestar : ficha_socios "ficha de socio"
+flow mov_prestar_3 ejemplares -> prestar : ficha_ejemplares "ficha de ejemplar"
+flow mov_prestar_4 deudas -> prestar : ficha_deudas "detalle de deuda"
+flow mov_prestar_5 reservas -> prestar : ficha_reservas "datos de reserva"
+flow mov_prestar_6 prestar -> prestamos : ficha_prestamos "préstamo registrado"
+flow mov_prestar_7 prestar -> ejemplares : ficha_ejemplares "ejemplar prestado"
+flow mov_prestar_8 prestar -> socio : res_prestar "comprobante de préstamo"
+flow mov_prorrogar_1 socio -> prorrogar : sol_prorrogar "pedido de prórroga"
+flow mov_prorrogar_2 prestamos -> prorrogar : ficha_prestamos "detalle de préstamo"
+flow mov_prorrogar_3 reservas -> prorrogar : ficha_reservas "datos de reserva"
+flow mov_prorrogar_4 deudas -> prorrogar : ficha_deudas "detalle de deuda"
+flow mov_prorrogar_5 prorrogar -> prestamos : ficha_prestamos "préstamo prorrogado"
+flow mov_prorrogar_6 prorrogar -> socio : res_prorrogar "resultado de prórroga"
+flow mov_devolver_1 bibliotecario -> devolver : sol_devolver "datos de devolución"
+flow mov_devolver_2 prestamos -> devolver : ficha_prestamos "detalle de préstamo"
+flow mov_devolver_3 ejemplares -> devolver : ficha_ejemplares "ficha de ejemplar"
+flow mov_devolver_4 devolver -> prestamos : ficha_prestamos "préstamo cerrado"
+flow mov_devolver_5 devolver -> ejemplares : ficha_ejemplares "ejemplar devuelto"
+flow mov_devolver_6 devolver -> socio : res_devolver "recibo de devolución"
+flow mov_extraviar_1 socio -> extraviar : sol_extraviar "declaración de extravío"
+flow mov_extraviar_2 prestamos -> extraviar : ficha_prestamos "detalle de préstamo"
+flow mov_extraviar_3 ejemplares -> extraviar : ficha_ejemplares "ficha de ejemplar"
+flow mov_extraviar_4 extraviar -> ejemplares : ficha_ejemplares "ejemplar extraviado"
+flow mov_extraviar_5 extraviar -> prestamos : ficha_prestamos "préstamo con pérdida"
+flow mov_extraviar_6 extraviar -> socio : res_extraviar "constancia de extravío"
+flow mov_vigentes_1 socio -> vigentes : sol_vigentes "consulta de préstamos"
+flow mov_vigentes_2 prestamos -> vigentes : ficha_prestamos "detalle de préstamo"
+flow mov_vigentes_3 ejemplares -> vigentes : ficha_ejemplares "ficha de ejemplar"
+flow mov_vigentes_4 obras -> vigentes : ficha_obras "datos bibliográficos"
+flow mov_vigentes_5 vigentes -> socio : res_vigentes "detalle de préstamos"
+flow mov_liquidar_1 bibliotecario -> liquidar : sol_liquidar "solicitud de liquidación"
+flow mov_liquidar_2 prestamos -> liquidar : ficha_prestamos "detalle de préstamo"
+flow mov_liquidar_3 tarifas -> liquidar : ficha_tarifas "escala de recargos"
+flow mov_liquidar_4 deudas -> liquidar : ficha_deudas "detalle de deuda"
+flow mov_liquidar_5 liquidar -> deudas : ficha_deudas "recargo liquidado"
+flow mov_liquidar_6 liquidar -> bibliotecario : res_liquidar "liquidación de recargo"
+flow mov_pagar_1 cajero -> pagar : sol_pagar "comprobante bancario"
+flow mov_pagar_2 deudas -> pagar : ficha_deudas "detalle de deuda"
+flow mov_pagar_3 pagos -> pagar : ficha_pagos "registro de pago"
+flow mov_pagar_4 pagar -> pagos : ficha_pagos "pago registrado"
+flow mov_pagar_5 pagar -> deudas : ficha_deudas "saldo pendiente"
+flow mov_pagar_6 pagar -> socio : res_pagar "recibo de pago"
+flow mov_revertir_1 director -> revertir : sol_revertir "orden de reversión"
+flow mov_revertir_2 pagos -> revertir : ficha_pagos "registro de pago"
+flow mov_revertir_3 deudas -> revertir : ficha_deudas "detalle de deuda"
+flow mov_revertir_4 revertir -> pagos : ficha_pagos "pago revertido"
+flow mov_revertir_5 revertir -> deudas : ficha_deudas "deuda restituida"
+flow mov_revertir_6 revertir -> director : res_revertir "acta de reversión"
+flow mov_tarifar_1 director -> tarifar : sol_tarifar "resolución tarifaria"
+flow mov_tarifar_2 tarifas -> tarifar : ficha_tarifas "escala de recargos"
+flow mov_tarifar_3 tarifar -> tarifas : ficha_tarifas "tarifa vigente"
+flow mov_tarifar_4 tarifar -> director : res_tarifar "vigencia de tarifa"
+flow mov_eximir_1 director -> eximir : sol_eximir "resolución de exención"
+flow mov_eximir_2 deudas -> eximir : ficha_deudas "detalle de deuda"
+flow mov_eximir_3 socios -> eximir : ficha_socios "ficha de socio"
+flow mov_eximir_4 eximir -> deudas : ficha_deudas "deuda eximida"
+flow mov_eximir_5 eximir -> socio : res_eximir "notificación de exención"
+flow mov_morosos_1 director -> morosos : sol_morosos "período de mora"
+flow mov_morosos_2 socios -> morosos : ficha_socios "ficha de socio"
+flow mov_morosos_3 deudas -> morosos : ficha_deudas "detalle de deuda"
+flow mov_morosos_4 prestamos -> morosos : ficha_prestamos "detalle de préstamo"
+flow mov_morosos_5 morosos -> director : res_morosos "informe de morosidad"
+flow mov_popularidad_1 director -> popularidad : sol_popularidad "período de demanda"
+flow mov_popularidad_2 obras -> popularidad : ficha_obras "datos bibliográficos"
+flow mov_popularidad_3 reservas -> popularidad : ficha_reservas "datos de reserva"
+flow mov_popularidad_4 prestamos -> popularidad : ficha_prestamos "detalle de préstamo"
+flow mov_popularidad_5 ejemplares -> popularidad : ficha_ejemplares "ficha de ejemplar"
+flow mov_popularidad_6 popularidad -> director : res_popularidad "ranking de obras"
+flow mov_caja_1 pagos -> caja : ficha_pagos "registro de pago"
+flow mov_caja_2 deudas -> caja : ficha_deudas "detalle de deuda"
+flow mov_caja_3 caja -> cajero : res_caja "cierre de caja"
+flow mov_stock_1 catalogador -> stock : sol_stock "selección de estante"
+flow mov_stock_2 obras -> stock : ficha_obras "datos bibliográficos"
+flow mov_stock_3 ejemplares -> stock : ficha_ejemplares "ficha de ejemplar"
+flow mov_stock_4 prestamos -> stock : ficha_prestamos "detalle de préstamo"
+flow mov_stock_5 stock -> catalogador : res_stock "inventario por estante"
+flow mov_avisar_1 prestamos -> avisar : ficha_prestamos "detalle de préstamo"
+flow mov_avisar_2 socios -> avisar : ficha_socios "ficha de socio"
+flow mov_avisar_3 ejemplares -> avisar : ficha_ejemplares "ficha de ejemplar"
+flow mov_avisar_4 obras -> avisar : ficha_obras "datos bibliográficos"
+flow mov_avisar_5 avisar -> socio : res_avisar "aviso de vencimiento"
+group membresias "Gestionar membresías" "El ciclo de afiliación comparte controles de vigencia." inscribir actualizar habilitar suspender perfil
+group catalogo "Mantener catálogo" "El inventario depende de la descripción bibliográfica." altaobra clasificar ingresar trasladar buscar
+group turnos "Gestionar reservas" "Los turnos comparten reglas de prioridad." reservar anular asignar vencer cola
+group circulacion "Administrar préstamos" "Los movimientos actualizan disponibilidad y plazos." prestar prorrogar devolver extraviar vigentes
+group cobros "Gestionar recargos" "La deuda queda asociada a sus cobros y ajustes." liquidar pagar revertir tarifar eximir
+group informes "Elaborar informes" "Los destinatarios requieren proyecciones de varios registros." morosos popularidad caja stock avisar
+step revisar_prestar prestar "Verificar habilitación"
+step resolver_prestar prestar "Formalizar préstamo"
+link det_mov_prestar_1 prestar bibliotecario -> revisar_prestar : sol_prestar "solicitud de préstamo"
+link det_mov_prestar_2 prestar socios -> revisar_prestar : ficha_socios "ficha de socio"
+link det_mov_prestar_3 prestar ejemplares -> revisar_prestar : ficha_ejemplares "ficha de ejemplar"
+link det_mov_prestar_4 prestar deudas -> revisar_prestar : ficha_deudas "detalle de deuda"
+link det_mov_prestar_5 prestar reservas -> revisar_prestar : ficha_reservas "datos de reserva"
+link puente_prestar prestar revisar_prestar -> resolver_prestar : paquete_prestar "solicitud evaluada"
+link det_mov_prestar_6 prestar resolver_prestar -> prestamos : ficha_prestamos "préstamo registrado"
+link det_mov_prestar_7 prestar resolver_prestar -> ejemplares : ficha_ejemplares "ejemplar prestado"
+link det_mov_prestar_8 prestar resolver_prestar -> socio : res_prestar "comprobante de préstamo"
+module responsabilidad_prestar resolver_prestar "Formalizar préstamo" "Separar los controles de la asignación."
+step revisar_morosos morosos "Consolidar deudas"
+step resolver_morosos morosos "Totalizar saldos"
+link det_mov_morosos_1 morosos director -> revisar_morosos : sol_morosos "período de mora"
+link det_mov_morosos_2 morosos socios -> revisar_morosos : ficha_socios "ficha de socio"
+link det_mov_morosos_3 morosos deudas -> revisar_morosos : ficha_deudas "detalle de deuda"
+link det_mov_morosos_4 morosos prestamos -> revisar_morosos : ficha_prestamos "detalle de préstamo"
+link puente_morosos morosos revisar_morosos -> resolver_morosos : paquete_morosos "deudas clasificadas"
+link det_mov_morosos_5 morosos resolver_morosos -> director : res_morosos "informe de morosidad"
+module responsabilidad_morosos resolver_morosos "Totalizar saldos" "Separar la consulta del cálculo agregado."
+step revisar_liquidar liquidar "Determinar demora"
+step resolver_liquidar liquidar "Aplicar tarifa"
+link det_mov_liquidar_1 liquidar bibliotecario -> revisar_liquidar : sol_liquidar "solicitud de liquidación"
+link det_mov_liquidar_2 liquidar prestamos -> revisar_liquidar : ficha_prestamos "detalle de préstamo"
+link det_mov_liquidar_3 liquidar tarifas -> revisar_liquidar : ficha_tarifas "escala de recargos"
+link det_mov_liquidar_4 liquidar deudas -> revisar_liquidar : ficha_deudas "detalle de deuda"
+link puente_liquidar liquidar revisar_liquidar -> resolver_liquidar : paquete_liquidar "demora comprobada"
+link det_mov_liquidar_5 liquidar resolver_liquidar -> deudas : ficha_deudas "recargo liquidado"
+link det_mov_liquidar_6 liquidar resolver_liquidar -> bibliotecario : res_liquidar "liquidación de recargo"
+module responsabilidad_liquidar resolver_liquidar "Aplicar tarifa" "Conservar la regla de cálculo por vigencia."

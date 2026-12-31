@@ -28,6 +28,19 @@ export function analyze(source){
   project('abstract',top.filter(f=>!hidden.has(f.source)&&!hidden.has(f.target))
     .map(f=>({...f,source:owner(f.source),target:owner(f.target)})),
     [...groups.map(g=>({...g,kind:'group'})),...events.filter(e=>!owners.has(e.id))])
+  // A group detail exposes internal stores, keeping each occurrence once.
+  for(const group of groups){
+    const members=new Set(group.members)
+    project('group/'+group.id,top.filter(f=>members.has(f.source)||members.has(f.target)),
+      events.filter(e=>members.has(e.id)))
+  }
+  const numbers=new Map()
+  const roots=[...groups,...events.filter(e=>!owners.has(e.id))]
+  roots.forEach((n,i)=>{
+    numbers.set(n.id,'P'+(i+1))
+    ;(n.members||[]).forEach((id,j)=>numbers.set(id,'P'+(i+1)+'.'+(j+1)))
+  })
+  for(const e of events)nodes.filter(n=>n.parent===e.id).forEach((n,i)=>numbers.set(n.id,numbers.get(e.id)+'.'+(i+1)))
   const matrix=[]
   const splitByFlow=new Map(result.ir.splits.map(s=>[s.flow,s]))
   const termById=new Map(terms.map(t=>[t.id,t]))
@@ -95,8 +108,10 @@ export function analyze(source){
     nodes:modules.map(m=>({...m,kind:'module',label:m.responsibility})),
     flows:result.ir.calls.map(c=>({...c,source:c.caller,target:c.callee}))
   }
+  const names=reviewNames(result.ir)
+  const flowIndex=top.map(f=>({id:f.id,name:f.label??f.id,source:f.source,target:f.target,definition:f.term}))
   const design=reviewDesign(result.ir,result.diagnostics)
-  return {...result,views,matrix,checks,splits:result.ir.splits,dictionary:terms,structure:modules,design,evidence:traceDesign(result.ir,result.diagnostics),
+  return {...result,views,matrix,checks,names,flowIndex,numbers:Object.fromEntries(numbers),splits:result.ir.splits,dictionary:terms,structure:modules,design,evidence:traceDesign(result.ir,result.diagnostics),
     decisions:result.ir.decisions.map(d=>({
       id:d.id,kind:d.kind,scope:d.event??d.dispatch,
       path:d.kind==='transform'?[d.input,d.center,d.output].join(' → '):d.selector??d.destination,
@@ -194,4 +209,26 @@ function traceDesign(ir,diagnostics){
     rows.push(evidence(c,'call',refs.slice(0,2).map(m=>m.step),refs))
   }
   return rows.sort((a,b)=>Number(a.declaration.split('@')[1])-Number(b.declaration.split('@')[1]))
+}
+
+// Advisory only. Inflection and domain vocabulary require analyst review.
+export function reviewNames(ir){
+  const issues=[]
+  const warn=(n,rule)=>issues.push({id:n.id,line:n.line,rule,name:n.label??n.id})
+  const action=/^(?:[a-záéíóúñ]+(?:ar|er|ir)|add|read|write|modify|register|record|issue|create|update|save|check|prepare|generate|return|validate|process|manage|calculate|print|send|load|collect|compose|format|capture|review|list|remove|verify|assign|view|close)$/iu
+  for(const n of [...ir.nodes,...ir.groups]){
+    const words=n.label.trim().split(/\s+/)
+    if(n.kind==='store'){
+      if(!words.some(w=>/s$/iu.test(w)))warn(n,'STORE_PLURAL')
+    }else if(n.kind==='entity'){
+      if(/s$/iu.test(words[0]))warn(n,'ROLE_SINGULAR')
+    }else if(words.length<2||!action.test(words[0]))warn(n,'ACTION_OBJECT')
+  }
+  for(const f of ir.flows){
+    const name=f.label??f.id.replaceAll('_',' ')
+    if(name!==name.toLowerCase()||/^(?:f|flow)\d+$/i.test(name)||
+      /^(?:registrar|modificar|generar|consultar|actualizar|validar|eliminar|create|update|generate|validate|delete)\b/iu.test(name))
+      warn(f,'NOMINAL_FLOW')
+  }
+  return issues
 }

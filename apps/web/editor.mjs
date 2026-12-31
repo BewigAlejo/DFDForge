@@ -17,6 +17,7 @@ const labels={
   preview:['Preview','Vista'],back:['Back','Volver'],tableTitle:['Flow table','Tabla de flujos']}
 const viewNames={
   preliminary:['Preliminary DFD','DFD preliminar'],context:['Context','Contexto'],abstract:['Abstract DFD','DFD abstracto'],
+  group:['Group expansion','Explosión de grupo'],names:['Naming review','Revisión de nombres'],flowIndex:['Flow dictionary','Diccionario de flujos'],
   modules:['Module calls','Llamadas entre módulos'],event:['Event','Evento'],detail:['Detail','Explosión'],
   checks:['Process checks','Revisión de procesos'],splits:['Record mappings','Composición de registros'],
   dictionary:['Data dictionary','Diccionario de datos'],matrix:['Event matrix','Matriz de sucesos'],
@@ -267,7 +268,7 @@ function run(){
   }
   view.replaceChildren()
   if(!result.ir)return
-  const keys=[...Object.keys(result.views),'matrix','checks','splits','dictionary','structure','decisions','calls','review','evidence']
+  const keys=[...Object.keys(result.views),'matrix','checks','names','flowIndex','splits','dictionary','structure','decisions','calls','review','evidence']
   for(const key of keys) view.add(new Option(viewName(key),key))
   view.value=keys.includes(previous)?previous:'context'
   view.dataset.current=view.value

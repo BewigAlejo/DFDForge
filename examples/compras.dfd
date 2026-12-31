@@ -1,0 +1,92 @@
+system "Abastecimiento de sucursales"
+entity encargado "Encargado"
+entity comprador "Comprador"
+entity supervisor "Supervisor"
+store articulos "Artículos"
+store pedidos "Pedidos"
+store existencias "Existencias"
+term sku = text
+term descripcion = text
+term minimo = number
+term precio = number
+term numero = text
+term cantidad = number
+term estado = text
+term fecha = text
+term sucursal = text
+term saldo = number
+term motivo = text
+term ficha_articulos = record sku descripcion minimo precio
+term ficha_pedidos = record numero sku cantidad estado fecha
+term ficha_existencias = record sku sucursal saldo fecha
+term sol_catalogar = record sku descripcion minimo precio
+term res_catalogar = record sku estado motivo
+term sol_solicitar = record sku sucursal cantidad fecha
+term res_solicitar = record numero estado motivo
+term sol_consultar = record numero
+term res_consultar = record numero estado fecha
+term sol_rectificar = record numero cantidad motivo
+term res_rectificar = record numero cantidad estado motivo
+term sol_recibir = record numero sucursal cantidad fecha
+term res_recibir = record numero estado saldo motivo
+term sol_reponer = record sucursal fecha
+term res_reponer = record sucursal fecha detalle_reposicion
+term linea_reposicion = record sku saldo minimo cantidad
+term detalle_reposicion = list linea_reposicion
+term paquete_solicitar = record sol_solicitar ficha_articulos ficha_existencias
+term paquete_reponer = record sol_reponer ficha_articulos ficha_existencias ficha_pedidos
+event catalogar on mov_catalogar_1 "Registrar artículo"
+event solicitar on mov_solicitar_1 "Emitir pedido"
+event consultar on mov_consultar_1 "Consultar pedido"
+event rectificar on mov_rectificar_1 "Modificar pedido"
+event recibir on mov_recibir_1 "Registrar recepción"
+event reponer on mov_reponer_1 "Generar informe de reposición"
+flow mov_catalogar_1 comprador -> catalogar : sol_catalogar "datos de artículo"
+flow mov_catalogar_2 articulos -> catalogar : ficha_articulos "ficha de artículo"
+flow mov_catalogar_3 catalogar -> articulos : ficha_articulos "artículo registrado"
+flow mov_catalogar_4 catalogar -> comprador : res_catalogar "resultado de alta"
+flow mov_solicitar_1 encargado -> solicitar : sol_solicitar "solicitud de compra"
+flow mov_solicitar_2 articulos -> solicitar : ficha_articulos "ficha de artículo"
+flow mov_solicitar_3 existencias -> solicitar : ficha_existencias "saldo de existencias"
+flow mov_solicitar_4 solicitar -> pedidos : ficha_pedidos "pedido emitido"
+flow mov_solicitar_5 solicitar -> encargado : res_solicitar "constancia de pedido"
+flow mov_consultar_1 encargado -> consultar : sol_consultar "consulta de pedido"
+flow mov_consultar_2 pedidos -> consultar : ficha_pedidos "pedido vigente"
+flow mov_consultar_3 consultar -> encargado : res_consultar "situación del pedido"
+flow mov_rectificar_1 comprador -> rectificar : sol_rectificar "corrección de cantidad"
+flow mov_rectificar_2 pedidos -> rectificar : ficha_pedidos "pedido vigente"
+flow mov_rectificar_3 articulos -> rectificar : ficha_articulos "ficha de artículo"
+flow mov_rectificar_4 rectificar -> pedidos : ficha_pedidos "pedido corregido"
+flow mov_rectificar_5 rectificar -> comprador : res_rectificar "resultado de corrección"
+flow mov_recibir_1 encargado -> recibir : sol_recibir "remito de entrega"
+flow mov_recibir_2 pedidos -> recibir : ficha_pedidos "pedido vigente"
+flow mov_recibir_3 existencias -> recibir : ficha_existencias "saldo de existencias"
+flow mov_recibir_4 recibir -> existencias : ficha_existencias "saldo actualizado"
+flow mov_recibir_5 recibir -> pedidos : ficha_pedidos "pedido recibido"
+flow mov_recibir_6 recibir -> encargado : res_recibir "constancia de recepción"
+flow mov_reponer_1 supervisor -> reponer : sol_reponer "criterios de reposición"
+flow mov_reponer_2 articulos -> reponer : ficha_articulos "ficha de artículo"
+flow mov_reponer_3 existencias -> reponer : ficha_existencias "saldo de existencias"
+flow mov_reponer_4 pedidos -> reponer : ficha_pedidos "pedido vigente"
+flow mov_reponer_5 reponer -> supervisor : res_reponer "informe de reposición"
+group maestros "Administrar catálogo" "El catálogo concentra las altas de artículos." catalogar
+group compras "Gestionar pedidos" "Las operaciones mantienen el ciclo del pedido." solicitar consultar rectificar recibir
+group control "Controlar reposición" "La supervisión consolida saldos y pedidos." reponer
+step revisar_solicitar solicitar "Validar solicitud"
+step resolver_solicitar solicitar "Asignar número de pedido"
+link det_mov_solicitar_1 solicitar encargado -> revisar_solicitar : sol_solicitar "solicitud de compra"
+link det_mov_solicitar_2 solicitar articulos -> revisar_solicitar : ficha_articulos "ficha de artículo"
+link det_mov_solicitar_3 solicitar existencias -> revisar_solicitar : ficha_existencias "saldo de existencias"
+link puente_solicitar solicitar revisar_solicitar -> resolver_solicitar : paquete_solicitar "solicitud verificada"
+link det_mov_solicitar_4 solicitar resolver_solicitar -> pedidos : ficha_pedidos "pedido emitido"
+link det_mov_solicitar_5 solicitar resolver_solicitar -> encargado : res_solicitar "constancia de pedido"
+module responsabilidad_solicitar resolver_solicitar "Asignar número de pedido" "Separar la validación de disponibilidad de la emisión."
+step revisar_reponer reponer "Consolidar saldos"
+step resolver_reponer reponer "Calcular necesidades"
+link det_mov_reponer_1 reponer supervisor -> revisar_reponer : sol_reponer "criterios de reposición"
+link det_mov_reponer_2 reponer articulos -> revisar_reponer : ficha_articulos "ficha de artículo"
+link det_mov_reponer_3 reponer existencias -> revisar_reponer : ficha_existencias "saldo de existencias"
+link det_mov_reponer_4 reponer pedidos -> revisar_reponer : ficha_pedidos "pedido vigente"
+link puente_reponer reponer revisar_reponer -> resolver_reponer : paquete_reponer "saldos consolidados"
+link det_mov_reponer_5 reponer resolver_reponer -> supervisor : res_reponer "informe de reposición"
+module responsabilidad_reponer resolver_reponer "Calcular necesidades" "Separar la selección de registros del cálculo de faltantes."

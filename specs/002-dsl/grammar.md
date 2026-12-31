@@ -25,3 +25,7 @@ group declara etiqueta, motivo y eventos disjuntos. step referencia evento padre
     statement += "split" ID ID ID ID {ID} ;
 
 El segundo ID refiere a un flow padre y los restantes a link de detalle. Ver [DOM-02](../005-views/requirements.md) y las [decisiones estructuradas](../007-design/requirements.md). DOM-03 rechaza cadenas con escapes inválidos, sustitutos aislados o controles incompatibles con XML. El contenido se emite como texto en SVG. Se conserva Unicode válido.
+
+### Business captions
+
+A flow or link may append a quoted display name after its type ID. Example: `flow ingreso operador -> recibir : ficha "remito de entrega"`. The display name is a nominal phrase. The unquoted occurrence ID stays globally unique and the type ID resolves to the dictionary. Omitting the quoted label retains the older ID display. Matching checks compare direction, counterpart and type with multiplicity.
