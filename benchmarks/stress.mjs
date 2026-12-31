@@ -30,7 +30,24 @@ for(const n of [30,40,50]){
   const external=ringPlan(g,true)
   assert.equal(external.ok,false)
   assert.equal(external.attempted,flows.length)
-  const result={n,symbolPairs:external.symbolPairs,chords:external.chords,flows:flows.length,pt,metrics:drawing.metrics,ringFailure:rings.reason}
+  const paired={nodes:[{id:'sensor',kind:'entity'},{id:'log',kind:'store'}],flows:[]}
+  for(let i=0;i<n;i++){
+    const id='p'+i
+    paired.nodes.push({id,kind:'event'})
+    paired.flows.push({id:'a'+i,source:'sensor',target:id},{id:'b'+i,source:id,target:'log'})
+    if(i%2===0)paired.flows.push({id:'c'+i,source:id,target:'p'+(i+1)})
+  }
+  const compact=ringPlan(paired,true)
+  for(const [input,plan] of [[paired,compact],[g,external]]){
+    assert.equal(plan.attempted,input.flows.length)
+    assert.equal(plan.portLoads.reduce((sum,[,load])=>sum+load,0),2*input.flows.length)
+    assert.equal(plan.copies,0)
+    assert.equal(plan.ok,false)
+    assert.equal(plan.canonical,input.nodes.length)
+    console.log(JSON.stringify({n,flows:plan.attempted,canonical:plan.canonical,visual:plan.visual,
+      copies:plan.copies,maxLoad:plan.maxLoad,boxes:plan.symbolPairs,chords:plan.chords,outside:plan.outside}))
+  }
+  const result={n,pairedAttempt:compact,denseAttempt:external,symbolPairs:external.symbolPairs,chords:external.chords,flows:flows.length,pt,metrics:drawing.metrics,ringFailure:rings.reason}
   console.log(result)
   writeFileSync('out/stress-'+n+'.json',JSON.stringify({g,result},null,2))
 }

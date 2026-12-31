@@ -1,0 +1,36 @@
+system "Air quality monitor"
+entity station "Sampling station"
+store log "Observation log"
+term sample = text
+term reading = text
+term report = list reading
+event p0 on a0 "Validate dust"
+event p1 on a1 "Validate ozone"
+event p2 on a2 "Validate humidity"
+event p3 on a3 "Validate pressure"
+event p4 on a4 "Validate temperature"
+event p5 on a5 "Validate nitrogen"
+event p6 on a6 "Validate sulfur"
+event p7 on a7 "Validate carbon"
+event p8 on a8 "Validate pollen"
+event p9 at "18:00 UTC" "Report daily readings"
+flow a0 station -> p0 : sample
+flow a1 station -> p1 : sample
+flow a2 station -> p2 : sample
+flow a3 station -> p3 : sample
+flow a4 station -> p4 : sample
+flow a5 station -> p5 : sample
+flow a6 station -> p6 : sample
+flow a7 station -> p7 : sample
+flow a8 station -> p8 : sample
+flow a9 p9 -> station : report
+flow b0 p0 -> log : reading
+flow b1 p1 -> log : reading
+flow b2 p2 -> log : reading
+flow b3 p3 -> log : reading
+flow b4 p4 -> log : reading
+flow b5 p5 -> log : reading
+flow b6 p6 -> log : reading
+flow b7 p7 -> log : reading
+flow b8 p8 -> log : reading
+flow b9 log -> p9 : reading

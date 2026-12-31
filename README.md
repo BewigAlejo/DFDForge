@@ -135,7 +135,7 @@ Guided tour / Visita guiada recorre ocho pasos de [abastecimiento](examples/supp
 
 [DFD notation / Simbología y fuentes](docs/research/notation.md) · SVG DeMarco/Yourdon · Mermaid approximate / aproximado.
 
-## A4 print experiment
+## Historical A4 print experiment (superseded by shared ports)
 
 Run `node benchmarks/a4.mjs` to build three offline previews in `out/`. Open `rings-50.html` at 100% and check the calibration line. With Playwright, Chromium and PyMuPDF installed, run `python tests/print_a4.py` to generate and check vector PDFs. Install the extra test dependency with `python -m pip install pymupdf`.
 
@@ -145,11 +145,16 @@ The **A4 / PDF** button previews the current editor drawing on a landscape sheet
 
 Run `node benchmarks/stress.mjs` to generate the dense counterexamples. Each event has two incoming signals, a store write and at least one process handoff. The benchmark verifies flow identity and reports crossings and the effective text size after fitting the canonical drawing. These cases are intentionally outside the supported paired-channel topology.
 
-### General ring preview
+### Shared symbols and general ring preview
+
+Load `examples/shared-station.dfd` and choose the preliminary view, then **A4 / Rings**. Nine processes write measurements. The final process reads the same store and sends a report back to the station. Both shared symbols have ten separate ports.
+
+A single extra appearance is allowed only after failed merged layouts and a successful split. This is a bounded search. See [requirements](specs/009-a4/requirements.md), [design](specs/009-a4/design.md), [tasks](specs/009-a4/tasks.md), [decisions](specs/009-a4/decisions.md), [change history](specs/009-a4/changelog.md) and [test evidence](specs/009-a4/evidence.md).
+
 
 Open `workbench.html`, load `examples/channels.dfd`, analyze the source, choose the preliminary view and select **A4 / Rings**. The editor fits external entities, processes and stores on three circles. A diagonal marks extra visual occurrences. The legend maps each code to an ID and a name or term. The existing A4 draft button retains the current editor geometry.
 
-The search tries eight rotations and seven lanes for process handoffs. It rejects candidates with geometric conflicts, inadequate clearance or more than 68 combined canonical nodes and flows in the legend (two columns of up to 34 rows). Long entries are checked in the preview. A rejected candidate does not imply that a different layout is impossible. Large paired-channel demos use a separate compact legend and cannot establish general capacity.
+The search tries different process orders and arc widths, with seven lanes for process handoffs. Above 28 nodes it limits the search to one spread per strategy and no splits. It rejects candidates with geometric conflicts, inadequate clearance or more than 68 combined canonical nodes and flows in the legend (two columns of up to 34 rows). Long entries are checked in the preview. A rejected candidate does not imply that a different layout is impossible. Large paired-channel demos use a separate compact legend and cannot establish general capacity.
 
 Run `python tests/ring_preview.py` with Playwright, Chromium and PyMuPDF after rebuilding. It checks the editor PDF and a separate renderer fixture with two process handoffs. Direct handoffs are tested outside the DSL event rules. The preview does not override model diagnostics.
 

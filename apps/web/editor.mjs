@@ -347,6 +347,9 @@ function previewA4(rings,separate=false){
     }else{
       print.textContent=tr('Print rings / PDF','Imprimir anillos / PDF')
       bar.replaceChildren(print,' A4 / 9.21 pt / '+plan.routes.length+tr(' flows',' flujos'))
+      bar.append(' / '+plan.visual+tr(' symbols',' simbolos')+' / '+plan.copies+
+        tr(' copies',' copias')+' / '+tr('Max. connections: ','Conexiones maximas: ')+plan.maxLoad)
+      if(plan.splitReason)bar.append(tr(' / Without copies: ',' / Sin copias: ')+plan.splitReason)
       if(separate){
         const save=doc.createElement('button')
         save.textContent=tr('Save external references','Guardar referencias externas')

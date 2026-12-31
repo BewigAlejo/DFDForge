@@ -26,7 +26,7 @@ def verify(page, name, count):
         clashes = sum(a.intersects(b) for i,a in enumerate(words) for b in words[:i])
         print(name, size, margin, clashes)
         assert margin >= 10 and size >= 9 and not clashes
-        sheet.get_pixmap(matrix=pymupdf.Matrix(.9,.9)).save(pdf.with_suffix('.png'))
+        sheet.get_pixmap(matrix=pymupdf.Matrix(2,2) if name=='shared-preview' else pymupdf.Matrix(.9,.9)).save(pdf.with_suffix('.png'))
 
 
 with sync_playwright() as pw:
@@ -73,7 +73,11 @@ with sync_playwright() as pw:
     with page.expect_popup() as compact:
         page.click('#rings')
     assert compact.value.locator('text[data-right]').count() == 36
-    verify(compact.value,'compact-36',20)
+    assert compact.value.locator('[data-ref]').count() == 16
+    assert compact.value.locator('[data-kind=store]').count() == 1
+    assert compact.value.locator('[data-kind=entity]').count() == 5
+    assert compact.value.locator('[data-copy=true]').count() == 0
+    verify(compact.value,'shared-preview',20)
     with page.expect_popup() as separate:
         page.click('#references')
     external = separate.value
@@ -98,6 +102,17 @@ with sync_playwright() as pw:
         page.click('#rings')
     assert long_entry.value.locator('main').count() == 0
     assert 'A4' in long_entry.value.inner_text('header')
+    page.fill('#source',Path('examples/shared-station.dfd').read_text(encoding='utf8'))
+    page.click('#run')
+    page.select_option('#view','preliminary')
+    with page.expect_popup() as station:
+        page.click('#rings')
+    sheet = station.value
+    assert sheet.locator('[data-kind=store]').count() == 1
+    assert sheet.locator('[data-kind=entity]').count() == 1
+    assert sheet.locator('[data-kind=event]').count() == 10
+    assert sheet.locator('[data-copy=true]').count() == 0
+    verify(sheet,'station-preview',20)
     page.fill('#source',Path('examples/review50.dfd').read_text(encoding='utf8'))
     page.click('#run')
     page.select_option('#view','preliminary')
