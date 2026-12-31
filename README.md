@@ -22,7 +22,21 @@ Descargá el repositorio y abrí [workbench.html](workbench.html) en Chrome de e
 
 La [guía de inicio](docs/inicio.md) explica la navegación y las convenciones de nombres.
 
-## Ejemplos y resultados
+## Ejemplos
+
+### Compras · Recepción de mercadería
+
+El encargado entrega el remito. El proceso consulta el pedido y las existencias, actualiza ambos almacenes y devuelve una constancia de recepción.
+
+![DFD del evento P2.4 con seis flujos entre el encargado, Registrar recepción y los almacenes Pedidos y Existencias](docs/images/compras-recepcion.png)
+
+### Mantenimiento · De la avería al informe de fallas
+
+El solicitante informa una avería y el técnico registra la reparación. Para generar el informe, el sistema consulta las órdenes y el historial de intervenciones. La diagonal identifica una segunda representación del mismo almacén de órdenes.
+
+![DFD preliminar con tres procesos y catorce flujos para registrar averías, cerrar órdenes y generar informes de fallas](docs/images/mantenimiento-preliminar.png)
+
+### Resultados de las pruebas
 
 | Sistema | Eventos | Flujos del preliminar | Vistas A4 verificadas |
 | --- | ---: | ---: | ---: |
