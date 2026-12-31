@@ -134,3 +134,9 @@ Abrir [split.dfd](examples/split.dfd). En splits aparece la correspondencia entr
 Guided tour / Visita guiada recorre ocho pasos de [abastecimiento](examples/supplies.dfd). Abrir la [variante incompleta](examples/supplies-incomplete.dfd) para revisar el balance. Exportar un grafo válido con Mermaid o ejecutar node apps/cli.mjs examples/supplies.dfd --mermaid context. Se conserva la vista semántica sin posiciones ni repeticiones gráficas. Caracteres especiales se codifican como ~HEX~ por punto Unicode. Ver [criterios](specs/008-demo/requirements.md).
 
 [DFD notation / Simbología y fuentes](docs/research/notation.md) · SVG DeMarco/Yourdon · Mermaid approximate / aproximado.
+
+## A4 print experiment
+
+Run `node benchmarks/a4.mjs` to build three offline previews in `out/`. Open `rings-50.html` at 100% and check the calibration line. With Playwright, Chromium and PyMuPDF installed, run `python tests/print_a4.py` to generate and check vector PDFs. Install the extra test dependency with `python -m pip install pymupdf`.
+
+Each synthetic channel receives one reading and writes one sample. The renderer places each channel in a separate angular sector, using short IDs and a legend. At 50 channels the inner ring has very little clearance. This benchmark checks only this topology. It does not route arbitrary editor models or certify readability. The canonical editor remains unchanged as the default.
