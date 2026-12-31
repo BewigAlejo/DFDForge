@@ -2,5 +2,6 @@
   "name": "dfdforge-offline-pdf",
   "private": true,
   "scripts": {"build:pdf": "node apps/build.mjs && node apps/build-pdf.mjs"},
+  "license": "MIT",
   "devDependencies": {"pdf-lib": "1.17.1", "pdfjs-dist": "6.5.438"}
 }

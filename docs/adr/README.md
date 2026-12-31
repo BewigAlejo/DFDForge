@@ -5,7 +5,7 @@
 |01|Aplicada. Independencia del antecedente|Raíz local y ejemplos nuevos. Se pierde compatibilidad implícita|se solicita interoperabilidad con formato documentado|
 |02|Propuesta. Múltiples vistas|IR sin coordenadas y layout separado. Requiere mapeo de IDs. Mermaid opcional como exportador|una vista pierde información|
 |03|Propuesta. Agrupaciones ambiguas|Solicitar justificación y conservar versiones. Más pasos manuales|una operación tiene resultado único demostrable|
-|04|Pendiente. Identidad y distribución|Evaluar MIT por simplicidad o Apache-2.0 si interesa revisar términos de patentes. Mantener sin licencia hasta revisar derechos, dependencias y nombre|antes de aceptar contribuciones o publicar|
+|04|Adoptada. Identidad y distribución|[MIT](../../LICENSE) para el trabajo original de Alejo Bewig. Se conservan las licencias y avisos de terceros.|Integración en main|
 |05|Propuesta. Comparación de interfaces|Comparar multiconjuntos por identidad. Requiere mapeos explícitos al descomponer datos|se acuerda equivalencia de expresiones DD|
 
 ## ADR06 · Revisión local 0.2

@@ -12,5 +12,5 @@ const code=files.map(read).join('\n').replace(/^import .*$/gm,'')
   .replace(/^const demoText=await .*$/m,()=> 'const demoText='+example('review50'))
   .replace(/^const initialText=await .*$/m,()=> 'const initialText='+example('observatory'))
 if(/<\/script/i.test(code)) throw Error('Unsafe script terminator')
-writeFileSync('workbench.html',read('apps/web/index.html').replace(
+writeFileSync('workbench.html',read('apps/web/index.html').replace('<!doctype html>',()=> '<!doctype html>\n<!--\n'+read('LICENSE')+'-->').replace(
   '<script type="module" src="./editor.mjs"></script>',()=>'<script type="module">\n'+code+'\n</script>'))

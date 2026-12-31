@@ -1,48 +1,50 @@
 # DFDForge
 
-Model an information system as data flows, inspect each event boundary and prepare vector diagrams for a report. The standalone editor runs locally with no account, server or runtime installation.
+DFDForge es una herramienta de código abierto para modelar sistemas de información mediante diagramas de flujo de datos (DFD). Permite describir procesos, comprobar el balance entre niveles y preparar diagramas vectoriales para informes. Funciona en el navegador sin cuenta ni servidor.
 
-**Start** by opening [workbench.html](workbench.html) in desktop Chrome. The first view shows how a branch receives an order. Switch between English and Spanish controls, edit the quoted source text and press Ctrl+Enter to analyze. Download the .dfd file with Ctrl+S before closing. [Guía en español](docs/inicio.md)
+## Cómo contribuir
 
-## Optional PDF edition
+1. Abrí un issue para proponer una mejora o informar un error reproducible. Incluí el navegador, los pasos, un ejemplo mínimo, el resultado esperado y el obtenido.
+2. Revisá el alcance, las [convenciones de la UGD](docs/research/notation.md) y las especificaciones SDD. Definí qué debe cumplir el cambio y cómo se comprobará.
+3. Hacé un fork, creá una rama desde `main`, instalá las herramientas y ejecutá las pruebas indicadas más abajo.
+4. Prepará commits enfocados y abrí un pull request con un caso de negocio realista, resultados y limitaciones. Si cambia la diagramación, incluí capturas o un PDF de elaboración propia.
 
-Open **DFDForge-PDF.html** from the separate build. Choose a validated named diagram, select **Insert into PDF** and load a trusted local file. Place the diagram on the selected source page or insert a new A4 sheet. Compare the original before downloading a new copy. The original editor remains dependency-free.
+Las contribuciones se reciben bajo [MIT](LICENSE). No incluyas datos privados, credenciales ni material académico de terceros. Consultá la [guía para contribuir](CONTRIBUTING.md).
 
-[Spanish PDF guide](docs/pdf.md) · [PDF checks and limitations](specs/011-pdf-editor/evidence.md)
+## Inicio rápido
 
-To reproduce this optional build, use Node.js 24.19 or a compatible version. Run from the repository root after installing the verification tools below.
+Descargá el repositorio y abrí [workbench.html](workbench.html) en Chrome de escritorio. El editor básico no requiere instalación.
+
+1. En Compras, elegí **Registrar recepción** y seguí los datos del remito, el pedido y las existencias.
+2. Editá la fuente, usá **Analizar** (Ctrl+Enter) y revisá la matriz de sucesos, los diccionarios y las vistas.
+3. Guardá el archivo editable .dfd con Ctrl+S antes de cerrar. Usá **Abrir** para recuperarlo.
+4. Elegí **A4 / Nombres** para imprimir una vista o **PDF de eventos** para obtener una hoja por evento. Usá la orientación indicada, escala del 100 % y sin márgenes adicionales.
+
+La [guía de inicio](docs/inicio.md) explica la navegación y las convenciones de nombres.
+
+## Ejemplos y resultados
+
+| Sistema | Eventos | Flujos del preliminar | Vistas A4 verificadas |
+| --- | ---: | ---: | ---: |
+| [Mantenimiento](examples/mantenimiento.dfd) | 3 | 14 | 9 de 9 |
+| [Compras](examples/compras.dfd) | 6 | 28 | 14 de 14 |
+| [Biblioteca](examples/biblioteca.dfd) | 30 | 151 | 40 de 42 |
+
+Los ejemplos son originales y usan operaciones de negocio sin registros personales. Las 63 vistas aprobadas conservaron los flujos y superaron las pruebas de impresión. El preliminar y la Figura 0 de Biblioteca exceden el espacio disponible en los trazados ensayados. La aplicación muestra el diagnóstico y permite imprimir los seis grupos por separado. Ese documento no sustituye al preliminar.
+
+## Motor y editor PDF
+
+El motor interpreta un lenguaje de descripción de modelos, construye las vistas de contexto, evento, preliminar, Figura 0 y explosiones, y comprueba las entradas y salidas. Las sugerencias lingüísticas requieren revisión humana. Los diagramas de estructura usan responsabilidades declaradas. Se puede exportar JSON, SVG y una representación aproximada en Mermaid.
+
+La edición PDF permite colocar un DFD validado en una página específica, moverlo, ajustar tamaño y giro, agregar una hoja A4, reordenar páginas, deshacer cambios y descargar una copia. Los documentos se procesan localmente. Se admite un diagrama por operación y archivos simples de hasta 20 MB y 60 páginas. No se admiten formularios, firmas ni cifrado. Revisá la [guía del editor PDF](docs/pdf.md).
+
+## Instalación para desarrollo y pruebas
+
+Usá Node.js 24.19 o compatible, npm y Python 3.10 o posterior en un entorno virtual. Ejecutá desde la raíz del repositorio.
 
 ```sh
 npm ci --ignore-scripts --omit=optional
 npm run build:pdf
-python tests/pdf_editor.py
-python tests/pdf_matrix.py
-```
-
-The generated HTML lives in out/DFDForge-PDF.html. PDF.js renders pages and pdf-lib writes the copy. The HTML includes local libraries and license notices. No server or online account is required for use.
-
-## Explore the models
-
-| Model | Events | Preliminary flows | What to inspect |
-| --- | ---: | ---: | --- |
-| [Maintenance](examples/mantenimiento.dfd) | 3 | 14 | Incident intake through repair and reporting. Compare every level on A4. |
-| [Purchasing](examples/compras.dfd) | 6 | 28 | Inspect a receipt against the order and inventory, then follow both updates. |
-| [Library](examples/biblioteca.dfd) | 30 | 151 | Trace circulation, reservations and reporting across six groups. |
-
-Use the event matrix, data and flow dictionaries, context, preliminary diagram, Figure 0, groups and detailed processes together. Review naming advice separately from structural errors. Module diagrams require declared responsibilities. These original models contain no operational records.
-
-## Prepare a document
-
-**A4 / Names** opens a single sheet. **Events PDF** prepares one sheet per event in declaration order. Allow the preview window, choose Print / Save PDF and use the preview orientation (usually A4 landscape) at 100% with no extra margins or browser headers. Check the preview on the target device.
-
-The named layout passed 63 of 65 measured views on Windows. Two dense library views remain available for inspection but failed the named print check. Open the related group or event from the warning. The library warning also links to a separate six-page group book. Neither book replaces the failed overview. Coded diagrams, external JSON references and experimental layouts have separate limits. Inspect JSON for analysis data, SVG for artwork and Mermaid for an approximate rendering. Reopen the original .dfd to edit.
-
-## Develop and verify
-
-Use Node.js 22+ and Python 3.10+ in an isolated environment. Python packages support verification only.
-
-```sh
-node apps/build.mjs
 node apps/cli.mjs examples/compras.dfd
 node apps/cli.mjs examples/compras.dfd --mermaid event/recibir
 node --test tests/*.test.mjs
@@ -54,34 +56,25 @@ python tests/ring_preview.py
 python tests/business_browser.py
 node benchmarks/library.mjs
 python tests/library_scale.py
+python tests/pdf_editor.py
+python tests/pdf_matrix.py
+git diff --check
 ```
 
-Set CHROMIUM to an installed Chromium executable to use that browser. The business test writes local PDFs, screenshots and a view matrix under out/business. Rebuild the standalone file after source changes.
+Abrí `out/DFDForge-PDF.html` para usar la edición PDF. Para reconstruir solo el editor básico ejecutá `node apps/build.mjs`. La variable CHROMIUM permite elegir un navegador instalado. La prueba de escala genera modelos editables de 40 y 50 eventos en `out/business`. Sus contextos caben en A4 vertical. Sus preliminares y Figuras 0 siguen pendientes.
 
-## Larger systems
+## Desarrollo guiado por especificaciones (SDD)
 
-The library benchmark generates two additional editable .dfd files under out/business. Open biblioteca-40.dfd to include purchasing or biblioteca-50.dfd to add conservation. The 77- and 97-flow contexts print in portrait. The 40- and 50-page event books print in landscape. The full preliminaries and Figure 0 diagrams exceed both tested single-sheet profiles.
+Cada cambio parte de requisitos, criterios medibles y casos negativos. Las decisiones, tareas y pruebas mantienen la trazabilidad entre el modelo y el resultado.
 
-## Specification index
+- [Arquitectura](docs/architecture.md), [decisiones](docs/adr/README.md) y [gramática](specs/002-dsl/grammar.md).
+- [Criterios de impresión A4](specs/009-a4/requirements.md) y [evidencia por vista](specs/010-business/evidence.md).
+- [Requisitos del editor PDF](specs/011-pdf-editor/requirements.md) y [pruebas de inserción](specs/011-pdf-editor/evidence.md).
 
-[Architecture](docs/architecture.md) · [Decisions](docs/adr/README.md) · [Notation](docs/research/notation.md) · [DSL grammar](specs/002-dsl/grammar.md)
+## Límites y próximos pasos
 
-| Scope | Specification files |
-| --- | --- |
-| 000-foundation | [design](specs/000-foundation/design.md) · [requirements](specs/000-foundation/requirements.md) · [tasks](specs/000-foundation/tasks.md) |
-| 001-domain-model | [design](specs/001-domain-model/design.md) · [requirements](specs/001-domain-model/requirements.md) · [tasks](specs/001-domain-model/tasks.md) |
-| 002-dsl | [grammar](specs/002-dsl/grammar.md) · [requirements](specs/002-dsl/requirements.md) |
-| 005-views | [requirements](specs/005-views/requirements.md) |
-| 006-web-editor | [requirements](specs/006-web-editor/requirements.md) |
-| 007-design | [requirements](specs/007-design/requirements.md) |
-| 008-demo | [requirements](specs/008-demo/requirements.md) |
-| 009-a4 | [changelog](specs/009-a4/changelog.md) · [decisions](specs/009-a4/decisions.md) · [design](specs/009-a4/design.md) · [evidence](specs/009-a4/evidence.md) · [requirements](specs/009-a4/requirements.md) · [tasks](specs/009-a4/tasks.md) |
-| 010-business | [changelog](specs/010-business/changelog.md) · [design](specs/010-business/design.md) · [evidence](specs/010-business/evidence.md) · [requirements](specs/010-business/requirements.md) · [tasks](specs/010-business/tasks.md) |
-| 011-pdf-editor | [requirements](specs/011-pdf-editor/requirements.md) · [design](specs/011-pdf-editor/design.md) · [tasks](specs/011-pdf-editor/tasks.md) · [evidence](specs/011-pdf-editor/evidence.md) · [changelog](specs/011-pdf-editor/changelog.md) |
-| 012-functional-branches | [requirements](specs/012-functional-branches/requirements.md) |
+La búsqueda de trazados es acotada. No garantiza cero cruces en grafos arbitrarios ni certificación académica. Quedan pendientes los diagramas generales densos, más pruebas con documentos complejos e impresión física. Se proponen [colores por rama funcional](specs/012-functional-branches/requirements.md) y una [arquitectura web con procesamiento local](docs/adr/web-local-first.md).
 
-## Status
+## Licencia
 
-Functional preview for review. Human review of meaning and notation remains necessary. Layout search is bounded. There is no general guarantee of planarity, one-sheet fit or academic approval. See [acceptance evidence](specs/010-business/evidence.md), [printing criteria](specs/009-a4/requirements.md), [contributing](CONTRIBUTING.md) and [PDF assembly requirements](specs/011-pdf-editor/requirements.md).
-
-Copyright 2026 Alejo Bewig. MIT is proposed pending approval.
+Copyright 2026 Alejo Bewig. El código propio de DFDForge se distribuye bajo la [licencia MIT](LICENSE). Las dependencias conservan sus condiciones y avisos originales, entre ellas PDF.js (Apache-2.0) y pdf-lib (MIT). Las herramientas de verificación se instalan por separado.
