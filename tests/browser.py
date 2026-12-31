@@ -11,7 +11,7 @@ with sync_playwright() as p:
         page = browser.new_page(viewport={"width": width, "height": 900})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(Path("workbench.html").resolve().as_uri())
+        page.goto(Path("workbench.html").resolve().as_uri()+"#observatory")
         page.wait_for_selector("#canvas svg", timeout=5000)
         assert page.evaluate("document.documentElement.scrollWidth") <= width
         assert page.locator("#view").input_value() == "context"

@@ -8,3 +8,5 @@ As a diagram reader, I need to follow several arrows into the same store without
 4. Limit this increment to ring previews. Earlier sector benchmarks are historical controls. Mixed direct handoffs remain renderer fixtures, not additions to DSL semantics.
 
 Risks include port crowding, crossed shafts and loss of label identity. Revert the feature commit to restore the previous search. Keep prior diagrams and course materials private.
+
+The named arc layout, caption checks and event-book policy are defined in [business design](../010-business/design.md).

@@ -5,3 +5,9 @@ Course reference by physical PDF page, paraphrased. Intro DFD/DD pp. 9-12 sets p
 Week 3: specify criteria and counterexamples first. Week 4: anchor changes to actual files, decisions and tests. Week 11: keep failed evidence and review gates visible.
 
 Extend compiler.mjs with optional flow captions. Keep names outside type identity. Build projections in views.mjs. A bounded bilingual linter cannot prove grammar or business correctness. Use tests for occurrence counts and hierarchy. Treat complete bipartite bounds as necessary only, assuming a simple bipartite graph and no merged edges. Prefer one symbol per ID. Offer named diagram printing before coded reference alternatives.
+
+## Decisions for IS04–09
+
+Use physical millimetres and Canvas text advances with a final SVG bounds check. The three bands follow concentric elliptical arcs with roles outside, processes between and stores inside. Context diagrams can use both halves of the outer arc. Prefer shared ports, test different process orders and curvature, then try one contiguous partition of one eligible peripheral symbol. A split must remove the measured conflicts. The search does not prove a global optimum. Copies retain IDs and have a descending mark by user instruction.
+
+Reject unsupported density before drawing rather than shrinking text. On failure expose the full canonical drawing, flow table and links to related levels. Distinguish a search limit from a mathematical obstruction. Keep event printing independent of preliminary acceptance. Build each sheet from the same projection as the individual preview and cancel the set on failure. Preserve independent directed occurrences with matching captions at unsplit boundaries.

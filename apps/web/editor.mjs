@@ -1,3 +1,4 @@
+import {browserPlan,namedSvg,inkFits} from '../../packages/named.mjs'
 import {ringPlan,ringSvg} from '../../packages/rings.mjs'
 import {toMermaid} from '../../packages/mermaid.mjs'
 import {analyze} from '../../packages/views.mjs'
@@ -7,16 +8,19 @@ const source=$('source'), view=$('view'), canvas=$('canvas')
 let result, image, zoom=1, dirty=true
 const historyStack=[]
 const tr=(en,es)=>$('lang').value==='ES'?es:en
+let paper=null
 const labels={
+  maintenance:['Maintenance · 3 events','Mantenimiento · 3 eventos'],purchases:['Purchasing · 6 events','Compras · 6 eventos'],libraryCase:['Library · 30 events','Biblioteca · 30 eventos'],
+  eventBook:['Events PDF','PDF de eventos'],named:['A4 / Names','A4 / Nombres'],a4:['A4 draft','Borrador A4'],references:['A4 + external JSON','A4 + JSON externo'],rings:['A4 / Codes','A4 / Códigos'],
   tutorial:['Guided tour','Visita guiada'],previous:['Previous','Anterior'],next:['Next','Siguiente'],stop:['Exit tour','Salir de la guía'],
   fresh:['New','Nuevo'],open:['Open','Abrir'],undo:['Undo','Deshacer'],redo:['Redo','Rehacer'],
   guide:['Quick guide','Guía rápida'],
   instructions:['Choose New. Change the name inside quotes, then Analyze (Ctrl+Enter). Inspect context and preliminary. Remove the last flow, analyze and inspect checks. Save (Ctrl+S) and reopen the .dfd file.',
     'Elegir Nuevo. Cambiar el nombre entre comillas y pulsar Analizar (Ctrl+Enter). Explorar context y preliminary. Quitar el último flujo, analizar y consultar checks. Guardar (Ctrl+S) y volver a abrir el .dfd.'],
-  wide:['Expand','Ampliar'],aliasText:["Experimental event cells","Celdas por evento · experimental"],detail:["Open event","Abrir evento"],design:["Design example","Ejemplo de diseño"],demo:["50 events","50 eventos"],fit:['Fit','Ajustar'],locate:['Locate','Localizar'],clear:['Clear','Limpiar'],run:['Analyze','Analizar'],save:['Source ↓','Fuente ↓'],caption:['Source','Fuente'],
+  wide:['Expand','Ampliar'],aliasText:["Experimental event cells","Celdas por evento · experimental"],detail:["Open event","Abrir evento"],design:["Design example","Ejemplo de diseño"],demo:['Benchmark (50)','Prueba sintética (50)'],fit:['Fit','Ajustar'],locate:['Locate','Localizar'],clear:['Clear','Limpiar'],run:['Analyze','Analizar'],save:['Source ↓','Fuente ↓'],caption:['Source','Fuente'],
   preview:['Preview','Vista'],back:['Back','Volver'],tableTitle:['Flow table','Tabla de flujos']}
 const viewNames={
-  preliminary:['Preliminary DFD','DFD preliminar'],context:['Context','Contexto'],abstract:['Abstract DFD','DFD abstracto'],
+  preliminary:['Preliminary DFD','DFD preliminar'],context:['Context','Contexto'],abstract:['Figure 0','Figura 0'],
   group:['Group expansion','Explosión de grupo'],names:['Naming review','Revisión de nombres'],flowIndex:['Flow dictionary','Diccionario de flujos'],
   modules:['Module calls','Llamadas entre módulos'],event:['Event','Evento'],detail:['Detail','Explosión'],
   checks:['Process checks','Revisión de procesos'],splits:['Record mappings','Composición de registros'],
@@ -26,7 +30,8 @@ const viewNames={
 }
 function viewName(key){
   const [kind,id]=key.split('/')
-  return tr(...viewNames[kind])+(id?' / '+id:'')
+  const node=id&&result?.ir&&[...result.ir.nodes,...result.ir.groups].find(n=>n.id===id)
+  return tr(...viewNames[kind])+(id?' / '+(node?[(result.numbers[id]||''),node.label].join(' '):id):'')
 }
 function status(state,text){
   $('status').dataset.state=state
@@ -49,6 +54,8 @@ function invalidate(){
   document.querySelector('main').classList.remove('wide')
   $('wide').setAttribute('aria-pressed','false')
   dirty=true
+  paper=null
+  $('paperNotice').hidden=true
   image=null
   $('modes').hidden=true
   $('tools').hidden=true
@@ -58,10 +65,10 @@ function invalidate(){
   status('pending',source.value.trim()?tr('Analyze changes','Analizar cambios'):tr('Empty source','Fuente vacía'))
   $('tableTitle').textContent=tr(...labels.tableTitle)
   for(const id of ['legend','issues','canvas','data','scope','ids']) $(id).replaceChildren()
-  for(const id of ['json','mmd','svg','a4','rings','references','back','view','less','more']) $(id).disabled=true
+  for(const id of ['json','mmd','svg','named','eventBook','a4','rings','references','back','view','less','more']) $(id).disabled=true
   historyStack.length=0
 }
-const columnES={source:'origen',target:'destino',term:'término',line:'línea',mode:'modo',condition:'condición',
+const columnES={name:'nombre',definition:'definición',rule:'regla',source:'origen',target:'destino',term:'término',line:'línea',mode:'modo',condition:'condición',
   support:'apoyos',outputs:'salidas',op:'operador',args:'argumentos',step:'paso',reason:'motivo',responsibility:'responsabilidad',
   scope:'ámbito',path:'trayecto',kind:'tipo',criterion:'criterio',caller:'emisor',callee:'receptor',review:'revisión',
   declaration:'declaración',events:'eventos',steps:'pasos',references:'referencias',links:'enlaces',diagnostics:'diagnósticos',
@@ -150,7 +157,7 @@ function renderSvg(graph,preview=false){
     const center=(dy,text)=>label(cx,cy+dy,text,Math.floor(n.w*(bubbles.has(key) ? .76 : .9)/8)).setAttribute('text-anchor','middle')
       if(['entity','store'].includes(n.kind)&&n.ordinal>1)
         add('path',{d:'M'+(right-16)+' '+n.y+'l16 16',stroke:style.stroke,'stroke-width':2})
-    center(n.total>1?-13:-5,n.id)
+    center(n.total>1?-13:-5,result.numbers[n.id]??n.id)
     center(n.total>1?5:13,n.label)
     if(n.total>1) center(23,tr('repeat ','copia ')+n.ordinal+'/'+n.total)
   }
@@ -168,7 +175,7 @@ function renderSvg(graph,preview=false){
     const [x,y]=points.at(-1)
     const tail=x+10*Math.sign(r.points.at(-2)[0]-x)
     add('polygon',{points:[x+','+y,tail+','+(y-5),tail+','+(y+5)].join(' '),fill:'#345974'})
-    label(r.labelBox.x,r.labelBox.y+15,r.id+' / '+r.term,19)
+    label(r.labelBox.x,r.labelBox.y+15,result.views[view.value].flows.find(f=>f.id===r.id)?.label??(r.id+' / '+r.term),19)
   }
   return svg
 }
@@ -180,6 +187,11 @@ function resize(){
 }
 function render(){
   const key=view.value,g=result.views?.[key]
+  paper=null
+  canvas.classList.remove('named')
+  $('paperNotice').hidden=true
+  $('eventBook').disabled=!result.ir?.flows.length||!result.ir.flows.every(f=>f.label)||result.diagnostics.some(d=>d.severity==='error')
+  $('named').disabled=!g||key==='modules'||result.diagnostics.some(d=>d.severity==='error')
   delete canvas.dataset.placeholder
   $('projection').textContent=viewName(key)+(g?' · '+g.nodes.length+tr(' nodes',' nodos')+' · '+g.flows.length+tr(' edges',' conexiones'):'')
   $('mmd').disabled=!g?.nodes.length||result.diagnostics.some(d=>d.severity==='error')
@@ -195,11 +207,14 @@ function render(){
   $('scope').textContent=''
   $('ids').replaceChildren()
   $('legend').replaceChildren()
+  $('maintenance').setAttribute('aria-pressed',String(source.value===maintenanceText))
+  $('purchases').setAttribute('aria-pressed',String(source.value===purchaseText))
+  $('libraryCase').setAttribute('aria-pressed',String(source.value===libraryText))
   canvas.replaceChildren()
   $('back').disabled=!historyStack.length
   $('tableTitle').textContent=g?tr(...labels.tableTitle):viewName(key)
   if(g){
-    table(g.flows.map(({id,source,target,term})=>({id,source,target,term})))
+    table(g.flows.map(({id,source,target,term,label})=>({id,name:label??id,source,target,term})))
     if(g.flows.length<=500&&g.nodes.length<=300){
       $('modes').hidden=key!=='preliminary'&&!key.startsWith('detail/')
       geometry=!$('modes').hidden&&$('aliases').checked?hybrid(g):layout(g)
@@ -211,11 +226,30 @@ function render(){
         (geometry.fallback?tr('Canonical fallback · ','Vista canónica · ')+geometry.fallback:tr('Canonical diagram','Diagrama canónico'))
       cellIndex=0
       updateCounter()
-      image=renderSvg(geometry,true)
+      const business=g.flows.some(f=>f.label)
+      if(business&&!$('named').disabled&&!$('aliases').checked){
+        paper=makePaper(g)
+        if(!paper.ok)explainPaper(paper)
+      }
+      image=paper?.ok?paper.svg:renderSvg(geometry,true)
       $('tools').hidden=false
+      for(const id of ['find','locate','clear']) $(id).hidden=false
       for(const item of [...g.nodes,...g.flows]) $('ids').append(new Option(item.id,item.id))
       resetFocus()
       canvas.append(image)
+      if(paper?.ok){
+        if(!inkFits(image)){
+          paper={...paper,ok:false,reason:'TEXT'}
+          explainPaper(paper)
+          image=renderSvg(geometry,true)
+          canvas.replaceChildren(image)
+        }else{
+          canvas.classList.add('named')
+          $('legend').textContent=tr('Named A4 · ','A4 con nombres · ')+paper.minPt.toFixed(2)+' pt · '+paper.copies+tr(' copies',' copias')
+          for(const id of ['find','locate','clear']) $(id).hidden=true
+          zoom=Math.min(4,Math.max(1,(canvas.clientWidth-3)/277))
+        }
+      }
       resize()
     } else canvas.textContent=tr('Graph limit. Use table.','Límite gráfico. Consultar tabla.')
   } else {
@@ -227,6 +261,7 @@ function render(){
     }
   }
   for(const id of ['svg','a4','rings','references','less','more']) $(id).disabled=!image
+  if(g?.flows.some(f=>f.label)) $('a4').disabled=true
 }
 function run(){
   const previous=view.value
@@ -369,6 +404,13 @@ function previewA4(rings,separate=false){
   }
 }
 $('svg').onclick=()=>{
+  if(paper?.ok){
+    const full=paper.svg.cloneNode(true)
+    full.setAttribute('width','277mm')
+    full.setAttribute('height','190mm')
+    download('svg',new XMLSerializer().serializeToString(full))
+    return
+  }
   const full=renderSvg(geometry)
   const description=full.querySelector('desc')??document.createElementNS(full.namespaceURI,'desc')
   const symbols=description.textContent
@@ -400,7 +442,8 @@ function goCell(index){
 $('wide').onclick=()=>{
   const active=document.querySelector('main').classList.toggle('wide')
   $('wide').setAttribute('aria-pressed',String(active))
-  if(geometry.blocks)goCell(cellIndex)
+  if(paper?.ok)$('fit').click()
+  else if(geometry.blocks)goCell(cellIndex)
 }
 $('aliases').onchange=()=>{
   zoom=1
@@ -427,11 +470,11 @@ function scaleTo(next){
   resize()
   centerAt(x,y)
 }
-$('more').onclick=()=>scaleTo(Math.min(3,zoom*1.4))
+$('more').onclick=()=>scaleTo(Math.min(paper?.ok?10:3,zoom*1.4))
 $('less').onclick=()=>scaleTo(Math.max(.01,zoom/1.4))
 $('fit').onclick=()=>{
   if(!image)return
-  zoom=Math.min(1,(canvas.clientWidth-4)/geometry.width,(window.innerHeight*.59-4)/geometry.height)
+  zoom=paper?.ok?Math.min(4,(canvas.clientWidth-4)/277,(window.innerHeight*.59-4)/190):Math.min(1,(canvas.clientWidth-4)/geometry.width,(window.innerHeight*.59-4)/geometry.height)
   resize()
   canvas.scrollTo(0,0)
 }
@@ -439,7 +482,7 @@ function resetFocus(){
   if(!image)return
   for(const el of image.children) el.removeAttribute('opacity')
   $('scope').textContent=tr('All flows','Todos los flujos')+' · '+geometry.routes.length+
-    ' · '+geometry.metrics.crossings+' '+tr('crossings','cruces')
+    ' · '+(paper?.ok?paper.crossings:geometry.metrics.crossings)+' '+tr('crossings','cruces')
 }
 $('clear').onclick=()=>{
   $('find').value=''
@@ -594,6 +637,20 @@ $('next').onclick=()=>showLesson(lessonIndex+1)
 $('stop').onclick=()=>{$('lesson').hidden=true;view.focus()}
 const designText=await (await fetch('../../examples/design.dfd')).text()
 const demoText=await (await fetch('../../examples/review50.dfd')).text()
+const maintenanceText=await (await fetch('../../examples/mantenimiento.dfd')).text()
+const purchaseText=await (await fetch('../../examples/compras.dfd')).text()
+const libraryText=await (await fetch('../../examples/biblioteca.dfd')).text()
+function businessCase(text,key){
+  if(!replaceAllowed())return
+  installText(text)
+  $('aliases').checked=false
+  run()
+  view.value=key
+  view.onchange()
+}
+$('maintenance').onclick=()=>businessCase(maintenanceText,'preliminary')
+$('purchases').onclick=()=>businessCase(purchaseText,'event/recibir')
+$('libraryCase').onclick=()=>businessCase(libraryText,'event/prestar')
 const initialText=await (await fetch('../../examples/observatory.dfd')).text()
 installText(initialText)
 $('instructions').textContent=labels.instructions[0]
@@ -613,4 +670,99 @@ $('demo').onclick=()=>{
   $('find').value='event17'
   $('locate').click()
 }
-run()
+if(location.hash==='#observatory')run()
+else{
+  $('lang').value='ES'
+  localize()
+  businessCase(purchaseText,'event/recibir')
+}
+
+function makePaper(g,key=view.value){
+  if(g.flows.some(f=>!f.label))return {ok:false,reason:'UNNAMED',nodes:g.nodes.length,flows:g.flows.length}
+  const plan=browserPlan(g,result.numbers)
+  if(!plan.ok)return plan
+  return {...plan,svg:namedSvg(plan,result.ir.system,viewName(key),$('lang').value==='ES')}
+}
+function explainPaper(p){
+  const notice=$('paperNotice')
+  const cause={
+    UNNAMED:tr('Add a caption to each flow','Agregá un nombre a cada flujo'),
+    CAPACITY:tr('Search limit: 7 processes, 30 flows or 14 connections per symbol','Límite de búsqueda: 7 procesos, 30 flujos o 14 conexiones por símbolo'),
+    GEOMETRY:tr('Route conflicts','Conflictos de trazado'),
+    LABELS:tr('No space for labels','Falta espacio para etiquetas'),
+    TEXT:tr('Text outside the print area or overlapping','Texto fuera del área o superpuesto'),
+    ISOLATED:tr('Disconnected symbol','Símbolo aislado')
+  }
+  notice.hidden=false
+  notice.textContent=tr('Named A4 unavailable. ','A4 con nombres no disponible. ')+(cause[p.reason]??p.reason)+
+    ' · '+p.nodes+tr(' nodes',' nodos')+' · '+p.flows+tr(' flows',' flujos')+
+    (p.maxLoad?' · '+tr('peak connections ','máximo de conexiones ')+p.maxLoad:'')+
+    (p.crossings!=null?' · '+p.crossings+tr(' crossings',' cruces')+' · '+p.conflicts+tr(' conflicts',' conflictos'):'')+
+    (p.bound?' · '+tr('at least ','al menos ')+p.bound+tr(' copies required by edge count',' copias por cota de aristas'):'')+
+    tr('. Open an event or group. The full view remains available.','. Abrí un evento o grupo. La vista completa sigue disponible.')
+  const group=result.ir.groups.find(g=>'group/'+g.id===view.value)
+  const choices=Object.keys(result.views).filter(k=>group?
+    k.startsWith('event/')&&group.members.includes(k.slice(6)):
+    k.startsWith(result.ir.groups.length?'group/':'event/'))
+  const links=document.createElement('div')
+  links.className='row'
+  for(const key of choices){
+    const button=document.createElement('button')
+    button.textContent=viewName(key)
+    button.onclick=()=>{view.value=key;view.onchange()}
+    links.append(button)
+  }
+  notice.append(links)
+}
+$('named').onclick=()=>{
+  if(dirty||!result?.views?.[view.value])return
+  const plan=paper??makePaper(result.views[view.value])
+  if(!plan.ok){explainPaper(plan);$('paperNotice').scrollIntoView({block:'center'});return}
+  printNamed([plan],viewName(view.value))
+}
+$('eventBook').onclick=()=>{
+  if(dirty||!result?.views)return
+  const plans=[]
+  for(const [key,g] of Object.entries(result.views)){
+    if(!key.startsWith('event/'))continue
+    const p=makePaper(g,key)
+    if(!p.ok){
+      view.value=key
+      view.onchange()
+      explainPaper(p)
+      $('paperNotice').scrollIntoView({block:'center'})
+      return
+    }
+    plans.push(p)
+  }
+  if(plans.length)printNamed(plans,tr('Events','Eventos'),true)
+}
+function printNamed(plans,title,book=false){
+  const preview=window.open('','_blank')
+  if(!preview){alert(tr('Allow the preview window','Permita la ventana de vista previa'));return}
+  preview.opener=null
+  const doc=preview.document
+  doc.title='DFDForge · '+title
+  const style=doc.createElement('style')
+  style.textContent='@page{size:297mm 210mm;margin:0}body{margin:0;background:#e6eef1;font:16px system-ui}header{padding:12px;color:#16344b;position:sticky;left:0}button{background:#05665f;color:white;padding:10px 18px;border:none;border-radius:6px;margin-right:16px;font:inherit;cursor:pointer}main+main{break-before:page}main{width:297mm;height:210mm;box-sizing:border-box;padding:10mm;background:white}svg{display:block;width:277mm;height:190mm}@media print{header{display:none}main,body{background:transparent}}'
+  doc.head.append(style)
+  const bar=doc.createElement('header'),print=doc.createElement('button')
+  print.textContent=tr('Print / Save PDF','Imprimir / Guardar PDF')
+  print.onclick=()=>preview.print()
+  const plan=plans[0]
+  const summary=book?plans.length+tr(' pages, one per event',' páginas, una por evento'):
+    plan.flows+tr(' flows',' flujos')+' · '+plan.copies+tr(' copies',' copias')
+  bar.append(print,'A4 · 100% · '+Math.min(...plans.map(p=>p.minPt)).toFixed(2)+' pt · '+summary)
+  doc.body.append(bar)
+  for(const [index,item] of plans.entries()){
+    const sheet=doc.createElement('main')
+    const svg=item.svg.cloneNode(true)
+    sheet.append(svg)
+    doc.body.append(sheet)
+    if(!inkFits(svg)){
+      doc.body.replaceChildren(bar)
+      bar.textContent=tr('Check text on page ','Revisar texto en la página ')+(index+1)
+      return
+    }
+  }
+}

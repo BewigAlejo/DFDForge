@@ -98,7 +98,7 @@ export function analyze(source){
     }
     for(const item of expected){
       if(validSplits.has(splitByFlow.get(item.flow.id)?.id))continue
-      const index=actual.findIndex(a=>a.key===item.key)
+      const index=actual.findIndex(a=>a.key===item.key&&(!item.flow.label||a.flow.label===item.flow.label))
       if(index<0) issue('MISSING_BOUNDARY',item)
       else actual.splice(index,1)
     }

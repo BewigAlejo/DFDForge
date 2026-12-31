@@ -6,3 +6,5 @@
 - [x] T4 Exercise A4 / Rings, external references and vector ink via tests/ring_preview.py. Check all three browser widths.
 - [x] T5 Measure 30/40/50 cases with benchmarks/stress.mjs. Keep failures explicit and record evidence before review.
 - [ ] T6 Independent human review of visual clarity and notation. No release decision implied.
+
+- [x] T7 Verify named output and disclose twelve failures in the business matrix.

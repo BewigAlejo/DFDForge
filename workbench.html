@@ -50,13 +50,21 @@ header :focus-visible{outline-color:#72e8ce}
 #canvas:empty:after{content:attr(data-placeholder);display:block;padding:20px;font-size:.95rem;color:#405c6f}
 #canvas:not([data-placeholder]):empty{display:none}
 @media(max-width:600px){nav{gap:5px}nav button{padding:6px 8px;font-size:.86rem}header h1{font-size:1rem}#lesson{padding:9px}#stepText{font-size:.9rem}#statusLine{margin-block:8px}#tools{gap:6px}}
+#business button{color:white;border:1px solid #547184;background:#214257;font-weight:600;font-size:.92rem}
+#business button:hover,#business button[aria-pressed=true]{background:#08655c;border-color:#81e7c5}
+#named{background:#155578;border-color:#155578;color:white;font-weight:600}
+#paperNotice{color:#79410e;background:#fff3e3;border-left:4px solid #ae600e;padding:10px;margin:8px 0;overflow-wrap:anywhere}
+#view{flex:1;min-width:10rem}#projection,#legend{overflow-wrap:anywhere}
+#canvas.named{background:#fff;border:1px solid #d7e1e5;border-radius:6px}
+@media(max-width:640px){header{gap:8px}#business{order:3;width:100%}#business button{flex:1;font-size:.8rem;padding:8px 4px}nav{gap:5px}nav button{font-size:.8rem;padding:6px 8px}#statusLine{margin:6px 3vw}#legend{font-size:.86rem}textarea{height:25vh}}
 </style>
-<header><h1>DFDForge</h1><select id="lang" aria-label="Language / Idioma"><option>EN</option><option>ES</option></select></header>
+<header><h1>DFDForge</h1>
+<div class="row" id="business"><button id="maintenance">Maintenance · 3 events</button><button id="purchases">Purchasing · 6 events</button><button id="libraryCase">Library · 30 events</button></div><select id="lang" aria-label="Language / Idioma"><option>EN</option><option>ES</option></select></header>
 <nav aria-label="Project / Proyecto">
 <button id="fresh">New</button><button id="open">Open</button>
 <input id="file" type="file" accept=".dfd,.txt,text/plain" hidden>
 <button id="undo">Undo</button><button id="redo">Redo</button>
-<button id="run" aria-keyshortcuts="Control+Enter Meta+Enter">Analyze</button><button id="tutorial">Guided tour</button><button id="demo">50 events</button><button id="design">Design example</button><button id="save" aria-keyshortcuts="Control+S Meta+S">Source ↓</button><button id="json">JSON ↓</button><button id="references">A4 + external JSON</button><button id="rings">A4 / Rings</button><button id="a4">A4 / PDF</button><button id="svg">SVG ↓</button><button id="mmd">Mermaid ↓</button></nav>
+<button id="run" aria-keyshortcuts="Control+Enter Meta+Enter">Analyze</button><button id="tutorial">Guided tour</button><button id="demo">50 events</button><button id="design">Design example</button><button id="save" aria-keyshortcuts="Control+S Meta+S">Source ↓</button><button id="json">JSON ↓</button><button id="named">A4 / Names</button><button id="eventBook">Events PDF</button><button id="references">A4 + external JSON</button><button id="rings">A4 / Codes</button><button id="a4">A4 draft</button><button id="svg">SVG ↓</button><button id="mmd">Mermaid ↓</button></nav>
 <div id="statusLine"><span id="status" role="status"></span><span id="projection"></span></div>
 <div id="lesson" class="row" hidden><span id="stepText" aria-live="polite"></span>
 <button id="previous">Previous</button><button id="next">Next</button><button id="stop">Exit tour</button></div>
@@ -79,10 +87,296 @@ header :focus-visible{outline-color:#72e8ce}
 <div class="row" id="paging"><button id="prevCell">←</button><span id="counter"></span><button id="nextCell">→</button><button id="detail">Open event</button></div>
 </div>
 <div id="scope" role="status"></div>
-<div id="canvas" tabindex="0" role="region" aria-label="Diagram / Diagrama"></div>
+<div id="paperNotice" role="status" hidden></div><div id="canvas" tabindex="0" role="region" aria-label="Diagram / Diagrama"></div>
 <details open><summary id="tableTitle">Flow table</summary><div id="data"></div></details></section>
 </main>
 <script type="module">
+// Geometry in physical millimetres. Font measurement is injected by the editor.
+function namedPlan(graph,numbers={},measure){
+  const {nodes,flows}=graph
+  const result={nodes:nodes.length,flows:flows.length,appearances:nodes.length,copies:0}
+  const fail=(reason,extra={})=>({...result,ok:false,reason,...extra})
+  const ends=new Map(nodes.map(n=>[n.id,n]))
+  const role=n=>n.kind==='entity'?0:n.kind==='store'?2:1
+  const processes=nodes.filter(n=>role(n)===1)
+  if(!processes.length||nodes.some(n=>n.kind==='module'))return fail('VIEW')
+  if(ends.size!==nodes.length||new Set(flows.map(f=>f.id)).size!==flows.length||
+    flows.some(f=>!ends.has(f.source)||!ends.has(f.target)||f.source===f.target))return fail('ENDPOINT')
+  const adjacency=new Map(nodes.map(n=>[n.id,[]]))
+  for(const f of flows){
+    adjacency.get(f.source).push(f.target)
+    adjacency.get(f.target).push(f.source)
+  }
+  const maxLoad=Math.max(...Array.from(adjacency.values(),v=>v.length))
+  result.maxLoad=maxLoad
+  const simple=new Set(flows.map(f=>JSON.stringify([f.source,f.target].sort())))
+  const bipartite=flows.every(f=>(role(ends.get(f.source))===1)!==(role(ends.get(f.target))===1))
+  result.bound=bipartite&&nodes.length>2?Math.max(0,Math.ceil((simple.size+4)/2)-nodes.length):0
+  if(processes.length>7||maxLoad>14||flows.length>30)
+    return fail('CAPACITY',{processes:processes.length})
+  const words=new Map()
+  function wrap(text,width,size,bold=false){
+    const cache=JSON.stringify([text,width,size,bold])
+    if(words.has(cache))return words.get(cache)
+    const lines=[]
+    let line=''
+    for(const token of text.trim().split(/\s+/)){
+      const chunk=line?line+' '+token:token
+      if(measure(chunk,size,bold)>width&&line){lines.push(line);line=token}
+      else line=chunk
+    }
+    if(line)lines.push(line)
+    const w=Math.max(...lines.map(s=>measure(s,size,bold)))
+    const block={lines,w:w/2+1.2,h:lines.length*size*.64+.65,size,bold}
+    words.set(cache,block)
+    return block
+  }
+  const point=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t})
+  const hit=(a,b)=>Math.abs(a.x-b.x)<a.w+b.w+.7&&Math.abs(a.y-b.y)<a.h+b.h+.7
+  const side=(u,v,w)=>(v.x-u.x)*(w.y-u.y)-(v.y-u.y)*(w.x-u.x)
+  function intersects([a,b],[c,d]){
+    for(const key of ['x','y'])if(Math.max(a[key],b[key])+.01<Math.min(c[key],d[key])||
+      Math.max(c[key],d[key])+.01<Math.min(a[key],b[key]))return false
+    return side(a,b,c)*side(a,b,d)<=1e-6&&side(c,d,a)*side(c,d,b)<=1e-6
+  }
+  function clips([a,b],r){
+    const w=r.w+.7,h=r.h+.7
+    return Math.abs((a.x+b.x)/2-r.x)<=w+Math.abs(a.x-b.x)/2&&
+      Math.abs((a.y+b.y)/2-r.y)<=h+Math.abs(a.y-b.y)/2&&
+      Math.abs(side(a,b,r))<=w*Math.abs(a.y-b.y)+h*Math.abs(a.x-b.x)
+  }
+  const within=r=>r.x-r.w>1&&r.x+r.w<276&&r.y-r.h>15&&r.y+r.h<183
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+  // In a context diagram the system has no store layer. Balance external
+  // roles between the two halves of the outer ellipse by incidence count.
+  const context=processes.length===1&&processes[0].kind==='system'
+  const lower=new Set()
+  if(context){
+    const loads=[0,0]
+    for(const n of nodes.filter(n=>n.kind==='entity').sort((a,b)=>adjacency.get(b.id).length-adjacency.get(a.id).length)){
+      const i=loads[1]<loads[0]?1:0
+      if(i)lower.add(n.id)
+      loads[i]+=adjacency.get(n.id).length
+    }
+  }
+  function candidate(order,depth,split){
+    const shapes=[],refs=new Map(),ports=new Map()
+    const processX=new Map(order.map((n,i)=>[n.id,(i+.5)*277/order.length]))
+    // Upper portions of three ellipses with a common centre below the diagram.
+    const arc=(x,r)=>188-r*Math.sqrt(1-depth*((x-138.5)/150)**2)
+    const outer=n=>role(n)!==1
+    const peers=n=>flows.filter(f=>f.source===n.id||f.target===n.id)
+    const other=(n,f)=>f.source===n.id?f.target:f.source
+    function add(n,x,y,w,h,caption,copy=false){
+      const s={n,x,y,w,h,caption,copy,ports:[]}
+      shapes.push(s)
+      return s
+    }
+    for(const n of order){
+      const x=processX.get(n.id)
+      const w=context?102:Math.min(45,132/order.length-2)
+      const text=(numbers[n.id]?numbers[n.id]+'  ':'')+n.label
+      const block=wrap(text,w*1.49,3.85,true)
+      const s=add(n,x,arc(x,92),w,Math.max(11,block.h*1.54),block)
+      refs.set(n.id,s)
+    }
+    for(const band of [0,2]){
+      const entries=[]
+      for(const n of nodes.filter(n=>(lower.has(n.id)?2:role(n))===band)){
+        const links=peers(n).sort((a,b)=>processX.get(other(n,a))-processX.get(other(n,b)))
+        if(!links.length)return fail('ISOLATED')
+        const cut=split?.cut
+        const batches=split?.id===n.id?[links.slice(0,cut),links.slice(cut)]:[links]
+        batches.forEach((links,i)=>entries.push({n,links,copy:i>0,
+          anchor:links.reduce((sum,f)=>sum+processX.get(other(n,f)),0)/links.length}))
+      }
+      entries.sort((a,b)=>a.anchor-b.anchor)
+      const weight=e=>Math.pow(e.links.length,.65)
+      const total=entries.reduce((s,e)=>s+weight(e),0)
+      let start=0
+      for(const e of entries){
+        const slot=277*weight(e)/total,x=start+slot/2
+        start+=slot
+        const w=Math.min(slot/2-3,Math.max(26,Math.min(85,e.links.length*13)))
+        const block=wrap(e.n.label,2*w-8,3.65,true)
+        const shape=add(e.n,x,arc(x,band===0?159:22),w,Math.max(7.6,block.h+1.5),block,e.copy)
+        for(const f of e.links)ports.set(f,shape)
+      }
+    }
+    const endpoint=(id,f)=>refs.get(id)??ports.get(f)
+    const records=flows.map(f=>({f,a:endpoint(f.source,f),b:endpoint(f.target,f)}))
+    for(const r of records){
+      if(!r.a||!r.b||r.a===r.b)return fail('ENDPOINT')
+      for(const [s,peer] of [[r.a,r.b],[r.b,r.a]]){
+        const horizontal=!outer(s.n)&&!outer(peer.n)
+        const edge=horizontal?(s.x<peer.x?'right':'left'):(s.y<peer.y?'bottom':'top')
+        s.ports.push({r,peer,edge})
+      }
+    }
+    for(const s of shapes){
+      for(const edge of ['left','right','top','bottom']){
+        const list=s.ports.filter(p=>p.edge===edge)
+        const vertical=edge==='top'||edge==='bottom'
+        list.sort((a,b)=>vertical?a.peer.x-b.peer.x:a.peer.y-b.peer.y)
+        list.forEach(({r},i)=>{
+          const t=list.length===1?0:2*i/(list.length-1)-1
+          const k=outer(s.n) ? .76 : .68,sign=edge==='left'||edge==='top'?-1:1
+          const factor=outer(s.n)?1:Math.sqrt(1-(k*t)**2)
+          const p={x:s.x+s.w*(vertical?k*t:sign*factor),y:s.y+s.h*(vertical?sign*factor:k*t)}
+          r[s===r.a?'u':'v']=p
+        })
+      }
+    }
+    let conflicts=0,crossings=0
+    for(const [i,s] of shapes.entries()){
+      if(!within(s)||s.caption.w>s.w*(outer(s.n)?.98:.88)||s.caption.h>s.h*.9)conflicts++
+      conflicts+=shapes.slice(0,i).filter(o=>hit(s,o)).length
+    }
+    for(const [i,r] of records.entries()){
+      r.segment=[r.u,r.v]
+      if(distance(r.u,r.v)<9)conflicts++
+      for(const s of shapes)if(s!==r.a&&s!==r.b&&clips(r.segment,s))conflicts++
+      for(const q of records.slice(0,i)){
+        if(intersects(r.segment,q.segment))crossings++
+        if(Math.min(...q.segment.flatMap(p=>r.segment.map(v=>distance(p,v))))<1.8)conflicts++
+      }
+      // An edge must leave the symbol, never pass back through its interior.
+      for(const [s,p,q] of [[r.a,r.u,r.v],[r.b,r.v,r.u]]){
+        if(!outer(s.n)&&((p.x-s.x)*(q.x-p.x)/s.w**2+(p.y-s.y)*(q.y-p.y)/s.h**2)<=0)conflicts++
+      }
+    }
+    const metrics={...result,crossings,conflicts,appearances:shapes.length,copies:shapes.length-nodes.length}
+    if(conflicts||crossings)return fail('GEOMETRY',metrics)
+    const labels=[]
+    for(const r of records.slice().sort((a,b)=>distance(a.u,a.v)-distance(b.u,b.v))){
+      const text=r.f.label??r.f.id.replaceAll('_',' ')
+      search:for(const size of [3.6,3.3])for(const width of [40,32,24,18,52]){
+        const block=wrap(text,width,size)
+        if(block.lines.length>3)continue
+        for(const t of [.5,.36,.64,.25,.75,.43,.57,.18,.82]){
+          const box={...point(r.u,r.v,t),...block}
+          if(!within(box)||[...shapes,...labels].some(o=>hit(box,o)))continue
+          if(records.some(q=>q!==r&&clips(q.segment,box)))continue
+          if([r.u,r.v].some(p=>hit(box,{...p,w:2.6,h:2.6})))continue
+          r.label=box
+          labels.push(box)
+          break search
+        }
+      }
+      if(!r.label)metrics.conflicts++
+    }
+    if(metrics.conflicts)return fail('LABELS',metrics)
+    return {...metrics,ok:true,shapes,records,minPt:Math.min(3.4,...labels.map(l=>l.size))*72/25.4}
+  }
+  const orders=[processes]
+  for(const kind of ['entity','store']){
+    const sorted=[],todo=[...processes]
+    while(todo.length){
+      const prev=sorted.at(-1)
+      if(prev){
+        const score=n=>adjacency.get(n.id).reduce((s,id)=>s+(prev.id===id?15:
+          adjacency.get(prev.id).includes(id)?(ends.get(id).kind===kind?5:1):0),0)
+        todo.sort((a,b)=>score(b)-score(a))
+      }
+      sorted.push(todo.shift())
+    }
+    orders.push(sorted)
+  }
+  const tested=new Set()
+  let best
+  function search(split){
+    for(const order of orders)for(const depth of [.12,.035,.2]){
+      const key=JSON.stringify([split,order.map(n=>n.id),depth])
+      if(tested.has(key))continue
+      tested.add(key)
+      const p=candidate(order,depth,split)
+      if(p.ok)return p
+      if(!best||(p.conflicts+p.crossings)<(best.conflicts+best.crossings))best=p
+    }
+  }
+  const unique=search(null)
+  if(unique)return unique
+  const prior=best
+  if(prior?.conflicts||prior?.crossings)for(const n of nodes){
+    const degree=adjacency.get(n.id).length
+    if(role(n)===1||degree<3)continue
+    const cuts=Array.from({length:degree-1},(_,i)=>i+1)
+    cuts.sort((a,b)=>Math.abs(degree-2*a)-Math.abs(degree-2*b))
+    for(const cut of cuts){
+      const split=search({id:n.id,cut})
+      if(split)return {...split,unsplit:{crossings:prior.crossings,conflicts:prior.conflicts}}
+    }
+  }
+  return prior??fail('GEOMETRY')
+}
+
+function browserPlan(graph,numbers){
+  const ctx=document.createElement('canvas').getContext('2d')
+  const cache=new Map()
+  return namedPlan(graph,numbers,(text,size,bold)=>{
+    const key=[text,size,bold].join('|')
+    if(!cache.has(key)){
+      ctx.font=(bold?'bold ':'')+'100px Arial'
+      cache.set(key,ctx.measureText(text).width*size/100)
+    }
+    return cache.get(key)
+  })
+}
+
+function namedSvg(plan,title,subtitle,es=false){
+  if(!plan.ok)throw Error(plan.reason)
+  const ns='http://www.w3.org/2000/svg'
+  const svg=document.createElementNS(ns,'svg')
+  svg.setAttribute('viewBox','0 0 277 190')
+  svg.setAttribute('width','277mm')
+  svg.setAttribute('height','190mm')
+  svg.setAttribute('role','img')
+  svg.setAttribute('aria-label',title+' / '+subtitle)
+  function add(tag,attrs,content){
+    const e=document.createElementNS(ns,tag)
+    for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v)
+    if(content!=null)e.textContent=content
+    svg.append(e)
+    return e
+  }
+  const text=(x,y,s,size=3.6,bold=false,anchor='middle',fill='#16344b')=>
+    add('text',{x,y,'font-family':'Arial, sans-serif','font-size':size,'font-weight':bold?700:400,'text-anchor':anchor,fill},s)
+  const multiline=(x,y,b,id)=>{
+    b.lines.forEach((s,i)=>text(x,y+(i-(b.lines.length-1)/2)*b.size*1.28+b.size*.34,s,b.size,b.bold).setAttribute('data-label',id))
+  }
+  add('title',{},title+' / '+subtitle)
+  add('rect',{x:1,y:1,width:1.4,height:10,fill:'#047669'})
+  text(5,5.5,title,4.8,true,'start')
+  text(5,10.8,subtitle,3.45,false,'start','#365974')
+  text(276,6,'DFDForge',4.1,true,'end','#047669')
+  add('path',{d:'M1 13H276M1 183H276',stroke:'#adc1cc','stroke-width':.25})
+  for(const s of plan.shapes){
+    const {n,x,y,w,h}=s
+    const style={'data-ref':n.id,'data-kind':n.kind,stroke:'#24445b','stroke-width':.42,fill:'#f3f7fa'}
+    if(n.kind==='store')add('path',{...style,fill:'none',d:'M'+(x-w)+' '+(y-h)+'h'+2*w+'M'+(x-w)+' '+(y+h)+'h'+2*w})
+    else if(n.kind==='entity')add('rect',{...style,x:x-w,y:y-h,width:2*w,height:2*h})
+    else add('ellipse',{...style,cx:x,cy:y,rx:w,ry:h,stroke:'#047669',fill:'#e2f5f0'})
+    if(s.copy)add('path',{d:'M'+(x+w-4)+' '+(y-h)+'l4 3',stroke:style.stroke,'stroke-width':.45})
+    multiline(x,y,s.caption,n.id)
+  }
+  for(const {f,u,v,label:b} of plan.records){
+    const ink='#224a64'
+    add('line',{'data-flow':f.id,'data-source':f.source,'data-target':f.target,x1:u.x,y1:u.y,x2:v.x,y2:v.y,stroke:ink,'stroke-width':.36})
+    add('path',{fill:ink,d:'M0 0l-2.3 -.91v1.82Z',transform:'translate('+v.x+' '+v.y+') rotate('+Math.atan2(v.y-u.y,v.x-u.x)*180/Math.PI+')'})
+    add('rect',{x:b.x-b.w,y:b.y-b.h,width:b.w*2,height:b.h*2,fill:'white'})
+    multiline(b.x,b.y,b,f.id)
+  }
+  text(1,188,plan.appearances+(es?' símbolos  /  ':' symbols  /  ')+plan.flows+(es?' flujos':' flows'),3.4,false,'start')
+  text(276,188,plan.copies?(es?'Diagonal = copia visual':'Diagonal = visual copy'):'A4   /   297 × 210 mm',3.4,false,'end')
+  return svg
+}
+
+function inkFits(svg){
+  const labels=[...svg.querySelectorAll('text')].map(el=>el.getBBox())
+  return labels.every((a,i)=>a.x>=0&&a.y>=0&&a.x+a.width<=277&&a.y+a.height<=190&&
+    !labels.slice(0,i).some(b=>a.x<b.x+b.width&&b.x<a.x+a.width&&a.y<b.y+b.height&&b.y<a.y+a.height))
+}
+
 // Physical units in millimetres. Never mutate or merge canonical nodes or flows.
 function ringPlan(graph,separate=false){
   if(!separate&&graph.nodes.length+graph.flows.length>68)
@@ -613,7 +907,7 @@ function analyze(source){
     }
     for(const item of expected){
       if(validSplits.has(splitByFlow.get(item.flow.id)?.id))continue
-      const index=actual.findIndex(a=>a.key===item.key)
+      const index=actual.findIndex(a=>a.key===item.key&&(!item.flow.label||a.flow.label===item.flow.label))
       if(index<0) issue('MISSING_BOUNDARY',item)
       else actual.splice(index,1)
     }
@@ -1134,21 +1428,25 @@ function toMermaid(model,key){
 
 
 
+
 const $=id=>document.getElementById(id)
 const source=$('source'), view=$('view'), canvas=$('canvas')
 let result, image, zoom=1, dirty=true
 const historyStack=[]
 const tr=(en,es)=>$('lang').value==='ES'?es:en
+let paper=null
 const labels={
+  maintenance:['Maintenance · 3 events','Mantenimiento · 3 eventos'],purchases:['Purchasing · 6 events','Compras · 6 eventos'],libraryCase:['Library · 30 events','Biblioteca · 30 eventos'],
+  eventBook:['Events PDF','PDF de eventos'],named:['A4 / Names','A4 / Nombres'],a4:['A4 draft','Borrador A4'],references:['A4 + external JSON','A4 + JSON externo'],rings:['A4 / Codes','A4 / Códigos'],
   tutorial:['Guided tour','Visita guiada'],previous:['Previous','Anterior'],next:['Next','Siguiente'],stop:['Exit tour','Salir de la guía'],
   fresh:['New','Nuevo'],open:['Open','Abrir'],undo:['Undo','Deshacer'],redo:['Redo','Rehacer'],
   guide:['Quick guide','Guía rápida'],
   instructions:['Choose New. Change the name inside quotes, then Analyze (Ctrl+Enter). Inspect context and preliminary. Remove the last flow, analyze and inspect checks. Save (Ctrl+S) and reopen the .dfd file.',
     'Elegir Nuevo. Cambiar el nombre entre comillas y pulsar Analizar (Ctrl+Enter). Explorar context y preliminary. Quitar el último flujo, analizar y consultar checks. Guardar (Ctrl+S) y volver a abrir el .dfd.'],
-  wide:['Expand','Ampliar'],aliasText:["Experimental event cells","Celdas por evento · experimental"],detail:["Open event","Abrir evento"],design:["Design example","Ejemplo de diseño"],demo:["50 events","50 eventos"],fit:['Fit','Ajustar'],locate:['Locate','Localizar'],clear:['Clear','Limpiar'],run:['Analyze','Analizar'],save:['Source ↓','Fuente ↓'],caption:['Source','Fuente'],
+  wide:['Expand','Ampliar'],aliasText:["Experimental event cells","Celdas por evento · experimental"],detail:["Open event","Abrir evento"],design:["Design example","Ejemplo de diseño"],demo:['Benchmark (50)','Prueba sintética (50)'],fit:['Fit','Ajustar'],locate:['Locate','Localizar'],clear:['Clear','Limpiar'],run:['Analyze','Analizar'],save:['Source ↓','Fuente ↓'],caption:['Source','Fuente'],
   preview:['Preview','Vista'],back:['Back','Volver'],tableTitle:['Flow table','Tabla de flujos']}
 const viewNames={
-  preliminary:['Preliminary DFD','DFD preliminar'],context:['Context','Contexto'],abstract:['Abstract DFD','DFD abstracto'],
+  preliminary:['Preliminary DFD','DFD preliminar'],context:['Context','Contexto'],abstract:['Figure 0','Figura 0'],
   group:['Group expansion','Explosión de grupo'],names:['Naming review','Revisión de nombres'],flowIndex:['Flow dictionary','Diccionario de flujos'],
   modules:['Module calls','Llamadas entre módulos'],event:['Event','Evento'],detail:['Detail','Explosión'],
   checks:['Process checks','Revisión de procesos'],splits:['Record mappings','Composición de registros'],
@@ -1158,7 +1456,8 @@ const viewNames={
 }
 function viewName(key){
   const [kind,id]=key.split('/')
-  return tr(...viewNames[kind])+(id?' / '+id:'')
+  const node=id&&result?.ir&&[...result.ir.nodes,...result.ir.groups].find(n=>n.id===id)
+  return tr(...viewNames[kind])+(id?' / '+(node?[(result.numbers[id]||''),node.label].join(' '):id):'')
 }
 function status(state,text){
   $('status').dataset.state=state
@@ -1181,6 +1480,8 @@ function invalidate(){
   document.querySelector('main').classList.remove('wide')
   $('wide').setAttribute('aria-pressed','false')
   dirty=true
+  paper=null
+  $('paperNotice').hidden=true
   image=null
   $('modes').hidden=true
   $('tools').hidden=true
@@ -1190,10 +1491,10 @@ function invalidate(){
   status('pending',source.value.trim()?tr('Analyze changes','Analizar cambios'):tr('Empty source','Fuente vacía'))
   $('tableTitle').textContent=tr(...labels.tableTitle)
   for(const id of ['legend','issues','canvas','data','scope','ids']) $(id).replaceChildren()
-  for(const id of ['json','mmd','svg','a4','rings','references','back','view','less','more']) $(id).disabled=true
+  for(const id of ['json','mmd','svg','named','eventBook','a4','rings','references','back','view','less','more']) $(id).disabled=true
   historyStack.length=0
 }
-const columnES={source:'origen',target:'destino',term:'término',line:'línea',mode:'modo',condition:'condición',
+const columnES={name:'nombre',definition:'definición',rule:'regla',source:'origen',target:'destino',term:'término',line:'línea',mode:'modo',condition:'condición',
   support:'apoyos',outputs:'salidas',op:'operador',args:'argumentos',step:'paso',reason:'motivo',responsibility:'responsabilidad',
   scope:'ámbito',path:'trayecto',kind:'tipo',criterion:'criterio',caller:'emisor',callee:'receptor',review:'revisión',
   declaration:'declaración',events:'eventos',steps:'pasos',references:'referencias',links:'enlaces',diagnostics:'diagnósticos',
@@ -1282,7 +1583,7 @@ function renderSvg(graph,preview=false){
     const center=(dy,text)=>label(cx,cy+dy,text,Math.floor(n.w*(bubbles.has(key) ? .76 : .9)/8)).setAttribute('text-anchor','middle')
       if(['entity','store'].includes(n.kind)&&n.ordinal>1)
         add('path',{d:'M'+(right-16)+' '+n.y+'l16 16',stroke:style.stroke,'stroke-width':2})
-    center(n.total>1?-13:-5,n.id)
+    center(n.total>1?-13:-5,result.numbers[n.id]??n.id)
     center(n.total>1?5:13,n.label)
     if(n.total>1) center(23,tr('repeat ','copia ')+n.ordinal+'/'+n.total)
   }
@@ -1300,7 +1601,7 @@ function renderSvg(graph,preview=false){
     const [x,y]=points.at(-1)
     const tail=x+10*Math.sign(r.points.at(-2)[0]-x)
     add('polygon',{points:[x+','+y,tail+','+(y-5),tail+','+(y+5)].join(' '),fill:'#345974'})
-    label(r.labelBox.x,r.labelBox.y+15,r.id+' / '+r.term,19)
+    label(r.labelBox.x,r.labelBox.y+15,result.views[view.value].flows.find(f=>f.id===r.id)?.label??(r.id+' / '+r.term),19)
   }
   return svg
 }
@@ -1312,6 +1613,11 @@ function resize(){
 }
 function render(){
   const key=view.value,g=result.views?.[key]
+  paper=null
+  canvas.classList.remove('named')
+  $('paperNotice').hidden=true
+  $('eventBook').disabled=!result.ir?.flows.length||!result.ir.flows.every(f=>f.label)||result.diagnostics.some(d=>d.severity==='error')
+  $('named').disabled=!g||key==='modules'||result.diagnostics.some(d=>d.severity==='error')
   delete canvas.dataset.placeholder
   $('projection').textContent=viewName(key)+(g?' · '+g.nodes.length+tr(' nodes',' nodos')+' · '+g.flows.length+tr(' edges',' conexiones'):'')
   $('mmd').disabled=!g?.nodes.length||result.diagnostics.some(d=>d.severity==='error')
@@ -1327,11 +1633,14 @@ function render(){
   $('scope').textContent=''
   $('ids').replaceChildren()
   $('legend').replaceChildren()
+  $('maintenance').setAttribute('aria-pressed',String(source.value===maintenanceText))
+  $('purchases').setAttribute('aria-pressed',String(source.value===purchaseText))
+  $('libraryCase').setAttribute('aria-pressed',String(source.value===libraryText))
   canvas.replaceChildren()
   $('back').disabled=!historyStack.length
   $('tableTitle').textContent=g?tr(...labels.tableTitle):viewName(key)
   if(g){
-    table(g.flows.map(({id,source,target,term})=>({id,source,target,term})))
+    table(g.flows.map(({id,source,target,term,label})=>({id,name:label??id,source,target,term})))
     if(g.flows.length<=500&&g.nodes.length<=300){
       $('modes').hidden=key!=='preliminary'&&!key.startsWith('detail/')
       geometry=!$('modes').hidden&&$('aliases').checked?hybrid(g):layout(g)
@@ -1343,11 +1652,30 @@ function render(){
         (geometry.fallback?tr('Canonical fallback · ','Vista canónica · ')+geometry.fallback:tr('Canonical diagram','Diagrama canónico'))
       cellIndex=0
       updateCounter()
-      image=renderSvg(geometry,true)
+      const business=g.flows.some(f=>f.label)
+      if(business&&!$('named').disabled&&!$('aliases').checked){
+        paper=makePaper(g)
+        if(!paper.ok)explainPaper(paper)
+      }
+      image=paper?.ok?paper.svg:renderSvg(geometry,true)
       $('tools').hidden=false
+      for(const id of ['find','locate','clear']) $(id).hidden=false
       for(const item of [...g.nodes,...g.flows]) $('ids').append(new Option(item.id,item.id))
       resetFocus()
       canvas.append(image)
+      if(paper?.ok){
+        if(!inkFits(image)){
+          paper={...paper,ok:false,reason:'TEXT'}
+          explainPaper(paper)
+          image=renderSvg(geometry,true)
+          canvas.replaceChildren(image)
+        }else{
+          canvas.classList.add('named')
+          $('legend').textContent=tr('Named A4 · ','A4 con nombres · ')+paper.minPt.toFixed(2)+' pt · '+paper.copies+tr(' copies',' copias')
+          for(const id of ['find','locate','clear']) $(id).hidden=true
+          zoom=Math.min(4,Math.max(1,(canvas.clientWidth-3)/277))
+        }
+      }
       resize()
     } else canvas.textContent=tr('Graph limit. Use table.','Límite gráfico. Consultar tabla.')
   } else {
@@ -1359,6 +1687,7 @@ function render(){
     }
   }
   for(const id of ['svg','a4','rings','references','less','more']) $(id).disabled=!image
+  if(g?.flows.some(f=>f.label)) $('a4').disabled=true
 }
 function run(){
   const previous=view.value
@@ -1501,6 +1830,13 @@ function previewA4(rings,separate=false){
   }
 }
 $('svg').onclick=()=>{
+  if(paper?.ok){
+    const full=paper.svg.cloneNode(true)
+    full.setAttribute('width','277mm')
+    full.setAttribute('height','190mm')
+    download('svg',new XMLSerializer().serializeToString(full))
+    return
+  }
   const full=renderSvg(geometry)
   const description=full.querySelector('desc')??document.createElementNS(full.namespaceURI,'desc')
   const symbols=description.textContent
@@ -1532,7 +1868,8 @@ function goCell(index){
 $('wide').onclick=()=>{
   const active=document.querySelector('main').classList.toggle('wide')
   $('wide').setAttribute('aria-pressed',String(active))
-  if(geometry.blocks)goCell(cellIndex)
+  if(paper?.ok)$('fit').click()
+  else if(geometry.blocks)goCell(cellIndex)
 }
 $('aliases').onchange=()=>{
   zoom=1
@@ -1559,11 +1896,11 @@ function scaleTo(next){
   resize()
   centerAt(x,y)
 }
-$('more').onclick=()=>scaleTo(Math.min(3,zoom*1.4))
+$('more').onclick=()=>scaleTo(Math.min(paper?.ok?10:3,zoom*1.4))
 $('less').onclick=()=>scaleTo(Math.max(.01,zoom/1.4))
 $('fit').onclick=()=>{
   if(!image)return
-  zoom=Math.min(1,(canvas.clientWidth-4)/geometry.width,(window.innerHeight*.59-4)/geometry.height)
+  zoom=paper?.ok?Math.min(4,(canvas.clientWidth-4)/277,(window.innerHeight*.59-4)/190):Math.min(1,(canvas.clientWidth-4)/geometry.width,(window.innerHeight*.59-4)/geometry.height)
   resize()
   canvas.scrollTo(0,0)
 }
@@ -1571,7 +1908,7 @@ function resetFocus(){
   if(!image)return
   for(const el of image.children) el.removeAttribute('opacity')
   $('scope').textContent=tr('All flows','Todos los flujos')+' · '+geometry.routes.length+
-    ' · '+geometry.metrics.crossings+' '+tr('crossings','cruces')
+    ' · '+(paper?.ok?paper.crossings:geometry.metrics.crossings)+' '+tr('crossings','cruces')
 }
 $('clear').onclick=()=>{
   $('find').value=''
@@ -1726,6 +2063,20 @@ $('next').onclick=()=>showLesson(lessonIndex+1)
 $('stop').onclick=()=>{$('lesson').hidden=true;view.focus()}
 const designText="system \"Field station\"\nentity team \"Field team\"\nentity lab \"Lab\"\nterm reading = number\nterm summary = text\nterm request = text\nterm reply = text\nevent measure on signal \"Assess sample\"\nflow signal team -> measure : reading\nflow status measure -> lab : summary\nstep decode measure \"Read measurement\"\nstep compare measure \"Check threshold\"\nstep format measure \"Write summary\"\nlink entry measure team -> decode : reading\nlink value measure decode -> compare : reading\nlink verdict measure compare -> format : summary\nlink exit measure format -> lab : summary\ntransform pipeline measure decode compare format \"The threshold decision changes the meaning of the reading\"\nmodule evaluator compare \"Evaluate reading\" \"Keep threshold rules together\"\nmodule writer format \"Format summary\" \"Isolate presentation\"\ncall handoff evaluator writer summary \"Send a reviewed summary to the formatter\"\nevent consult on ask \"Handle request\"\nflow ask lab -> consult : request\nflow result consult -> team : reply\nstep route consult \"Classify request\"\nstep recent consult \"Find recent reading\"\nstep history consult \"Find earlier readings\"\nstep respond consult \"Assemble reply\"\nlink received consult lab -> route : request\nlink current consult route -> recent : request\nlink older consult route -> history : request\nlink today consult recent -> respond : reply\nlink earlier consult history -> respond : reply\nlink dispatched consult respond -> team : reply\ndispatch lookup consult route \"Requested period\" \"Different retrieval methods by period\"\nbranch latest lookup recent \"Today\"\nbranch prior lookup history \"Before today\"\n"
 const demoText="system \"Observation review\"\nentity in \"Requester\"\nentity out \"Reviewer\"\nterm observation = text\nstore store0 \"Archive 0\"\nstore store1 \"Archive 1\"\nstore store2 \"Archive 2\"\nstore store3 \"Archive 3\"\nstore store4 \"Archive 4\"\nevent event0 on f0 \"Record sample 0\"\nevent event1 on f4 \"Record sample 1\"\nevent event2 on f8 \"Record sample 2\"\nevent event3 on f12 \"Record sample 3\"\nevent event4 on f16 \"Record sample 4\"\nevent event5 on f20 \"Record sample 5\"\nevent event6 on f24 \"Record sample 6\"\nevent event7 on f28 \"Record sample 7\"\nevent event8 on f32 \"Record sample 8\"\nevent event9 on f36 \"Record sample 9\"\nevent event10 on f40 \"Record sample 10\"\nevent event11 on f44 \"Record sample 11\"\nevent event12 on f48 \"Record sample 12\"\nevent event13 on f52 \"Record sample 13\"\nevent event14 on f56 \"Record sample 14\"\nevent event15 on f60 \"Record sample 15\"\nevent event16 on f64 \"Record sample 16\"\nevent event17 on f68 \"Record sample 17\"\nevent event18 on f72 \"Record sample 18\"\nevent event19 on f76 \"Record sample 19\"\nevent event20 on f80 \"Record sample 20\"\nevent event21 on f84 \"Record sample 21\"\nevent event22 on f88 \"Record sample 22\"\nevent event23 on f92 \"Record sample 23\"\nevent event24 on f96 \"Record sample 24\"\nevent event25 on f100 \"Record sample 25\"\nevent event26 on f104 \"Record sample 26\"\nevent event27 on f108 \"Record sample 27\"\nevent event28 on f112 \"Record sample 28\"\nevent event29 on f116 \"Record sample 29\"\nevent event30 on f120 \"Record sample 30\"\nevent event31 on f124 \"Record sample 31\"\nevent event32 on f128 \"Record sample 32\"\nevent event33 on f132 \"Record sample 33\"\nevent event34 on f136 \"Record sample 34\"\nevent event35 on f140 \"Record sample 35\"\nevent event36 on f144 \"Record sample 36\"\nevent event37 on f148 \"Record sample 37\"\nevent event38 on f152 \"Record sample 38\"\nevent event39 on f156 \"Record sample 39\"\nevent event40 on f160 \"Record sample 40\"\nevent event41 on f164 \"Record sample 41\"\nevent event42 on f168 \"Record sample 42\"\nevent event43 on f172 \"Record sample 43\"\nevent event44 on f176 \"Record sample 44\"\nevent event45 on f180 \"Record sample 45\"\nevent event46 on f184 \"Record sample 46\"\nevent event47 on f188 \"Record sample 47\"\nevent event48 on f192 \"Record sample 48\"\nevent event49 on f196 \"Record sample 49\"\nflow f0 in -> event0 : observation\nflow f1 event0 -> out : observation\nflow f2 event0 -> store0 : observation\nflow f3 store1 -> event0 : observation\nflow f4 in -> event1 : observation\nflow f5 event1 -> out : observation\nflow f6 event1 -> store1 : observation\nflow f7 store2 -> event1 : observation\nflow f8 in -> event2 : observation\nflow f9 event2 -> out : observation\nflow f10 event2 -> store2 : observation\nflow f11 store3 -> event2 : observation\nflow f12 in -> event3 : observation\nflow f13 event3 -> out : observation\nflow f14 event3 -> store3 : observation\nflow f15 store4 -> event3 : observation\nflow f16 in -> event4 : observation\nflow f17 event4 -> out : observation\nflow f18 event4 -> store4 : observation\nflow f19 store0 -> event4 : observation\nflow f20 in -> event5 : observation\nflow f21 event5 -> out : observation\nflow f22 event5 -> store0 : observation\nflow f23 store1 -> event5 : observation\nflow f24 in -> event6 : observation\nflow f25 event6 -> out : observation\nflow f26 event6 -> store1 : observation\nflow f27 store2 -> event6 : observation\nflow f28 in -> event7 : observation\nflow f29 event7 -> out : observation\nflow f30 event7 -> store2 : observation\nflow f31 store3 -> event7 : observation\nflow f32 in -> event8 : observation\nflow f33 event8 -> out : observation\nflow f34 event8 -> store3 : observation\nflow f35 store4 -> event8 : observation\nflow f36 in -> event9 : observation\nflow f37 event9 -> out : observation\nflow f38 event9 -> store4 : observation\nflow f39 store0 -> event9 : observation\nflow f40 in -> event10 : observation\nflow f41 event10 -> out : observation\nflow f42 event10 -> store0 : observation\nflow f43 store1 -> event10 : observation\nflow f44 in -> event11 : observation\nflow f45 event11 -> out : observation\nflow f46 event11 -> store1 : observation\nflow f47 store2 -> event11 : observation\nflow f48 in -> event12 : observation\nflow f49 event12 -> out : observation\nflow f50 event12 -> store2 : observation\nflow f51 store3 -> event12 : observation\nflow f52 in -> event13 : observation\nflow f53 event13 -> out : observation\nflow f54 event13 -> store3 : observation\nflow f55 store4 -> event13 : observation\nflow f56 in -> event14 : observation\nflow f57 event14 -> out : observation\nflow f58 event14 -> store4 : observation\nflow f59 store0 -> event14 : observation\nflow f60 in -> event15 : observation\nflow f61 event15 -> out : observation\nflow f62 event15 -> store0 : observation\nflow f63 store1 -> event15 : observation\nflow f64 in -> event16 : observation\nflow f65 event16 -> out : observation\nflow f66 event16 -> store1 : observation\nflow f67 store2 -> event16 : observation\nflow f68 in -> event17 : observation\nflow f69 event17 -> out : observation\nflow f70 event17 -> store2 : observation\nflow f71 store3 -> event17 : observation\nflow f72 in -> event18 : observation\nflow f73 event18 -> out : observation\nflow f74 event18 -> store3 : observation\nflow f75 store4 -> event18 : observation\nflow f76 in -> event19 : observation\nflow f77 event19 -> out : observation\nflow f78 event19 -> store4 : observation\nflow f79 store0 -> event19 : observation\nflow f80 in -> event20 : observation\nflow f81 event20 -> out : observation\nflow f82 event20 -> store0 : observation\nflow f83 store1 -> event20 : observation\nflow f84 in -> event21 : observation\nflow f85 event21 -> out : observation\nflow f86 event21 -> store1 : observation\nflow f87 store2 -> event21 : observation\nflow f88 in -> event22 : observation\nflow f89 event22 -> out : observation\nflow f90 event22 -> store2 : observation\nflow f91 store3 -> event22 : observation\nflow f92 in -> event23 : observation\nflow f93 event23 -> out : observation\nflow f94 event23 -> store3 : observation\nflow f95 store4 -> event23 : observation\nflow f96 in -> event24 : observation\nflow f97 event24 -> out : observation\nflow f98 event24 -> store4 : observation\nflow f99 store0 -> event24 : observation\nflow f100 in -> event25 : observation\nflow f101 event25 -> out : observation\nflow f102 event25 -> store0 : observation\nflow f103 store1 -> event25 : observation\nflow f104 in -> event26 : observation\nflow f105 event26 -> out : observation\nflow f106 event26 -> store1 : observation\nflow f107 store2 -> event26 : observation\nflow f108 in -> event27 : observation\nflow f109 event27 -> out : observation\nflow f110 event27 -> store2 : observation\nflow f111 store3 -> event27 : observation\nflow f112 in -> event28 : observation\nflow f113 event28 -> out : observation\nflow f114 event28 -> store3 : observation\nflow f115 store4 -> event28 : observation\nflow f116 in -> event29 : observation\nflow f117 event29 -> out : observation\nflow f118 event29 -> store4 : observation\nflow f119 store0 -> event29 : observation\nflow f120 in -> event30 : observation\nflow f121 event30 -> out : observation\nflow f122 event30 -> store0 : observation\nflow f123 store1 -> event30 : observation\nflow f124 in -> event31 : observation\nflow f125 event31 -> out : observation\nflow f126 event31 -> store1 : observation\nflow f127 store2 -> event31 : observation\nflow f128 in -> event32 : observation\nflow f129 event32 -> out : observation\nflow f130 event32 -> store2 : observation\nflow f131 store3 -> event32 : observation\nflow f132 in -> event33 : observation\nflow f133 event33 -> out : observation\nflow f134 event33 -> store3 : observation\nflow f135 store4 -> event33 : observation\nflow f136 in -> event34 : observation\nflow f137 event34 -> out : observation\nflow f138 event34 -> store4 : observation\nflow f139 store0 -> event34 : observation\nflow f140 in -> event35 : observation\nflow f141 event35 -> out : observation\nflow f142 event35 -> store0 : observation\nflow f143 store1 -> event35 : observation\nflow f144 in -> event36 : observation\nflow f145 event36 -> out : observation\nflow f146 event36 -> store1 : observation\nflow f147 store2 -> event36 : observation\nflow f148 in -> event37 : observation\nflow f149 event37 -> out : observation\nflow f150 event37 -> store2 : observation\nflow f151 store3 -> event37 : observation\nflow f152 in -> event38 : observation\nflow f153 event38 -> out : observation\nflow f154 event38 -> store3 : observation\nflow f155 store4 -> event38 : observation\nflow f156 in -> event39 : observation\nflow f157 event39 -> out : observation\nflow f158 event39 -> store4 : observation\nflow f159 store0 -> event39 : observation\nflow f160 in -> event40 : observation\nflow f161 event40 -> out : observation\nflow f162 event40 -> store0 : observation\nflow f163 store1 -> event40 : observation\nflow f164 in -> event41 : observation\nflow f165 event41 -> out : observation\nflow f166 event41 -> store1 : observation\nflow f167 store2 -> event41 : observation\nflow f168 in -> event42 : observation\nflow f169 event42 -> out : observation\nflow f170 event42 -> store2 : observation\nflow f171 store3 -> event42 : observation\nflow f172 in -> event43 : observation\nflow f173 event43 -> out : observation\nflow f174 event43 -> store3 : observation\nflow f175 store4 -> event43 : observation\nflow f176 in -> event44 : observation\nflow f177 event44 -> out : observation\nflow f178 event44 -> store4 : observation\nflow f179 store0 -> event44 : observation\nflow f180 in -> event45 : observation\nflow f181 event45 -> out : observation\nflow f182 event45 -> store0 : observation\nflow f183 store1 -> event45 : observation\nflow f184 in -> event46 : observation\nflow f185 event46 -> out : observation\nflow f186 event46 -> store1 : observation\nflow f187 store2 -> event46 : observation\nflow f188 in -> event47 : observation\nflow f189 event47 -> out : observation\nflow f190 event47 -> store2 : observation\nflow f191 store3 -> event47 : observation\nflow f192 in -> event48 : observation\nflow f193 event48 -> out : observation\nflow f194 event48 -> store3 : observation\nflow f195 store4 -> event48 : observation\nflow f196 in -> event49 : observation\nflow f197 event49 -> out : observation\nflow f198 event49 -> store4 : observation\nflow f199 store0 -> event49 : observation\n"
+const maintenanceText="system \"Mantenimiento de instalaciones\"\nentity solicitante \"Solicitante\"\nentity tecnico \"Técnico\"\nentity jefe \"Jefe de mantenimiento\"\nstore ordenes \"Órdenes\"\nstore intervenciones \"Intervenciones\"\nterm numero = text\nterm equipo = text\nterm prioridad = text\nterm descripcion = text\nterm estado = text\nterm fecha = text\nterm tarea = text\nterm horas = number\nterm repuesto = text\nterm motivo = text\nterm desde = text\nterm hasta = text\nterm cantidad = number\nterm ficha_ordenes = record numero equipo prioridad descripcion estado fecha\nterm ficha_intervenciones = record numero fecha tarea horas repuesto\nterm sol_abrir = record equipo prioridad descripcion fecha\nterm res_abrir = record numero estado motivo\nterm sol_cerrar = record numero fecha tarea horas repuesto\nterm res_cerrar = record numero estado motivo\nterm sol_analizar = record desde hasta\nterm res_analizar = record desde hasta resumen\nterm renglon = record equipo cantidad horas\nterm resumen = list renglon\nterm paquete_abrir = record sol_abrir ficha_ordenes\nevent abrir on mov_abrir_1 \"Registrar avería\"\nevent cerrar on mov_cerrar_1 \"Cerrar orden\"\nevent analizar on mov_analizar_1 \"Generar informe de fallas\"\nflow mov_abrir_1 solicitante -> abrir : sol_abrir \"aviso de avería\"\nflow mov_abrir_2 ordenes -> abrir : ficha_ordenes \"orden de trabajo\"\nflow mov_abrir_3 abrir -> ordenes : ficha_ordenes \"orden abierta\"\nflow mov_abrir_4 abrir -> solicitante : res_abrir \"constancia de apertura\"\nflow mov_cerrar_1 tecnico -> cerrar : sol_cerrar \"parte de reparación\"\nflow mov_cerrar_2 ordenes -> cerrar : ficha_ordenes \"orden de trabajo\"\nflow mov_cerrar_3 intervenciones -> cerrar : ficha_intervenciones \"historial de intervenciones\"\nflow mov_cerrar_4 cerrar -> ordenes : ficha_ordenes \"orden cerrada\"\nflow mov_cerrar_5 cerrar -> intervenciones : ficha_intervenciones \"intervención realizada\"\nflow mov_cerrar_6 cerrar -> tecnico : res_cerrar \"resultado del cierre\"\nflow mov_analizar_1 jefe -> analizar : sol_analizar \"período de análisis\"\nflow mov_analizar_2 ordenes -> analizar : ficha_ordenes \"orden de trabajo\"\nflow mov_analizar_3 intervenciones -> analizar : ficha_intervenciones \"historial de intervenciones\"\nflow mov_analizar_4 analizar -> jefe : res_analizar \"informe de fallas\"\ngroup operacion \"Gestionar reparaciones\" \"Las averías y las reparaciones comparten una orden.\" abrir cerrar\ngroup evaluacion \"Evaluar mantenimiento\" \"La jefatura revisa fallas por equipo.\" analizar\nstep revisar_abrir abrir \"Validar aviso\"\nstep resolver_abrir abrir \"Emitir orden\"\nlink det_mov_abrir_1 abrir solicitante -> revisar_abrir : sol_abrir \"aviso de avería\"\nlink det_mov_abrir_2 abrir ordenes -> revisar_abrir : ficha_ordenes \"orden de trabajo\"\nlink puente_abrir abrir revisar_abrir -> resolver_abrir : paquete_abrir \"aviso validado\"\nlink det_mov_abrir_3 abrir resolver_abrir -> ordenes : ficha_ordenes \"orden abierta\"\nlink det_mov_abrir_4 abrir resolver_abrir -> solicitante : res_abrir \"constancia de apertura\"\nmodule responsabilidad_abrir resolver_abrir \"Emitir orden\" \"El registro depende de la revisión de duplicados.\"\n"
+const purchaseText="system \"Abastecimiento de sucursales\"\nentity encargado \"Encargado\"\nentity comprador \"Comprador\"\nentity supervisor \"Supervisor\"\nstore articulos \"Artículos\"\nstore pedidos \"Pedidos\"\nstore existencias \"Existencias\"\nterm sku = text\nterm descripcion = text\nterm minimo = number\nterm precio = number\nterm numero = text\nterm cantidad = number\nterm estado = text\nterm fecha = text\nterm sucursal = text\nterm saldo = number\nterm motivo = text\nterm ficha_articulos = record sku descripcion minimo precio\nterm ficha_pedidos = record numero sku cantidad estado fecha\nterm ficha_existencias = record sku sucursal saldo fecha\nterm sol_catalogar = record sku descripcion minimo precio\nterm res_catalogar = record sku estado motivo\nterm sol_solicitar = record sku sucursal cantidad fecha\nterm res_solicitar = record numero estado motivo\nterm sol_consultar = record numero\nterm res_consultar = record numero estado fecha\nterm sol_rectificar = record numero cantidad motivo\nterm res_rectificar = record numero cantidad estado motivo\nterm sol_recibir = record numero sucursal cantidad fecha\nterm res_recibir = record numero estado saldo motivo\nterm sol_reponer = record sucursal fecha\nterm res_reponer = record sucursal fecha detalle_reposicion\nterm linea_reposicion = record sku saldo minimo cantidad\nterm detalle_reposicion = list linea_reposicion\nterm paquete_solicitar = record sol_solicitar ficha_articulos ficha_existencias\nterm paquete_reponer = record sol_reponer ficha_articulos ficha_existencias ficha_pedidos\nevent catalogar on mov_catalogar_1 \"Registrar artículo\"\nevent solicitar on mov_solicitar_1 \"Emitir pedido\"\nevent consultar on mov_consultar_1 \"Consultar pedido\"\nevent rectificar on mov_rectificar_1 \"Modificar pedido\"\nevent recibir on mov_recibir_1 \"Registrar recepción\"\nevent reponer on mov_reponer_1 \"Generar informe de reposición\"\nflow mov_catalogar_1 comprador -> catalogar : sol_catalogar \"datos de artículo\"\nflow mov_catalogar_2 articulos -> catalogar : ficha_articulos \"ficha de artículo\"\nflow mov_catalogar_3 catalogar -> articulos : ficha_articulos \"artículo registrado\"\nflow mov_catalogar_4 catalogar -> comprador : res_catalogar \"resultado de alta\"\nflow mov_solicitar_1 encargado -> solicitar : sol_solicitar \"solicitud de compra\"\nflow mov_solicitar_2 articulos -> solicitar : ficha_articulos \"ficha de artículo\"\nflow mov_solicitar_3 existencias -> solicitar : ficha_existencias \"saldo de existencias\"\nflow mov_solicitar_4 solicitar -> pedidos : ficha_pedidos \"pedido emitido\"\nflow mov_solicitar_5 solicitar -> encargado : res_solicitar \"constancia de pedido\"\nflow mov_consultar_1 encargado -> consultar : sol_consultar \"consulta de pedido\"\nflow mov_consultar_2 pedidos -> consultar : ficha_pedidos \"pedido vigente\"\nflow mov_consultar_3 consultar -> encargado : res_consultar \"situación del pedido\"\nflow mov_rectificar_1 comprador -> rectificar : sol_rectificar \"corrección de cantidad\"\nflow mov_rectificar_2 pedidos -> rectificar : ficha_pedidos \"pedido vigente\"\nflow mov_rectificar_3 articulos -> rectificar : ficha_articulos \"ficha de artículo\"\nflow mov_rectificar_4 rectificar -> pedidos : ficha_pedidos \"pedido corregido\"\nflow mov_rectificar_5 rectificar -> comprador : res_rectificar \"resultado de corrección\"\nflow mov_recibir_1 encargado -> recibir : sol_recibir \"remito de entrega\"\nflow mov_recibir_2 pedidos -> recibir : ficha_pedidos \"pedido vigente\"\nflow mov_recibir_3 existencias -> recibir : ficha_existencias \"saldo de existencias\"\nflow mov_recibir_4 recibir -> existencias : ficha_existencias \"saldo actualizado\"\nflow mov_recibir_5 recibir -> pedidos : ficha_pedidos \"pedido recibido\"\nflow mov_recibir_6 recibir -> encargado : res_recibir \"constancia de recepción\"\nflow mov_reponer_1 supervisor -> reponer : sol_reponer \"criterios de reposición\"\nflow mov_reponer_2 articulos -> reponer : ficha_articulos \"ficha de artículo\"\nflow mov_reponer_3 existencias -> reponer : ficha_existencias \"saldo de existencias\"\nflow mov_reponer_4 pedidos -> reponer : ficha_pedidos \"pedido vigente\"\nflow mov_reponer_5 reponer -> supervisor : res_reponer \"informe de reposición\"\ngroup maestros \"Administrar catálogo\" \"El catálogo concentra las altas de artículos.\" catalogar\ngroup compras \"Gestionar pedidos\" \"Las operaciones mantienen el ciclo del pedido.\" solicitar consultar rectificar recibir\ngroup control \"Controlar reposición\" \"La supervisión consolida saldos y pedidos.\" reponer\nstep revisar_solicitar solicitar \"Validar solicitud\"\nstep resolver_solicitar solicitar \"Asignar número de pedido\"\nlink det_mov_solicitar_1 solicitar encargado -> revisar_solicitar : sol_solicitar \"solicitud de compra\"\nlink det_mov_solicitar_2 solicitar articulos -> revisar_solicitar : ficha_articulos \"ficha de artículo\"\nlink det_mov_solicitar_3 solicitar existencias -> revisar_solicitar : ficha_existencias \"saldo de existencias\"\nlink puente_solicitar solicitar revisar_solicitar -> resolver_solicitar : paquete_solicitar \"solicitud verificada\"\nlink det_mov_solicitar_4 solicitar resolver_solicitar -> pedidos : ficha_pedidos \"pedido emitido\"\nlink det_mov_solicitar_5 solicitar resolver_solicitar -> encargado : res_solicitar \"constancia de pedido\"\nmodule responsabilidad_solicitar resolver_solicitar \"Asignar número de pedido\" \"Separar la validación de disponibilidad de la emisión.\"\nstep revisar_reponer reponer \"Consolidar saldos\"\nstep resolver_reponer reponer \"Calcular necesidades\"\nlink det_mov_reponer_1 reponer supervisor -> revisar_reponer : sol_reponer \"criterios de reposición\"\nlink det_mov_reponer_2 reponer articulos -> revisar_reponer : ficha_articulos \"ficha de artículo\"\nlink det_mov_reponer_3 reponer existencias -> revisar_reponer : ficha_existencias \"saldo de existencias\"\nlink det_mov_reponer_4 reponer pedidos -> revisar_reponer : ficha_pedidos \"pedido vigente\"\nlink puente_reponer reponer revisar_reponer -> resolver_reponer : paquete_reponer \"saldos consolidados\"\nlink det_mov_reponer_5 reponer resolver_reponer -> supervisor : res_reponer \"informe de reposición\"\nmodule responsabilidad_reponer resolver_reponer \"Calcular necesidades\" \"Separar la selección de registros del cálculo de faltantes.\"\n"
+const libraryText="system \"Circulación bibliotecaria\"\nentity socio \"Socio\"\nentity director \"Director\"\nentity bibliotecario \"Bibliotecario\"\nentity catalogador \"Catalogador\"\nentity cajero \"Cajero\"\nstore socios \"Socios\"\nstore obras \"Obras\"\nstore ejemplares \"Ejemplares\"\nstore reservas \"Reservas\"\nstore prestamos \"Préstamos\"\nstore deudas \"Deudas\"\nstore pagos \"Pagos\"\nstore tarifas \"Tarifas\"\nterm carnet = text\nterm documento = text\nterm nombre = text\nterm contacto = text\nterm estado = text\nterm vencimiento = text\nterm isbn = text\nterm titulo = text\nterm autor = text\nterm materia = text\nterm inventario = text\nterm ubicacion = text\nterm costo = number\nterm reserva = text\nterm turno = text\nterm prestamo = text\nterm fecha = text\nterm demora = number\nterm deuda = text\nterm importe = number\nterm saldo = number\nterm pago = text\nterm referencia = text\nterm monto = number\nterm concepto = text\nterm tasa = number\nterm motivo = text\nterm desde = text\nterm hasta = text\nterm total = number\nterm cantidad = number\nterm ficha_socios = record carnet documento nombre contacto estado vencimiento\nterm ficha_obras = record isbn titulo autor materia\nterm ficha_ejemplares = record inventario isbn ubicacion estado costo\nterm ficha_reservas = record reserva carnet isbn turno inventario estado vencimiento\nterm ficha_prestamos = record prestamo carnet inventario fecha vencimiento estado demora\nterm ficha_deudas = record deuda carnet prestamo importe saldo vencimiento\nterm ficha_pagos = record pago deuda referencia monto estado fecha\nterm ficha_tarifas = record concepto tasa fecha\nterm sol_inscribir = record documento nombre contacto\nterm res_inscribir = record carnet estado motivo\nterm sol_actualizar = record carnet contacto\nterm res_actualizar = record carnet estado motivo\nterm sol_habilitar = record carnet fecha\nterm res_habilitar = record carnet vencimiento estado motivo\nterm sol_suspender = record carnet motivo fecha\nterm res_suspender = record carnet estado fecha\nterm sol_perfil = record carnet\nterm res_perfil = record carnet estado vencimiento saldo\nterm sol_altaobra = record isbn titulo autor materia\nterm res_altaobra = record isbn estado motivo\nterm sol_clasificar = record isbn materia\nterm res_clasificar = record isbn materia estado\nterm sol_ingresar = record isbn ubicacion costo fecha\nterm res_ingresar = record inventario isbn ubicacion\nterm sol_trasladar = record inventario ubicacion\nterm res_trasladar = record inventario ubicacion estado\nterm sol_buscar = record titulo autor materia\nterm res_buscar = record catalogo_disponible fecha\nterm sol_reservar = record carnet isbn fecha\nterm res_reservar = record reserva turno estado motivo\nterm sol_anular = record reserva carnet\nterm res_anular = record reserva estado fecha\nterm sol_asignar = record reserva inventario\nterm res_asignar = record reserva inventario vencimiento\nterm res_vencer = record fecha reservas_liberadas\nterm sol_cola = record carnet isbn\nterm res_cola = record reserva turno titulo\nterm sol_prestar = record carnet inventario fecha\nterm res_prestar = record prestamo vencimiento estado motivo\nterm sol_prorrogar = record prestamo carnet\nterm res_prorrogar = record prestamo vencimiento motivo\nterm sol_devolver = record inventario fecha\nterm res_devolver = record prestamo fecha demora\nterm sol_extraviar = record prestamo fecha motivo\nterm res_extraviar = record inventario fecha estado\nterm sol_vigentes = record carnet\nterm res_vigentes = record carnet prestamos_activos\nterm sol_liquidar = record prestamo fecha\nterm res_liquidar = record deuda importe vencimiento\nterm sol_pagar = record deuda monto referencia\nterm res_pagar = record pago monto saldo\nterm sol_revertir = record pago motivo fecha\nterm res_revertir = record pago deuda saldo\nterm sol_tarifar = record concepto tasa fecha\nterm res_tarifar = record concepto fecha estado\nterm sol_eximir = record deuda motivo fecha\nterm res_eximir = record deuda saldo fecha\nterm sol_morosos = record desde hasta\nterm res_morosos = record desde hasta detalle_mora total\nterm sol_popularidad = record desde hasta\nterm res_popularidad = record desde hasta resumen_demanda\nterm res_caja = record fecha pagos_del_dia total\nterm sol_stock = record ubicacion fecha\nterm res_stock = record ubicacion fecha inventario_fisico\nterm res_avisar = record carnet contacto prestamos_activos\nterm item_catalogo = record isbn titulo autor ubicacion\nterm catalogo_disponible = list item_catalogo\nterm reservas_liberadas = list ficha_reservas\nterm item_prestamo = record prestamo titulo inventario vencimiento\nterm prestamos_activos = list item_prestamo\nterm item_mora = record carnet deuda saldo demora\nterm detalle_mora = list item_mora\nterm item_demanda = record isbn titulo cantidad\nterm resumen_demanda = list item_demanda\nterm pagos_del_dia = list ficha_pagos\nterm inventario_fisico = list ficha_ejemplares\nterm paquete_prestar = record sol_prestar ficha_socios ficha_ejemplares ficha_deudas ficha_reservas\nterm paquete_morosos = record sol_morosos ficha_socios ficha_deudas ficha_prestamos\nterm paquete_liquidar = record sol_liquidar ficha_prestamos ficha_tarifas ficha_deudas\nevent inscribir on mov_inscribir_1 \"Registrar socio\"\nevent actualizar on mov_actualizar_1 \"Modificar contacto\"\nevent habilitar on mov_habilitar_1 \"Renovar membresía\"\nevent suspender on mov_suspender_1 \"Suspender membresía\"\nevent perfil on mov_perfil_1 \"Consultar membresía\"\nevent altaobra on mov_altaobra_1 \"Registrar obra\"\nevent clasificar on mov_clasificar_1 \"Modificar clasificación\"\nevent ingresar on mov_ingresar_1 \"Incorporar ejemplar\"\nevent trasladar on mov_trasladar_1 \"Trasladar ejemplar\"\nevent buscar on mov_buscar_1 \"Consultar catálogo\"\nevent reservar on mov_reservar_1 \"Registrar reserva\"\nevent anular on mov_anular_1 \"Cancelar reserva\"\nevent asignar on mov_asignar_1 \"Asignar ejemplar\"\nevent vencer at \"18:00 UTC\" \"Liberar reservas vencidas\"\nevent cola on mov_cola_1 \"Consultar lista de espera\"\nevent prestar on mov_prestar_1 \"Registrar préstamo\"\nevent prorrogar on mov_prorrogar_1 \"Prorrogar préstamo\"\nevent devolver on mov_devolver_1 \"Registrar devolución\"\nevent extraviar on mov_extraviar_1 \"Declarar extravío\"\nevent vigentes on mov_vigentes_1 \"Consultar préstamos activos\"\nevent liquidar on mov_liquidar_1 \"Calcular recargo\"\nevent pagar on mov_pagar_1 \"Registrar pago\"\nevent revertir on mov_revertir_1 \"Revertir pago\"\nevent tarifar on mov_tarifar_1 \"Actualizar tarifa\"\nevent eximir on mov_eximir_1 \"Conceder exención\"\nevent morosos on mov_morosos_1 \"Generar informe de morosidad\"\nevent popularidad on mov_popularidad_1 \"Analizar demanda de obras\"\nevent caja at \"18:00 UTC\" \"Consolidar recaudación\"\nevent stock on mov_stock_1 \"Generar inventario físico\"\nevent avisar at \"18:00 UTC\" \"Emitir aviso de vencimiento\"\nflow mov_inscribir_1 bibliotecario -> inscribir : sol_inscribir \"ficha de inscripción\"\nflow mov_inscribir_2 socios -> inscribir : ficha_socios \"ficha de socio\"\nflow mov_inscribir_3 inscribir -> socios : ficha_socios \"socio registrado\"\nflow mov_inscribir_4 inscribir -> bibliotecario : res_inscribir \"constancia de inscripción\"\nflow mov_actualizar_1 socio -> actualizar : sol_actualizar \"datos de contacto\"\nflow mov_actualizar_2 socios -> actualizar : ficha_socios \"ficha de socio\"\nflow mov_actualizar_3 actualizar -> socios : ficha_socios \"contacto actualizado\"\nflow mov_actualizar_4 actualizar -> socio : res_actualizar \"confirmación de cambio\"\nflow mov_habilitar_1 bibliotecario -> habilitar : sol_habilitar \"solicitud de renovación\"\nflow mov_habilitar_2 socios -> habilitar : ficha_socios \"ficha de socio\"\nflow mov_habilitar_3 deudas -> habilitar : ficha_deudas \"detalle de deuda\"\nflow mov_habilitar_4 habilitar -> socios : ficha_socios \"membresía renovada\"\nflow mov_habilitar_5 habilitar -> bibliotecario : res_habilitar \"resultado de renovación\"\nflow mov_suspender_1 director -> suspender : sol_suspender \"orden de suspensión\"\nflow mov_suspender_2 socios -> suspender : ficha_socios \"ficha de socio\"\nflow mov_suspender_3 prestamos -> suspender : ficha_prestamos \"detalle de préstamo\"\nflow mov_suspender_4 suspender -> socios : ficha_socios \"membresía suspendida\"\nflow mov_suspender_5 suspender -> director : res_suspender \"constancia de suspensión\"\nflow mov_perfil_1 socio -> perfil : sol_perfil \"consulta de vigencia\"\nflow mov_perfil_2 socios -> perfil : ficha_socios \"ficha de socio\"\nflow mov_perfil_3 deudas -> perfil : ficha_deudas \"detalle de deuda\"\nflow mov_perfil_4 perfil -> socio : res_perfil \"situación de membresía\"\nflow mov_altaobra_1 catalogador -> altaobra : sol_altaobra \"ficha bibliográfica\"\nflow mov_altaobra_2 obras -> altaobra : ficha_obras \"datos bibliográficos\"\nflow mov_altaobra_3 altaobra -> obras : ficha_obras \"obra registrada\"\nflow mov_altaobra_4 altaobra -> catalogador : res_altaobra \"resultado de catalogación\"\nflow mov_clasificar_1 catalogador -> clasificar : sol_clasificar \"propuesta de clasificación\"\nflow mov_clasificar_2 obras -> clasificar : ficha_obras \"datos bibliográficos\"\nflow mov_clasificar_3 clasificar -> obras : ficha_obras \"clasificación actualizada\"\nflow mov_clasificar_4 clasificar -> catalogador : res_clasificar \"constancia de clasificación\"\nflow mov_ingresar_1 catalogador -> ingresar : sol_ingresar \"datos de adquisición\"\nflow mov_ingresar_2 obras -> ingresar : ficha_obras \"datos bibliográficos\"\nflow mov_ingresar_3 ejemplares -> ingresar : ficha_ejemplares \"ficha de ejemplar\"\nflow mov_ingresar_4 ingresar -> ejemplares : ficha_ejemplares \"ejemplar incorporado\"\nflow mov_ingresar_5 ingresar -> catalogador : res_ingresar \"etiqueta de inventario\"\nflow mov_trasladar_1 bibliotecario -> trasladar : sol_trasladar \"orden de traslado\"\nflow mov_trasladar_2 ejemplares -> trasladar : ficha_ejemplares \"ficha de ejemplar\"\nflow mov_trasladar_3 prestamos -> trasladar : ficha_prestamos \"detalle de préstamo\"\nflow mov_trasladar_4 trasladar -> ejemplares : ficha_ejemplares \"ubicación actualizada\"\nflow mov_trasladar_5 trasladar -> bibliotecario : res_trasladar \"resultado de traslado\"\nflow mov_buscar_1 socio -> buscar : sol_buscar \"criterios de búsqueda\"\nflow mov_buscar_2 obras -> buscar : ficha_obras \"datos bibliográficos\"\nflow mov_buscar_3 ejemplares -> buscar : ficha_ejemplares \"ficha de ejemplar\"\nflow mov_buscar_4 buscar -> socio : res_buscar \"catálogo disponible\"\nflow mov_reservar_1 socio -> reservar : sol_reservar \"solicitud de reserva\"\nflow mov_reservar_2 socios -> reservar : ficha_socios \"ficha de socio\"\nflow mov_reservar_3 obras -> reservar : ficha_obras \"datos bibliográficos\"\nflow mov_reservar_4 reservas -> reservar : ficha_reservas \"datos de reserva\"\nflow mov_reservar_5 reservar -> reservas : ficha_reservas \"reserva registrada\"\nflow mov_reservar_6 reservar -> socio : res_reservar \"turno de reserva\"\nflow mov_anular_1 socio -> anular : sol_anular \"pedido de cancelación\"\nflow mov_anular_2 reservas -> anular : ficha_reservas \"datos de reserva\"\nflow mov_anular_3 anular -> reservas : ficha_reservas \"reserva cancelada\"\nflow mov_anular_4 anular -> socio : res_anular \"confirmación de cancelación\"\nflow mov_asignar_1 bibliotecario -> asignar : sol_asignar \"selección de reserva\"\nflow mov_asignar_2 reservas -> asignar : ficha_reservas \"datos de reserva\"\nflow mov_asignar_3 ejemplares -> asignar : ficha_ejemplares \"ficha de ejemplar\"\nflow mov_asignar_4 asignar -> reservas : ficha_reservas \"reserva asignada\"\nflow mov_asignar_5 asignar -> ejemplares : ficha_ejemplares \"ejemplar apartado\"\nflow mov_asignar_6 asignar -> socio : res_asignar \"aviso de disponibilidad\"\nflow mov_vencer_1 reservas -> vencer : ficha_reservas \"datos de reserva\"\nflow mov_vencer_2 ejemplares -> vencer : ficha_ejemplares \"ficha de ejemplar\"\nflow mov_vencer_3 vencer -> reservas : ficha_reservas \"reservas vencidas\"\nflow mov_vencer_4 vencer -> ejemplares : ficha_ejemplares \"ejemplares liberados\"\nflow mov_vencer_5 vencer -> bibliotecario : res_vencer \"parte de liberación\"\nflow mov_cola_1 socio -> cola : sol_cola \"consulta de turno\"\nflow mov_cola_2 reservas -> cola : ficha_reservas \"datos de reserva\"\nflow mov_cola_3 obras -> cola : ficha_obras \"datos bibliográficos\"\nflow mov_cola_4 cola -> socio : res_cola \"posición en espera\"\nflow mov_prestar_1 bibliotecario -> prestar : sol_prestar \"solicitud de préstamo\"\nflow mov_prestar_2 socios -> prestar : ficha_socios \"ficha de socio\"\nflow mov_prestar_3 ejemplares -> prestar : ficha_ejemplares \"ficha de ejemplar\"\nflow mov_prestar_4 deudas -> prestar : ficha_deudas \"detalle de deuda\"\nflow mov_prestar_5 reservas -> prestar : ficha_reservas \"datos de reserva\"\nflow mov_prestar_6 prestar -> prestamos : ficha_prestamos \"préstamo registrado\"\nflow mov_prestar_7 prestar -> ejemplares : ficha_ejemplares \"ejemplar prestado\"\nflow mov_prestar_8 prestar -> socio : res_prestar \"comprobante de préstamo\"\nflow mov_prorrogar_1 socio -> prorrogar : sol_prorrogar \"pedido de prórroga\"\nflow mov_prorrogar_2 prestamos -> prorrogar : ficha_prestamos \"detalle de préstamo\"\nflow mov_prorrogar_3 reservas -> prorrogar : ficha_reservas \"datos de reserva\"\nflow mov_prorrogar_4 deudas -> prorrogar : ficha_deudas \"detalle de deuda\"\nflow mov_prorrogar_5 prorrogar -> prestamos : ficha_prestamos \"préstamo prorrogado\"\nflow mov_prorrogar_6 prorrogar -> socio : res_prorrogar \"resultado de prórroga\"\nflow mov_devolver_1 bibliotecario -> devolver : sol_devolver \"datos de devolución\"\nflow mov_devolver_2 prestamos -> devolver : ficha_prestamos \"detalle de préstamo\"\nflow mov_devolver_3 ejemplares -> devolver : ficha_ejemplares \"ficha de ejemplar\"\nflow mov_devolver_4 devolver -> prestamos : ficha_prestamos \"préstamo cerrado\"\nflow mov_devolver_5 devolver -> ejemplares : ficha_ejemplares \"ejemplar devuelto\"\nflow mov_devolver_6 devolver -> socio : res_devolver \"recibo de devolución\"\nflow mov_extraviar_1 socio -> extraviar : sol_extraviar \"declaración de extravío\"\nflow mov_extraviar_2 prestamos -> extraviar : ficha_prestamos \"detalle de préstamo\"\nflow mov_extraviar_3 ejemplares -> extraviar : ficha_ejemplares \"ficha de ejemplar\"\nflow mov_extraviar_4 extraviar -> ejemplares : ficha_ejemplares \"ejemplar extraviado\"\nflow mov_extraviar_5 extraviar -> prestamos : ficha_prestamos \"préstamo con pérdida\"\nflow mov_extraviar_6 extraviar -> socio : res_extraviar \"constancia de extravío\"\nflow mov_vigentes_1 socio -> vigentes : sol_vigentes \"consulta de préstamos\"\nflow mov_vigentes_2 prestamos -> vigentes : ficha_prestamos \"detalle de préstamo\"\nflow mov_vigentes_3 ejemplares -> vigentes : ficha_ejemplares \"ficha de ejemplar\"\nflow mov_vigentes_4 obras -> vigentes : ficha_obras \"datos bibliográficos\"\nflow mov_vigentes_5 vigentes -> socio : res_vigentes \"detalle de préstamos\"\nflow mov_liquidar_1 bibliotecario -> liquidar : sol_liquidar \"solicitud de liquidación\"\nflow mov_liquidar_2 prestamos -> liquidar : ficha_prestamos \"detalle de préstamo\"\nflow mov_liquidar_3 tarifas -> liquidar : ficha_tarifas \"escala de recargos\"\nflow mov_liquidar_4 deudas -> liquidar : ficha_deudas \"detalle de deuda\"\nflow mov_liquidar_5 liquidar -> deudas : ficha_deudas \"recargo liquidado\"\nflow mov_liquidar_6 liquidar -> bibliotecario : res_liquidar \"liquidación de recargo\"\nflow mov_pagar_1 cajero -> pagar : sol_pagar \"comprobante bancario\"\nflow mov_pagar_2 deudas -> pagar : ficha_deudas \"detalle de deuda\"\nflow mov_pagar_3 pagos -> pagar : ficha_pagos \"registro de pago\"\nflow mov_pagar_4 pagar -> pagos : ficha_pagos \"pago registrado\"\nflow mov_pagar_5 pagar -> deudas : ficha_deudas \"saldo pendiente\"\nflow mov_pagar_6 pagar -> socio : res_pagar \"recibo de pago\"\nflow mov_revertir_1 director -> revertir : sol_revertir \"orden de reversión\"\nflow mov_revertir_2 pagos -> revertir : ficha_pagos \"registro de pago\"\nflow mov_revertir_3 deudas -> revertir : ficha_deudas \"detalle de deuda\"\nflow mov_revertir_4 revertir -> pagos : ficha_pagos \"pago revertido\"\nflow mov_revertir_5 revertir -> deudas : ficha_deudas \"deuda restituida\"\nflow mov_revertir_6 revertir -> director : res_revertir \"acta de reversión\"\nflow mov_tarifar_1 director -> tarifar : sol_tarifar \"resolución tarifaria\"\nflow mov_tarifar_2 tarifas -> tarifar : ficha_tarifas \"escala de recargos\"\nflow mov_tarifar_3 tarifar -> tarifas : ficha_tarifas \"tarifa vigente\"\nflow mov_tarifar_4 tarifar -> director : res_tarifar \"vigencia de tarifa\"\nflow mov_eximir_1 director -> eximir : sol_eximir \"resolución de exención\"\nflow mov_eximir_2 deudas -> eximir : ficha_deudas \"detalle de deuda\"\nflow mov_eximir_3 socios -> eximir : ficha_socios \"ficha de socio\"\nflow mov_eximir_4 eximir -> deudas : ficha_deudas \"deuda eximida\"\nflow mov_eximir_5 eximir -> socio : res_eximir \"notificación de exención\"\nflow mov_morosos_1 director -> morosos : sol_morosos \"período de mora\"\nflow mov_morosos_2 socios -> morosos : ficha_socios \"ficha de socio\"\nflow mov_morosos_3 deudas -> morosos : ficha_deudas \"detalle de deuda\"\nflow mov_morosos_4 prestamos -> morosos : ficha_prestamos \"detalle de préstamo\"\nflow mov_morosos_5 morosos -> director : res_morosos \"informe de morosidad\"\nflow mov_popularidad_1 director -> popularidad : sol_popularidad \"período de demanda\"\nflow mov_popularidad_2 obras -> popularidad : ficha_obras \"datos bibliográficos\"\nflow mov_popularidad_3 reservas -> popularidad : ficha_reservas \"datos de reserva\"\nflow mov_popularidad_4 prestamos -> popularidad : ficha_prestamos \"detalle de préstamo\"\nflow mov_popularidad_5 ejemplares -> popularidad : ficha_ejemplares \"ficha de ejemplar\"\nflow mov_popularidad_6 popularidad -> director : res_popularidad \"ranking de obras\"\nflow mov_caja_1 pagos -> caja : ficha_pagos \"registro de pago\"\nflow mov_caja_2 deudas -> caja : ficha_deudas \"detalle de deuda\"\nflow mov_caja_3 caja -> cajero : res_caja \"cierre de caja\"\nflow mov_stock_1 catalogador -> stock : sol_stock \"selección de estante\"\nflow mov_stock_2 obras -> stock : ficha_obras \"datos bibliográficos\"\nflow mov_stock_3 ejemplares -> stock : ficha_ejemplares \"ficha de ejemplar\"\nflow mov_stock_4 prestamos -> stock : ficha_prestamos \"detalle de préstamo\"\nflow mov_stock_5 stock -> catalogador : res_stock \"inventario por estante\"\nflow mov_avisar_1 prestamos -> avisar : ficha_prestamos \"detalle de préstamo\"\nflow mov_avisar_2 socios -> avisar : ficha_socios \"ficha de socio\"\nflow mov_avisar_3 ejemplares -> avisar : ficha_ejemplares \"ficha de ejemplar\"\nflow mov_avisar_4 obras -> avisar : ficha_obras \"datos bibliográficos\"\nflow mov_avisar_5 avisar -> socio : res_avisar \"aviso de vencimiento\"\ngroup membresias \"Gestionar membresías\" \"El ciclo de afiliación comparte controles de vigencia.\" inscribir actualizar habilitar suspender perfil\ngroup catalogo \"Mantener catálogo\" \"El inventario depende de la descripción bibliográfica.\" altaobra clasificar ingresar trasladar buscar\ngroup turnos \"Gestionar reservas\" \"Los turnos comparten reglas de prioridad.\" reservar anular asignar vencer cola\ngroup circulacion \"Administrar préstamos\" \"Los movimientos actualizan disponibilidad y plazos.\" prestar prorrogar devolver extraviar vigentes\ngroup cobros \"Gestionar recargos\" \"La deuda queda asociada a sus cobros y ajustes.\" liquidar pagar revertir tarifar eximir\ngroup informes \"Elaborar informes\" \"Los destinatarios requieren proyecciones de varios registros.\" morosos popularidad caja stock avisar\nstep revisar_prestar prestar \"Verificar habilitación\"\nstep resolver_prestar prestar \"Formalizar préstamo\"\nlink det_mov_prestar_1 prestar bibliotecario -> revisar_prestar : sol_prestar \"solicitud de préstamo\"\nlink det_mov_prestar_2 prestar socios -> revisar_prestar : ficha_socios \"ficha de socio\"\nlink det_mov_prestar_3 prestar ejemplares -> revisar_prestar : ficha_ejemplares \"ficha de ejemplar\"\nlink det_mov_prestar_4 prestar deudas -> revisar_prestar : ficha_deudas \"detalle de deuda\"\nlink det_mov_prestar_5 prestar reservas -> revisar_prestar : ficha_reservas \"datos de reserva\"\nlink puente_prestar prestar revisar_prestar -> resolver_prestar : paquete_prestar \"solicitud evaluada\"\nlink det_mov_prestar_6 prestar resolver_prestar -> prestamos : ficha_prestamos \"préstamo registrado\"\nlink det_mov_prestar_7 prestar resolver_prestar -> ejemplares : ficha_ejemplares \"ejemplar prestado\"\nlink det_mov_prestar_8 prestar resolver_prestar -> socio : res_prestar \"comprobante de préstamo\"\nmodule responsabilidad_prestar resolver_prestar \"Formalizar préstamo\" \"Separar los controles de la asignación.\"\nstep revisar_morosos morosos \"Consolidar deudas\"\nstep resolver_morosos morosos \"Totalizar saldos\"\nlink det_mov_morosos_1 morosos director -> revisar_morosos : sol_morosos \"período de mora\"\nlink det_mov_morosos_2 morosos socios -> revisar_morosos : ficha_socios \"ficha de socio\"\nlink det_mov_morosos_3 morosos deudas -> revisar_morosos : ficha_deudas \"detalle de deuda\"\nlink det_mov_morosos_4 morosos prestamos -> revisar_morosos : ficha_prestamos \"detalle de préstamo\"\nlink puente_morosos morosos revisar_morosos -> resolver_morosos : paquete_morosos \"deudas clasificadas\"\nlink det_mov_morosos_5 morosos resolver_morosos -> director : res_morosos \"informe de morosidad\"\nmodule responsabilidad_morosos resolver_morosos \"Totalizar saldos\" \"Separar la consulta del cálculo agregado.\"\nstep revisar_liquidar liquidar \"Determinar demora\"\nstep resolver_liquidar liquidar \"Aplicar tarifa\"\nlink det_mov_liquidar_1 liquidar bibliotecario -> revisar_liquidar : sol_liquidar \"solicitud de liquidación\"\nlink det_mov_liquidar_2 liquidar prestamos -> revisar_liquidar : ficha_prestamos \"detalle de préstamo\"\nlink det_mov_liquidar_3 liquidar tarifas -> revisar_liquidar : ficha_tarifas \"escala de recargos\"\nlink det_mov_liquidar_4 liquidar deudas -> revisar_liquidar : ficha_deudas \"detalle de deuda\"\nlink puente_liquidar liquidar revisar_liquidar -> resolver_liquidar : paquete_liquidar \"demora comprobada\"\nlink det_mov_liquidar_5 liquidar resolver_liquidar -> deudas : ficha_deudas \"recargo liquidado\"\nlink det_mov_liquidar_6 liquidar resolver_liquidar -> bibliotecario : res_liquidar \"liquidación de recargo\"\nmodule responsabilidad_liquidar resolver_liquidar \"Aplicar tarifa\" \"Conservar la regla de cálculo por vigencia.\"\n"
+function businessCase(text,key){
+  if(!replaceAllowed())return
+  installText(text)
+  $('aliases').checked=false
+  run()
+  view.value=key
+  view.onchange()
+}
+$('maintenance').onclick=()=>businessCase(maintenanceText,'preliminary')
+$('purchases').onclick=()=>businessCase(purchaseText,'event/recibir')
+$('libraryCase').onclick=()=>businessCase(libraryText,'event/prestar')
 const initialText="system \"Sky log\"\nentity observer \"Observer\"\nentity curator \"Curator\"\nstore archive \"Sightings\"\nterm star = text\nterm note = text\nterm comment = optional note\nterm sighting = record star comment\nterm digest = list sighting\nevent submit on incoming \"Record sighting\"\nevent close at \"20:00 UTC\" \"Prepare digest\"\nflow incoming observer -> submit : sighting\nflow save submit -> archive : sighting\nflow read archive -> close : sighting\nflow report close -> curator : digest\ngroup manage \"Manage observations\" \"Shared observation lifecycle\" submit close\nstep collect close \"Collect sightings\"\nstep compose close \"Compose digest\"\nlink load close archive -> collect : sighting\nlink batch close collect -> compose : digest\nlink send close compose -> curator : digest\nmodule summarize compose \"Format digest\" \"Separate presentation from retrieval\"\n"
 installText(initialText)
 $('instructions').textContent=labels.instructions[0]
@@ -1745,6 +2096,101 @@ $('demo').onclick=()=>{
   $('find').value='event17'
   $('locate').click()
 }
-run()
+if(location.hash==='#observatory')run()
+else{
+  $('lang').value='ES'
+  localize()
+  businessCase(purchaseText,'event/recibir')
+}
+
+function makePaper(g,key=view.value){
+  if(g.flows.some(f=>!f.label))return {ok:false,reason:'UNNAMED',nodes:g.nodes.length,flows:g.flows.length}
+  const plan=browserPlan(g,result.numbers)
+  if(!plan.ok)return plan
+  return {...plan,svg:namedSvg(plan,result.ir.system,viewName(key),$('lang').value==='ES')}
+}
+function explainPaper(p){
+  const notice=$('paperNotice')
+  const cause={
+    UNNAMED:tr('Add a caption to each flow','Agregá un nombre a cada flujo'),
+    CAPACITY:tr('Search limit: 7 processes, 30 flows or 14 connections per symbol','Límite de búsqueda: 7 procesos, 30 flujos o 14 conexiones por símbolo'),
+    GEOMETRY:tr('Route conflicts','Conflictos de trazado'),
+    LABELS:tr('No space for labels','Falta espacio para etiquetas'),
+    TEXT:tr('Text outside the print area or overlapping','Texto fuera del área o superpuesto'),
+    ISOLATED:tr('Disconnected symbol','Símbolo aislado')
+  }
+  notice.hidden=false
+  notice.textContent=tr('Named A4 unavailable. ','A4 con nombres no disponible. ')+(cause[p.reason]??p.reason)+
+    ' · '+p.nodes+tr(' nodes',' nodos')+' · '+p.flows+tr(' flows',' flujos')+
+    (p.maxLoad?' · '+tr('peak connections ','máximo de conexiones ')+p.maxLoad:'')+
+    (p.crossings!=null?' · '+p.crossings+tr(' crossings',' cruces')+' · '+p.conflicts+tr(' conflicts',' conflictos'):'')+
+    (p.bound?' · '+tr('at least ','al menos ')+p.bound+tr(' copies required by edge count',' copias por cota de aristas'):'')+
+    tr('. Open an event or group. The full view remains available.','. Abrí un evento o grupo. La vista completa sigue disponible.')
+  const group=result.ir.groups.find(g=>'group/'+g.id===view.value)
+  const choices=Object.keys(result.views).filter(k=>group?
+    k.startsWith('event/')&&group.members.includes(k.slice(6)):
+    k.startsWith(result.ir.groups.length?'group/':'event/'))
+  const links=document.createElement('div')
+  links.className='row'
+  for(const key of choices){
+    const button=document.createElement('button')
+    button.textContent=viewName(key)
+    button.onclick=()=>{view.value=key;view.onchange()}
+    links.append(button)
+  }
+  notice.append(links)
+}
+$('named').onclick=()=>{
+  if(dirty||!result?.views?.[view.value])return
+  const plan=paper??makePaper(result.views[view.value])
+  if(!plan.ok){explainPaper(plan);$('paperNotice').scrollIntoView({block:'center'});return}
+  printNamed([plan],viewName(view.value))
+}
+$('eventBook').onclick=()=>{
+  if(dirty||!result?.views)return
+  const plans=[]
+  for(const [key,g] of Object.entries(result.views)){
+    if(!key.startsWith('event/'))continue
+    const p=makePaper(g,key)
+    if(!p.ok){
+      view.value=key
+      view.onchange()
+      explainPaper(p)
+      $('paperNotice').scrollIntoView({block:'center'})
+      return
+    }
+    plans.push(p)
+  }
+  if(plans.length)printNamed(plans,tr('Events','Eventos'),true)
+}
+function printNamed(plans,title,book=false){
+  const preview=window.open('','_blank')
+  if(!preview){alert(tr('Allow the preview window','Permita la ventana de vista previa'));return}
+  preview.opener=null
+  const doc=preview.document
+  doc.title='DFDForge · '+title
+  const style=doc.createElement('style')
+  style.textContent='@page{size:297mm 210mm;margin:0}body{margin:0;background:#e6eef1;font:16px system-ui}header{padding:12px;color:#16344b;position:sticky;left:0}button{background:#05665f;color:white;padding:10px 18px;border:none;border-radius:6px;margin-right:16px;font:inherit;cursor:pointer}main+main{break-before:page}main{width:297mm;height:210mm;box-sizing:border-box;padding:10mm;background:white}svg{display:block;width:277mm;height:190mm}@media print{header{display:none}main,body{background:transparent}}'
+  doc.head.append(style)
+  const bar=doc.createElement('header'),print=doc.createElement('button')
+  print.textContent=tr('Print / Save PDF','Imprimir / Guardar PDF')
+  print.onclick=()=>preview.print()
+  const plan=plans[0]
+  const summary=book?plans.length+tr(' pages, one per event',' páginas, una por evento'):
+    plan.flows+tr(' flows',' flujos')+' · '+plan.copies+tr(' copies',' copias')
+  bar.append(print,'A4 · 100% · '+Math.min(...plans.map(p=>p.minPt)).toFixed(2)+' pt · '+summary)
+  doc.body.append(bar)
+  for(const [index,item] of plans.entries()){
+    const sheet=doc.createElement('main')
+    const svg=item.svg.cloneNode(true)
+    sheet.append(svg)
+    doc.body.append(sheet)
+    if(!inkFits(svg)){
+      doc.body.replaceChildren(bar)
+      bar.textContent=tr('Check text on page ','Revisar texto en la página ')+(index+1)
+      return
+    }
+  }
+}
 
 </script></html>

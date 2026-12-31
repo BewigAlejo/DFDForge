@@ -1,3 +1,4 @@
+import {namedPlan} from '../packages/named.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -7,7 +8,7 @@ import {ringPlan} from '../packages/rings.mjs'
 import {toMermaid} from '../packages/mermaid.mjs'
 
 const source=name=>readFileSync('examples/'+name+'.dfd','utf8')
-for(const [name,count,total,external] of [['compras',6,28,12],['biblioteca',30,151,57]]){
+for(const [name,count,total,external] of [['mantenimiento',3,14,6],['compras',6,28,12],['biblioteca',30,151,57]]){
   test('IS01-03 '+name+' verifies all business projections and CLI',()=>{
     const text=source(name),r=analyze(text),{ir,views}=r
     assert.deepEqual([r.diagnostics,r.checks,r.names],[[],[],[]])
@@ -70,7 +71,16 @@ test('IS05 bipartite controls count flows, not events',()=>{
       for(let i=0;i<a;i++)flows.push({source:'t'+j,target:'p'+i,id:'link_'+i+'_'+j,term:'message'})
     }
     assert.equal(Math.ceil((flows.length+4)/2)-nodes.length,minimum)
+    const named=namedPlan({nodes:nodes.map(n=>({...n,label:n.id})),flows},{},(s,size)=>s.length*size*.6)
+    assert.equal(named.bound,minimum)
+    assert.ok(!named.ok||named.copies>=minimum)
     const p=ringPlan({nodes,flows},true)
     assert.ok(!p.ok||p.copies>=minimum)
   }
+})
+
+test('IS08 renamed data on an unchanged typed boundary breaks balance',()=>{
+  const text=source('compras').replace(/(link det_mov_solicitar_1 .*?)"solicitud de compra"/,'$1"solicitud de devolución"')
+  const codes=analyze(text).diagnostics.map(d=>d.code)
+  assert.ok(codes.includes('MISSING_BOUNDARY')&&codes.includes('EXTRA_BOUNDARY'))
 })

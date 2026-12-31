@@ -50,13 +50,21 @@ header :focus-visible{outline-color:#72e8ce}
 #canvas:empty:after{content:attr(data-placeholder);display:block;padding:20px;font-size:.95rem;color:#405c6f}
 #canvas:not([data-placeholder]):empty{display:none}
 @media(max-width:600px){nav{gap:5px}nav button{padding:6px 8px;font-size:.86rem}header h1{font-size:1rem}#lesson{padding:9px}#stepText{font-size:.9rem}#statusLine{margin-block:8px}#tools{gap:6px}}
+#business button{color:white;border:1px solid #547184;background:#214257;font-weight:600;font-size:.92rem}
+#business button:hover,#business button[aria-pressed=true]{background:#08655c;border-color:#81e7c5}
+#named{background:#155578;border-color:#155578;color:white;font-weight:600}
+#paperNotice{color:#79410e;background:#fff3e3;border-left:4px solid #ae600e;padding:10px;margin:8px 0;overflow-wrap:anywhere}
+#view{flex:1;min-width:10rem}#projection,#legend{overflow-wrap:anywhere}
+#canvas.named{background:#fff;border:1px solid #d7e1e5;border-radius:6px}
+@media(max-width:640px){header{gap:8px}#business{order:3;width:100%}#business button{flex:1;font-size:.8rem;padding:8px 4px}nav{gap:5px}nav button{font-size:.8rem;padding:6px 8px}#statusLine{margin:6px 3vw}#legend{font-size:.86rem}textarea{height:25vh}}
 </style>
-<header><h1>DFDForge</h1><select id="lang" aria-label="Language / Idioma"><option>EN</option><option>ES</option></select></header>
+<header><h1>DFDForge</h1>
+<div class="row" id="business"><button id="maintenance">Maintenance · 3 events</button><button id="purchases">Purchasing · 6 events</button><button id="libraryCase">Library · 30 events</button></div><select id="lang" aria-label="Language / Idioma"><option>EN</option><option>ES</option></select></header>
 <nav aria-label="Project / Proyecto">
 <button id="fresh">New</button><button id="open">Open</button>
 <input id="file" type="file" accept=".dfd,.txt,text/plain" hidden>
 <button id="undo">Undo</button><button id="redo">Redo</button>
-<button id="run" aria-keyshortcuts="Control+Enter Meta+Enter">Analyze</button><button id="tutorial">Guided tour</button><button id="demo">50 events</button><button id="design">Design example</button><button id="save" aria-keyshortcuts="Control+S Meta+S">Source ↓</button><button id="json">JSON ↓</button><button id="references">A4 + external JSON</button><button id="rings">A4 / Rings</button><button id="a4">A4 / PDF</button><button id="svg">SVG ↓</button><button id="mmd">Mermaid ↓</button></nav>
+<button id="run" aria-keyshortcuts="Control+Enter Meta+Enter">Analyze</button><button id="tutorial">Guided tour</button><button id="demo">50 events</button><button id="design">Design example</button><button id="save" aria-keyshortcuts="Control+S Meta+S">Source ↓</button><button id="json">JSON ↓</button><button id="named">A4 / Names</button><button id="eventBook">Events PDF</button><button id="references">A4 + external JSON</button><button id="rings">A4 / Codes</button><button id="a4">A4 draft</button><button id="svg">SVG ↓</button><button id="mmd">Mermaid ↓</button></nav>
 <div id="statusLine"><span id="status" role="status"></span><span id="projection"></span></div>
 <div id="lesson" class="row" hidden><span id="stepText" aria-live="polite"></span>
 <button id="previous">Previous</button><button id="next">Next</button><button id="stop">Exit tour</button></div>
@@ -79,7 +87,7 @@ header :focus-visible{outline-color:#72e8ce}
 <div class="row" id="paging"><button id="prevCell">←</button><span id="counter"></span><button id="nextCell">→</button><button id="detail">Open event</button></div>
 </div>
 <div id="scope" role="status"></div>
-<div id="canvas" tabindex="0" role="region" aria-label="Diagram / Diagrama"></div>
+<div id="paperNotice" role="status" hidden></div><div id="canvas" tabindex="0" role="region" aria-label="Diagram / Diagrama"></div>
 <details open><summary id="tableTitle">Flow table</summary><div id="data"></div></details></section>
 </main>
 <script type="module" src="./editor.mjs"></script></html>

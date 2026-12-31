@@ -25,3 +25,5 @@ Run `node benchmarks/stress.mjs`. Each row assigns both ends of every flow befor
 | Dense | 50 | 56 | 225 | 34 | 184 | 4449 | 2 |
 
 The earlier independent-sector PDFs repeat symbols per incidence and cannot count as accepted output under A4-09. A single arc runs out of process space. Future work should examine multiple contiguous arcs with shared routing before adding more copies.
+
+See the [business matrix](../010-business/evidence.md) for actual event and aggregate measurements. Acceptance is per sheet.

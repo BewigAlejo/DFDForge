@@ -1,0 +1,57 @@
+system "Mantenimiento de instalaciones"
+entity solicitante "Solicitante"
+entity tecnico "Técnico"
+entity jefe "Jefe de mantenimiento"
+store ordenes "Órdenes"
+store intervenciones "Intervenciones"
+term numero = text
+term equipo = text
+term prioridad = text
+term descripcion = text
+term estado = text
+term fecha = text
+term tarea = text
+term horas = number
+term repuesto = text
+term motivo = text
+term desde = text
+term hasta = text
+term cantidad = number
+term ficha_ordenes = record numero equipo prioridad descripcion estado fecha
+term ficha_intervenciones = record numero fecha tarea horas repuesto
+term sol_abrir = record equipo prioridad descripcion fecha
+term res_abrir = record numero estado motivo
+term sol_cerrar = record numero fecha tarea horas repuesto
+term res_cerrar = record numero estado motivo
+term sol_analizar = record desde hasta
+term res_analizar = record desde hasta resumen
+term renglon = record equipo cantidad horas
+term resumen = list renglon
+term paquete_abrir = record sol_abrir ficha_ordenes
+event abrir on mov_abrir_1 "Registrar avería"
+event cerrar on mov_cerrar_1 "Cerrar orden"
+event analizar on mov_analizar_1 "Generar informe de fallas"
+flow mov_abrir_1 solicitante -> abrir : sol_abrir "aviso de avería"
+flow mov_abrir_2 ordenes -> abrir : ficha_ordenes "orden de trabajo"
+flow mov_abrir_3 abrir -> ordenes : ficha_ordenes "orden abierta"
+flow mov_abrir_4 abrir -> solicitante : res_abrir "constancia de apertura"
+flow mov_cerrar_1 tecnico -> cerrar : sol_cerrar "parte de reparación"
+flow mov_cerrar_2 ordenes -> cerrar : ficha_ordenes "orden de trabajo"
+flow mov_cerrar_3 intervenciones -> cerrar : ficha_intervenciones "historial de intervenciones"
+flow mov_cerrar_4 cerrar -> ordenes : ficha_ordenes "orden cerrada"
+flow mov_cerrar_5 cerrar -> intervenciones : ficha_intervenciones "intervención realizada"
+flow mov_cerrar_6 cerrar -> tecnico : res_cerrar "resultado del cierre"
+flow mov_analizar_1 jefe -> analizar : sol_analizar "período de análisis"
+flow mov_analizar_2 ordenes -> analizar : ficha_ordenes "orden de trabajo"
+flow mov_analizar_3 intervenciones -> analizar : ficha_intervenciones "historial de intervenciones"
+flow mov_analizar_4 analizar -> jefe : res_analizar "informe de fallas"
+group operacion "Gestionar reparaciones" "Las averías y las reparaciones comparten una orden." abrir cerrar
+group evaluacion "Evaluar mantenimiento" "La jefatura revisa fallas por equipo." analizar
+step revisar_abrir abrir "Validar aviso"
+step resolver_abrir abrir "Emitir orden"
+link det_mov_abrir_1 abrir solicitante -> revisar_abrir : sol_abrir "aviso de avería"
+link det_mov_abrir_2 abrir ordenes -> revisar_abrir : ficha_ordenes "orden de trabajo"
+link puente_abrir abrir revisar_abrir -> resolver_abrir : paquete_abrir "aviso validado"
+link det_mov_abrir_3 abrir resolver_abrir -> ordenes : ficha_ordenes "orden abierta"
+link det_mov_abrir_4 abrir resolver_abrir -> solicitante : res_abrir "constancia de apertura"
+module responsabilidad_abrir resolver_abrir "Emitir orden" "El registro depende de la revisión de duplicados."
