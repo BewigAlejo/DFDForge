@@ -1,3 +1,4 @@
+import {ringPlan} from '../packages/rings.mjs'
 import {layout} from '../packages/layout.mjs'
 import assert from 'node:assert/strict'
 import {writeFileSync,mkdirSync} from 'node:fs'
@@ -23,7 +24,10 @@ for(const n of [30,40,50]){
   assert.deepEqual(g,copy)
   assert.deepEqual(drawing.routes.map(r=>r.id).sort(),flows.map(f=>f.id).sort())
   const pt=13*Math.min(277/drawing.width,190/drawing.height)*72/25.4
-  const result={n,flows:flows.length,pt,metrics:drawing.metrics}
+  const rings=ringPlan(g)
+  assert.equal(rings.ok,false)
+  assert.match(rings.reason,/Legend/)
+  const result={n,flows:flows.length,pt,metrics:drawing.metrics,ringFailure:rings.reason}
   console.log(result)
   writeFileSync('out/stress-'+n+'.json',JSON.stringify({g,result},null,2))
 }

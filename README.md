@@ -144,3 +144,11 @@ Each synthetic channel receives one reading and writes one sample. Odd channels 
 The **A4 / PDF** button previews the current editor drawing on a landscape sheet. It reports the estimated type size, crossings and possible abbreviations. Choose the browser PDF destination at 100% scale with headers disabled for a draft. The separate sector benchmark is not a general editor routing mode.
 
 Run `node benchmarks/stress.mjs` to generate the dense counterexamples. Each event has two incoming signals, a store write and at least one process handoff. The benchmark verifies flow identity and reports crossings and the effective text size after fitting the canonical drawing. These cases are intentionally outside the supported paired-channel topology.
+
+### General ring preview
+
+Open `workbench.html`, load `examples/channels.dfd`, analyze the source, choose the preliminary view and select **A4 / Rings**. The editor fits external entities, processes and stores on three circles. A diagonal marks extra visual occurrences. The legend maps each code to an ID and a name or term. The existing A4 draft button retains the current editor geometry.
+
+The search tries eight rotations and seven lanes for process handoffs. It rejects candidates with geometric conflicts, inadequate clearance or more than 34 combined canonical nodes and flows in the legend. Long entries are checked in the preview. A rejected candidate does not imply that a different layout is impossible. Large paired-channel demos use a separate compact legend and cannot establish general capacity.
+
+Run `python tests/ring_preview.py` with Playwright, Chromium and PyMuPDF after rebuilding. It checks the editor PDF and a separate renderer fixture with two process handoffs. Direct handoffs are tested outside the DSL event rules. The preview does not override model diagnostics.

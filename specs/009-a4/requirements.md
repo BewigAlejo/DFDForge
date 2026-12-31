@@ -11,3 +11,5 @@ A4-04. Compare synthetic 30, 40 and 50 event graphs with canonical routing, incl
 A4-05. Preview the current editor geometry without changing views. Report predicted print size, collisions and crossings. Flag truncated labels and low legibility. Keep the current model intact on cancel. Distinguish diagnostic printing from acceptance.
 
 A4-06. Compare full inline names with explicit legend codes for repeated sensors and logs, plus a handoff between pairs of processes. Verify all endpoints, arrow counts, ink bounds and effective font size in the PDF. Keep a separate stress case with many-to-many interactions.
+
+A4-07. Add an opt-in preview for an existing DFD projection. Assign processes to sectors by connectivity, duplicate only external or storage occurrences, and label every arrow with an unambiguous legend code. Verify the complete directed edge multiset. Reject incomplete coverage, legend overflow, crossings, overlaps and short routes before printing. A failed search describes a candidate, not the graph's planarity. Preserve the existing draft preview.

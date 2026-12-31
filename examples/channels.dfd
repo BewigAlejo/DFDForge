@@ -1,0 +1,15 @@
+system "Sensor network"
+entity station "Weather station"
+store archive "Reading history"
+term reading = text
+term report = text
+event record on input "Record measurement"
+event compare at "10:00 UTC" "Compare readings"
+event publish at "11:00 UTC" "Publish summary"
+flow input station -> record : reading
+flow previous archive -> record : reading
+flow save record -> archive : reading
+flow recent archive -> compare : reading
+flow result compare -> archive : report
+flow latest archive -> publish : report
+flow output publish -> station : report

@@ -1,7 +1,7 @@
 // Assemble only the known local modules, without external tooling.
 import {readFileSync,writeFileSync} from 'node:fs'
 const read=file=>readFileSync(file,'utf8')
-const files=['packages/compiler.mjs','packages/views.mjs','packages/layout.mjs','packages/mermaid.mjs','apps/web/editor.mjs']
+const files=['packages/rings.mjs','packages/compiler.mjs','packages/views.mjs','packages/layout.mjs','packages/mermaid.mjs','apps/web/editor.mjs']
 const example=file=>JSON.stringify(read('examples/'+file+'.dfd')).replaceAll('<','\\u003c')
 const code=files.map(read).join('\n').replace(/^import .*$/gm,'')
   .replace(/^export /gm,'').replace(/^const suppliesText=await .*$/m,()=> 'const suppliesText='+example('supplies'))

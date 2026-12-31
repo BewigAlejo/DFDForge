@@ -1,3 +1,4 @@
+import {ringPlan,ringSvg} from '../../packages/rings.mjs'
 import {toMermaid} from '../../packages/mermaid.mjs'
 import {analyze} from '../../packages/views.mjs'
 import {layout,hybrid} from '../../packages/layout.mjs'
@@ -56,7 +57,7 @@ function invalidate(){
   status('pending',source.value.trim()?tr('Analyze changes','Analizar cambios'):tr('Empty source','Fuente vacía'))
   $('tableTitle').textContent=tr(...labels.tableTitle)
   for(const id of ['legend','issues','canvas','data','scope','ids']) $(id).replaceChildren()
-  for(const id of ['json','mmd','svg','a4','back','view','less','more']) $(id).disabled=true
+  for(const id of ['json','mmd','svg','a4','rings','back','view','less','more']) $(id).disabled=true
   historyStack.length=0
 }
 const columnES={source:'origen',target:'destino',term:'término',line:'línea',mode:'modo',condition:'condición',
@@ -201,6 +202,7 @@ function render(){
     if(g.flows.length<=500&&g.nodes.length<=300){
       $('modes').hidden=key!=='preliminary'&&!key.startsWith('detail/')
       geometry=!$('modes').hidden&&$('aliases').checked?hybrid(g):layout(g)
+      $('rings').hidden=key==='modules'
       $('paging').hidden=!geometry.blocks
       $('legend').textContent=geometry.blocks?
         tr('Repeat i/n = same canonical ID. Extra occurrences: ','Copia i/n = mismo ID canónico. Apariciones adicionales: ')+geometry.copies+
@@ -223,7 +225,7 @@ function render(){
         tr('Review responsibilities and shared state','Revisar responsabilidades y estado compartido')
     }
   }
-  for(const id of ['svg','a4','less','more']) $(id).disabled=!image
+  for(const id of ['svg','a4','rings','less','more']) $(id).disabled=!image
 }
 function run(){
   const previous=view.value
@@ -306,15 +308,19 @@ $('save').onclick=()=>{
 }
 $('mmd').onclick=()=>download('mmd',toMermaid(result,view.value))
 $('json').onclick=()=>download('json',JSON.stringify(result,null,2))
-$('a4').onclick=()=>{
+$('rings').onclick=()=>previewA4(true)
+$('a4').onclick=()=>previewA4(false)
+function previewA4(rings){
+  const plan=rings?ringPlan(result.views[view.value]):null
+  if(rings&&!plan.ok){alert('A4 / '+plan.reason);return}
   if(!geometry)return
   const preview=window.open('','_blank')
   if(!preview){alert(tr('Allow the preview window','Permita abrir la vista previa'));return}
   preview.opener=null
-  const doc=preview.document, full=renderSvg(geometry)
+  const doc=preview.document, full=rings?ringSvg(plan):renderSvg(geometry)
   doc.title='DFDForge / A4'
   const style=doc.createElement('style')
-  style.textContent='@page{size:297mm 210mm;margin:0}body{margin:0;background:#e1ebef;font:16px system-ui}header{padding:12px;color:#142d42}button{padding:8px;margin-right:10px}main{background:white;box-sizing:border-box;width:297mm;height:210mm;padding:10mm}svg{display:block;width:277mm;height:190mm}@media print{header{display:none}}'
+  style.textContent='@page{size:297mm 210mm;margin:0}body{margin:0;background:#e1ebef;font:16px system-ui}header{padding:12px;color:#142d42}button{padding:8px;margin-right:10px}main{background:white;box-sizing:border-box;width:297mm;height:210mm;padding:10mm}svg{display:block;width:277mm;height:190mm}@media print{header{display:none}main,body{background:transparent}}'
   doc.head.append(style)
   const bar=doc.createElement('header'), sheet=doc.createElement('main'), print=doc.createElement('button')
   print.textContent=tr('Print draft / PDF','Imprimir borrador / PDF')
@@ -329,6 +335,19 @@ $('a4').onclick=()=>{
     (shortened?tr(' · Possible abbreviation',' · Posible abreviatura'):''))
   sheet.append(full)
   doc.body.append(bar,sheet)
+  if(rings){
+    const overflow=[...full.querySelectorAll('text')].some(t=>{
+      const b=t.getBBox()
+      return b.x<0||b.x+b.width>276||b.y<0||b.y+b.height>190
+    })
+    if(overflow){
+      sheet.remove()
+      bar.textContent=tr('A4 failed: legend overflow','A4: leyenda demasiado larga')
+    }else{
+      print.textContent=tr('Print rings / PDF','Imprimir anillos / PDF')
+      bar.replaceChildren(print,' A4 / 9.21 pt / '+plan.routes.length+tr(' flows',' flujos'))
+    }
+  }
 }
 $('svg').onclick=()=>{
   const full=renderSvg(geometry)

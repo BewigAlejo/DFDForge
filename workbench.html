@@ -56,7 +56,7 @@ header :focus-visible{outline-color:#72e8ce}
 <button id="fresh">New</button><button id="open">Open</button>
 <input id="file" type="file" accept=".dfd,.txt,text/plain" hidden>
 <button id="undo">Undo</button><button id="redo">Redo</button>
-<button id="run" aria-keyshortcuts="Control+Enter Meta+Enter">Analyze</button><button id="tutorial">Guided tour</button><button id="demo">50 events</button><button id="design">Design example</button><button id="save" aria-keyshortcuts="Control+S Meta+S">Source ↓</button><button id="json">JSON ↓</button><button id="a4">A4 / PDF</button><button id="svg">SVG ↓</button><button id="mmd">Mermaid ↓</button></nav>
+<button id="run" aria-keyshortcuts="Control+Enter Meta+Enter">Analyze</button><button id="tutorial">Guided tour</button><button id="demo">50 events</button><button id="design">Design example</button><button id="save" aria-keyshortcuts="Control+S Meta+S">Source ↓</button><button id="json">JSON ↓</button><button id="rings">A4 / Rings</button><button id="a4">A4 / PDF</button><button id="svg">SVG ↓</button><button id="mmd">Mermaid ↓</button></nav>
 <div id="statusLine"><span id="status" role="status"></span><span id="projection"></span></div>
 <div id="lesson" class="row" hidden><span id="stepText" aria-live="polite"></span>
 <button id="previous">Previous</button><button id="next">Next</button><button id="stop">Exit tour</button></div>
@@ -83,6 +83,161 @@ header :focus-visible{outline-color:#72e8ce}
 <details open><summary id="tableTitle">Flow table</summary><div id="data"></div></details></section>
 </main>
 <script type="module">
+// Physical units in millimetres. Never mutate or merge canonical nodes or flows.
+function ringPlan(graph){
+  let best
+  for(const angle of [0,.15,-.15,.35,-.35,.55,.8,1.1]){
+    const candidate=ringCandidate(graph,angle)
+    if(candidate.ok||!candidate.routes&&angle===0&&candidate.reason.startsWith('Legend'))return candidate
+    if(!best||candidate.routes&&(!best.routes||candidate.crossings+candidate.overlaps<best.crossings+best.overlaps))best=candidate
+  }
+  return best
+}
+function ringCandidate({nodes,flows},rotation){
+  const by=new Map(nodes.map(n=>[n.id,n]))
+  const local=n=>['entity','store'].includes(n.kind)
+  const tasks=nodes.filter(n=>!local(n))
+  const fail=reason=>({ok:false,reason})
+  if(!tasks.length||tasks.some(n=>!['event','process','system','group','step'].includes(n.kind)))
+    return fail('Unsupported projection')
+  if(nodes.length+flows.length>34)return fail('Legend exceeds 34 rows at 9 pt')
+  if(by.size!==nodes.length||new Set(flows.map(f=>f.id)).size!==flows.length)
+    return fail('Duplicate IDs')
+  const incident=new Map(nodes.map(n=>[n.id,[]]))
+  for(const f of flows){
+    const a=by.get(f.source),b=by.get(f.target)
+    if(!a||!b||a===b||local(a)&&local(b))return fail('Unsupported endpoints')
+    incident.get(a.id).push(b.id)
+    incident.get(b.id).push(a.id)
+  }
+  const order=[],remaining=new Set(tasks.map(n=>n.id))
+  const degree=id=>incident.get(id).filter(x=>remaining.has(x)).length
+  while(remaining.size){
+    const last=order.at(-1)
+    const score=id=>100*(incident.get(id).includes(last)?1:0)+degree(id)
+    const id=[...remaining].sort((a,b)=>score(b)-score(a))[0]
+    order.push(id)
+    remaining.delete(id)
+  }
+  const shapes=[],pairs=[],seen=new Set(),positions=new Map()
+  const legend=nodes.map((n,i)=>'N'+(i+1)+'   '+n.id+' / '+n.label)
+  const add=(node,angle,r)=>{
+    const s={node,x:94+r*Math.cos(angle),y:95+r*Math.sin(angle),
+      code:'N'+(nodes.indexOf(node)+1),copy:seen.has(node.id)}
+    shapes.push(s)
+    seen.add(node.id)
+    return s
+  }
+  const step=2*Math.PI/order.length
+  order.forEach((id,i)=>{
+    const angle=i*step-Math.PI/2+rotation
+    const p=add(by.get(id),angle,57)
+    positions.set(id,p)
+    for(const kind of ['entity','store']){
+      const links=flows.filter(f=>(f.source===id&&by.get(f.target).kind===kind)||
+        (f.target===id&&by.get(f.source).kind===kind))
+      links.forEach((f,j)=>{
+        const offset=(j-(links.length-1)/2)*Math.min(kind==='store' ? .72 : .32,step*.9/links.length)
+        const q=add(by.get(f.source===id?f.target:f.source),angle+offset,kind==='store'?29:86)
+        pairs.push(f.source===id?[f,p,q]:[f,q,p])
+      })
+    }
+  })
+  if(seen.size!==nodes.length)return fail('Isolated external symbol')
+  for(const f of flows){
+    legend.push('F'+(flows.indexOf(f)+1)+'   '+f.id+' / '+f.term)
+    if(positions.has(f.source)&&positions.has(f.target))
+      pairs.push([f,positions.get(f.source),positions.get(f.target)])
+  }
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+  const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t})
+  function port(a,b){
+    const dx=(b.x-a.x)/7,dy=(b.y-a.y)/5
+    if(a.node.kind==='store'&&Math.abs(dx)>Math.abs(dy))
+      return {x:a.x+Math.sign(dx)*7,y:a.y}
+    return mix(a,b,1/(local(a.node)?Math.max(Math.abs(dx),Math.abs(dy)):Math.hypot(dx,dy)))
+  }
+  const boxes=shapes.map(s=>({...s,w:7.3,h:5.3,owner:s}))
+  const hits=(a,b)=>Math.abs(a.x-b.x)<a.w+b.w&&Math.abs(a.y-b.y)<a.h+b.h
+  if(boxes.some((b,i)=>boxes.slice(0,i).some(a=>hits(a,b))))return fail('Symbol overlap')
+  const side=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
+  function touches([a,b],[c,d]){
+    for(const k of ['x','y'])if(Math.min(a[k],b[k])>Math.max(c[k],d[k])+.01||
+      Math.min(c[k],d[k])>Math.max(a[k],b[k])+.01)return false
+    return side(a,b,c)*side(a,b,d)<=1e-6&&side(c,d,a)*side(c,d,b)<=1e-6
+  }
+  function clips([a,b],r){
+    return Math.abs((a.x+b.x)/2-r.x)<=r.w+Math.abs(a.x-b.x)/2&&
+      Math.abs((a.y+b.y)/2-r.y)<=r.h+Math.abs(a.y-b.y)/2&&
+      Math.abs(side(a,b,r))<=r.w*Math.abs(a.y-b.y)+r.h*Math.abs(a.x-b.x)
+  }
+  const routes=[],segments=[]
+  let crossings=0,overlaps=0
+  for(const [f,a,b] of pairs){
+    let best
+    for(const lane of local(a.node)||local(b.node)?[0]:[0,10,-10,19,-19,30,-30]){
+      const m=mix(a,b,.5),d=dist(a,b)
+      m.x+=lane*(a.y-b.y)/d
+      m.y+=lane*(b.x-a.x)/d
+      if(m.x<7||m.x>181||m.y<5||m.y>185)continue
+      const u=port(a,m),v=port(b,m)
+      if(!lane)Object.assign(m,mix(u,v,.5))
+      if(dist(u,m)<7||dist(v,m)<7||d<14)continue
+      const edges=[[u,m],[m,v]],label={...m,w:4.2,h:2.4}
+      const cross=edges.reduce((n,e)=>n+segments.filter(s=>touches(e,s)).length,0)
+      const conflict=boxes.filter(r=>hits(label,r)).length+
+        segments.filter(s=>clips(s,label)).length+
+        edges.reduce((n,e)=>n+boxes.filter(r=>r.owner!==a&&r.owner!==b&&clips(e,r)).length,0)
+      const score=cross+conflict
+      if(!best||score<best.score)best={score,cross,conflict,edges,label,u,m,v}
+      if(!score)break
+    }
+    if(!best)return fail('Insufficient arrow or label clearance: '+f.id)
+    crossings+=best.cross
+    overlaps+=best.conflict
+    segments.push(...best.edges)
+    boxes.push(best.label)
+    routes.push({flow:f,source:a.node.id,target:b.node.id,code:'F'+(flows.indexOf(f)+1),...best})
+  }
+  const ok=!crossings&&!overlaps&&routes.length===flows.length
+  return {ok,reason:ok?'':crossings+' intersections, '+overlaps+' conflicts',crossings,overlaps,shapes,routes,legend}
+}
+
+function ringSvg(plan){
+  if(!plan.ok)throw Error(plan.reason)
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('viewBox','0 0 277 190')
+  const add=(tag,attrs,text)=>{
+    const el=document.createElementNS(svg.namespaceURI,tag)
+    for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v)
+    if(text!==undefined)el.textContent=text
+    svg.append(el)
+    return el
+  }
+  const label=(x,y,s,anchor='middle')=>add('text',{x,y,'text-anchor':anchor,'font-size':3.25,'font-family':'Arial',fill:'#102d42'},s)
+  const pen={stroke:'#184666','stroke-width':.3,fill:'none'}
+  for(const {x,y,node,code,copy} of plan.shapes){
+    const attrs={...pen,'data-ref':node.id}
+    if(node.kind==='store')add('path',{...attrs,d:'M'+(x-7)+' '+(y-5)+'h14m-14 10h14'})
+    else if(node.kind==='entity')add('rect',{...attrs,x:x-7,y:y-5,width:14,height:10})
+    else add('ellipse',{...attrs,cx:x,cy:y,rx:7,ry:5})
+    if(copy)add('path',{...pen,d:'M'+(x+4)+' '+(y-5)+'l3 2.5'})
+    label(x,y+1.1,code)
+  }
+  for(const {flow,u,m,v,code} of plan.routes){
+    const angle=Math.atan2(v.y-m.y,v.x-m.x)*180/Math.PI
+    add('polyline',{...pen,points:[u,m,v].map(p=>p.x+','+p.y).join(' '),'data-flow':flow.id})
+    add('path',{d:'M0 0l-1.8 -.8v1.6Z',fill:pen.stroke,transform:'translate('+v.x+' '+v.y+') rotate('+angle+')'})
+    add('rect',{x:m.x-3.4,y:m.y-2.1,width:6.8,height:4.2,fill:'white'})
+    label(m.x,m.y+1.1,code)
+  }
+  label(190,7,'DFDForge / A4','start')
+  label(190,13,'N = ID / label     F = ID / term','start')
+  label(190,19,'Diagonal = visual copy','start')
+  plan.legend.forEach((s,i)=>label(190,26+i*4.8,s,'start'))
+  return svg
+}
+
 const forms = {
   split:'i i i i *',
   system:'q', entity:'iq', store:'iq', term:'i = i *', event:'i mode arg q',
@@ -847,6 +1002,7 @@ function toMermaid(model,key){
 
 
 
+
 const $=id=>document.getElementById(id)
 const source=$('source'), view=$('view'), canvas=$('canvas')
 let result, image, zoom=1, dirty=true
@@ -902,7 +1058,7 @@ function invalidate(){
   status('pending',source.value.trim()?tr('Analyze changes','Analizar cambios'):tr('Empty source','Fuente vacía'))
   $('tableTitle').textContent=tr(...labels.tableTitle)
   for(const id of ['legend','issues','canvas','data','scope','ids']) $(id).replaceChildren()
-  for(const id of ['json','mmd','svg','a4','back','view','less','more']) $(id).disabled=true
+  for(const id of ['json','mmd','svg','a4','rings','back','view','less','more']) $(id).disabled=true
   historyStack.length=0
 }
 const columnES={source:'origen',target:'destino',term:'término',line:'línea',mode:'modo',condition:'condición',
@@ -1047,6 +1203,7 @@ function render(){
     if(g.flows.length<=500&&g.nodes.length<=300){
       $('modes').hidden=key!=='preliminary'&&!key.startsWith('detail/')
       geometry=!$('modes').hidden&&$('aliases').checked?hybrid(g):layout(g)
+      $('rings').hidden=key==='modules'
       $('paging').hidden=!geometry.blocks
       $('legend').textContent=geometry.blocks?
         tr('Repeat i/n = same canonical ID. Extra occurrences: ','Copia i/n = mismo ID canónico. Apariciones adicionales: ')+geometry.copies+
@@ -1069,7 +1226,7 @@ function render(){
         tr('Review responsibilities and shared state','Revisar responsabilidades y estado compartido')
     }
   }
-  for(const id of ['svg','a4','less','more']) $(id).disabled=!image
+  for(const id of ['svg','a4','rings','less','more']) $(id).disabled=!image
 }
 function run(){
   const previous=view.value
@@ -1152,15 +1309,19 @@ $('save').onclick=()=>{
 }
 $('mmd').onclick=()=>download('mmd',toMermaid(result,view.value))
 $('json').onclick=()=>download('json',JSON.stringify(result,null,2))
-$('a4').onclick=()=>{
+$('rings').onclick=()=>previewA4(true)
+$('a4').onclick=()=>previewA4(false)
+function previewA4(rings){
+  const plan=rings?ringPlan(result.views[view.value]):null
+  if(rings&&!plan.ok){alert('A4 / '+plan.reason);return}
   if(!geometry)return
   const preview=window.open('','_blank')
   if(!preview){alert(tr('Allow the preview window','Permita abrir la vista previa'));return}
   preview.opener=null
-  const doc=preview.document, full=renderSvg(geometry)
+  const doc=preview.document, full=rings?ringSvg(plan):renderSvg(geometry)
   doc.title='DFDForge / A4'
   const style=doc.createElement('style')
-  style.textContent='@page{size:297mm 210mm;margin:0}body{margin:0;background:#e1ebef;font:16px system-ui}header{padding:12px;color:#142d42}button{padding:8px;margin-right:10px}main{background:white;box-sizing:border-box;width:297mm;height:210mm;padding:10mm}svg{display:block;width:277mm;height:190mm}@media print{header{display:none}}'
+  style.textContent='@page{size:297mm 210mm;margin:0}body{margin:0;background:#e1ebef;font:16px system-ui}header{padding:12px;color:#142d42}button{padding:8px;margin-right:10px}main{background:white;box-sizing:border-box;width:297mm;height:210mm;padding:10mm}svg{display:block;width:277mm;height:190mm}@media print{header{display:none}main,body{background:transparent}}'
   doc.head.append(style)
   const bar=doc.createElement('header'), sheet=doc.createElement('main'), print=doc.createElement('button')
   print.textContent=tr('Print draft / PDF','Imprimir borrador / PDF')
@@ -1175,6 +1336,19 @@ $('a4').onclick=()=>{
     (shortened?tr(' · Possible abbreviation',' · Posible abreviatura'):''))
   sheet.append(full)
   doc.body.append(bar,sheet)
+  if(rings){
+    const overflow=[...full.querySelectorAll('text')].some(t=>{
+      const b=t.getBBox()
+      return b.x<0||b.x+b.width>276||b.y<0||b.y+b.height>190
+    })
+    if(overflow){
+      sheet.remove()
+      bar.textContent=tr('A4 failed: legend overflow','A4: leyenda demasiado larga')
+    }else{
+      print.textContent=tr('Print rings / PDF','Imprimir anillos / PDF')
+      bar.replaceChildren(print,' A4 / 9.21 pt / '+plan.routes.length+tr(' flows',' flujos'))
+    }
+  }
 }
 $('svg').onclick=()=>{
   const full=renderSvg(geometry)
