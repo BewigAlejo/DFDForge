@@ -110,3 +110,7 @@ Consultá los [criterios de revisión](specs/013-taller/niveles.md) y la [especi
 En el taller, abrí **Colores de flujos y posición de símbolos**. Elegí colores para las cuatro direcciones de intercambio o usá **Todo negro**. El color de rama se conserva aparte. Activá **Mover símbolos** para arrastrar en la vista con nombres. Corregí los conflictos antes de exportar. **Automático** restablece la distribución de esa vista. Guardá el proyecto para conservar las posiciones.
 
 El preliminar de Mantenimiento cabe en A4 con tres anillos concéntricos. Compras usa un SVG ampliado. Para obtener una hoja impresa de Compras, activá **Usar alternativa A4 si los anillos no caben**. Esa opción admite bandas. Consultá la [evidencia geométrica](specs/013-taller/anillos.md).
+
+### Diagrama de estructura desde una explosión
+
+En el taller, abrí **Ramas y revisión por nivel → Estructura de programa**. Probá **Abrir ejemplo de informe** para ver un árbol con llamadas declaradas o **Probar selección de devoluciones** para generar un primer corte. Revisá invocadores, cuplas y clústeres antes de confirmar con un motivo. El primer corte diferencia las propuestas de las decisiones de la fuente. Podés exportar SVG, imprimir en PDF y guardar la revisión en el proyecto. Consultá los [criterios y límites del generador](specs/014-estructura/primer-corte.md).

@@ -147,6 +147,7 @@
    }
  },true)
  function reset(){
+   controlDesigns.clear()
    positions.clear();past=[];future=[];drag=null
    state=null
    prior=[]
@@ -167,6 +168,7 @@
    const tree=$('tree'),list=$('changes')
    const draft=$('draft')
    draft.replaceChildren()
+   $('controlEditor').replaceChildren()
    tree.replaceChildren()
    list.replaceChildren()
    if(!result?.ir||dirty){
@@ -174,8 +176,9 @@
      return
    }
    if(view.value.startsWith('detail/')){
+     showControl(view.value.slice(7),$('controlEditor'))
      const proposal=structureDraft(result,view.value.slice(7))
-     if(!proposal.ok)element(draft,'p',proposal.reason)
+     if(!proposal.ok)element(draft,'p','Árbol declarado en la fuente · '+proposal.reason+'. El primer corte se revisa arriba.')
      else{
        for(const c of proposal.choices){
          element(draft,'p',c.kind==='transform'?'Transformación · '+[c.input,c.center,c.output].join(' → '):'Transacción · '+c.selector+' · '+c.criterion)
@@ -265,6 +268,11 @@
    if(changes.length)$('reviewBox').open=true
    element(list,'p',state.log.length+' decisiones registradas.')
  }
+ $('returnExample').onclick=()=>{
+   businessCase(returnExample,'detail/devolver')
+   $('reviewBox').open=true
+   $('structurePanel').open=true
+ }
  $('reportExample').onclick=()=>{
    businessCase(reportExample,'detail/informar')
    $('reviewBox').open=true
@@ -274,7 +282,7 @@
  $('undoDecision').onclick=()=>{if(prior.length&&!dirty){state=prior.pop();review()}}
  $('projectSave').onclick=()=>{
    if(dirty||!result.ir)return alert('Analizá el modelo primero.')
-   download('proyecto.json',JSON.stringify({schema:1,positions:[...positions],inks,source:source.value,state,colors:[...colors],mono:$('mono').checked}))
+   download('proyecto.json',JSON.stringify({schema:1,designs:[...controlDesigns],positions:[...positions],inks,source:source.value,state,colors:[...colors],mono:$('mono').checked}))
  }
  $('projectLoad').onclick=()=>$('projectInput').click()
  $('projectInput').onchange=async e=>{
@@ -295,6 +303,7 @@
      const saved=new Map(data.positions||[])
      for(const arr of saved.values())if(!Array.isArray(arr)||arr.some(v=>!Array.isArray(v)||!Number.isFinite(v[1])||!Number.isFinite(v[2])))throw Error()
      installText(data.source)
+     for(const [id,d] of data.designs||[])controlDesigns.set(id,d)
      positions=saved
      if(Array.isArray(data.inks)&&data.inks.every(c=>c===null||validInk(c))){inks=data.inks;applyInks(false)}
      state=data.state

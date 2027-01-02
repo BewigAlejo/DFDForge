@@ -34,9 +34,18 @@
 <input type="file" hidden id="projectInput" accept=".json">
 <button id="undoDecision">Deshacer decisión</button><button id="reportChanges">Informe de cambios</button></div>
 <details id="structurePanel"><summary>Estructura de programa · revisión</summary>
-<button id="reportExample">Abrir ejemplo de informe</button>
+<button id="reportExample">Abrir ejemplo de informe</button> <button id="returnExample">Probar selección de devoluciones</button>
 <p>Elegí una explosión para revisar llamadas declaradas. El árbol indica control, no orden temporal. Los retornos y las señales de control requieren revisión.</p>
-<div id="draft" style="overflow:auto"></div></details>
+<style>
+#controlChart{overflow:auto;max-height:65vh;border:1px solid #d4e0ea;border-radius:9px;background:white}
+#controlChart svg{width:100%;height:auto;display:block}
+#structurePanel summary{padding:9px;cursor:pointer;color:#075955}
+#controlEditor{padding:8px}
+#controlEditor input{max-width:100%}
+#controlEditor .moduleLine{background:#edf5f6;padding:9px}
+#controlEditor .pairLine{padding:7px 16px}
+#controlEditor .designError{color:#992d18}
+</style><div id="controlEditor"></div><div id="draft"  style="overflow:auto"></div></details>
 <div id="reviewGrid"><section><h2>Figura 0 y explosiones</h2><div id="tree"></div></section>
 <section><h2>Propuestas de la fuente</h2><div id="changes"></div></section></div>
 </details>

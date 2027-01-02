@@ -1,0 +1,28 @@
+system "Devoluciones de envases"
+entity operador "Operador"
+store movimientos "Movimientos"
+term lote = text
+term unidades = number
+term motivo = text
+term solicitud = record lote unidades
+term comprobante = record lote unidades
+term observacion = record lote motivo
+event devolver on ingreso "Resolver devolución"
+flow ingreso operador -> devolver : solicitud "solicitud de devolución"
+flow anterior movimientos -> devolver : comprobante "entrega registrada"
+flow asiento devolver -> movimientos : comprobante "devolución aceptada"
+flow recibo devolver -> operador : comprobante "recibo de devolución"
+flow aviso devolver -> operador : observacion "motivo de rechazo"
+step verificar devolver "Verificar saldo de envases"
+step acreditar devolver "Registrar devolución"
+step observar devolver "Informar rechazo"
+link entrada devolver operador -> verificar : solicitud "solicitud de devolución"
+link entrega devolver movimientos -> verificar : comprobante "entrega registrada"
+link autorizada devolver verificar -> acreditar : comprobante "unidades admitidas"
+link impedimento devolver verificar -> observar : observacion "diferencia detectada"
+link alta devolver acreditar -> movimientos : comprobante "devolución aceptada"
+link salida devolver acreditar -> operador : comprobante "recibo de devolución"
+link rechazo devolver observar -> operador : observacion "motivo de rechazo"
+dispatch clase devolver verificar "Saldo del lote" "Solo se acreditan unidades pendientes de devolución."
+branch disponible clase acreditar "Saldo suficiente"
+branch excedente clase observar "Excede saldo"
