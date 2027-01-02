@@ -130,8 +130,10 @@ En una página existente usá **Fijar en esta página** antes de añadir el sigu
 
 El [sistema de diseño v1.0](../specs/015-interfaz/DFDForge-Design-System-v1.0.md) fija la identidad Forest Graphite. El [plan y la auditoría](../specs/015-interfaz/plan.md) separan las decisiones aprobadas del estado de implementación.
 
-### Probar la portada local
+### Probar la aplicación local
 
-Con las dependencias instaladas mediante `npm ci --ignore-scripts --omit=optional`, ejecutá `npm run build:forest` y abrí `out/DFDForge-Forest.html` con doble clic. El archivo conserva el compilador y el editor PDF. El logo permite volver al inicio. El buscador contempla categorías, alias y acentos. Probá «jerarquía» o «rotar». El selector de tema se aplica a la portada y su barra. Los espacios de trabajo conservan por ahora la interfaz anterior y las preferencias actuales de exportación.
+Con las dependencias instaladas mediante `npm ci --ignore-scripts --omit=optional`, ejecutá `npm run build:forest` y abrí `out/DFDForge-Forest.html` con doble clic. El archivo conserva el compilador y el editor PDF. El logo permite volver al inicio. El buscador contempla categorías, alias y acentos. Probá «jerarquía» o «rotar». El tema se comparte entre Inicio, Guía, Studio y PDF. En Studio abrí Proyecto para cargar ejemplos o guardar el trabajo. Código alterna el editor. Ajustá el ancho con el separador o sus flechas de teclado. En Dibujo podés personalizar el diagrama. En Formatos podés activar el color de salida para ese proyecto. Por defecto se exporta en blanco y negro. Exportar DFD genera el SVG y la opción de insertar transfiere el diagrama al editor PDF.
+
+En pantallas pequeñas usá Páginas, Hoja y Edición para cambiar de panel en PDF. Trabajá sobre una copia y verificá las páginas antes de compartirlas. La [guía para IA](DFDForge-AI-Guide.md) se descarga desde Guía → Ejemplos → Usar DFDForge con IA. Revisá el modelo con los responsables del sistema antes de exportarlo.
 
 Las fuentes latinas IBM Plex Sans y JetBrains Mono se incluyen localmente mediante Fontsource 6.0.3, con sus avisos SIL OFL 1.1 integrados en el archivo generado. El enlace a GitHub requiere conexión solo si se decide abrirlo. Para validar la portada en Chrome local ejecutá `python tests/forest.py`. El archivo estable sigue disponible como `out/DFDForge-PDF.html`.

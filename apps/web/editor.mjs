@@ -102,6 +102,12 @@ function table(rows){
   }else t.textContent=tr('No entries','Sin registros')
   $('data').replaceChildren(t)
 }
+// The optional Forest presentation policy only receives detached output nodes.
+function outputCopy(svg){
+  const copy=svg.cloneNode(true)
+  globalThis.forestInk?.(copy)
+  return copy
+}
 function renderSvg(graph,preview=false){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   function add(name,attrs,text){
@@ -371,6 +377,7 @@ function previewA4(rings,separate=false){
     ' | A4 · 10 mm · '+pt.toFixed(2)+' pt · '+crossings+tr(' crossings',' cruces')+
     ' · '+(shared+nodeHits+labelHits+boxHits)+tr(' conflicts',' conflictos')+
     (shortened?tr(' · Possible abbreviation',' · Posible abreviatura'):''))
+  globalThis.forestInk?.(full)
   sheet.append(full)
   doc.body.append(bar,sheet)
   if(rings){
@@ -406,7 +413,7 @@ function previewA4(rings,separate=false){
 }
 $('svg').onclick=()=>{
   if(paper?.ok){
-    const full=paper.svg.cloneNode(true)
+    const full=outputCopy(paper.svg)
     full.setAttribute('width',full.viewBox.baseVal.width+'mm')
     full.setAttribute('height',full.viewBox.baseVal.height+'mm')
     download('svg',new XMLSerializer().serializeToString(full))
@@ -417,6 +424,7 @@ $('svg').onclick=()=>{
   const symbols=description.textContent
   description.textContent=viewName(view.value)+' · '+tr('Arrows carry ID / term. Repeated symbols share their canonical ID.','Flechas con ID / término. Los símbolos repetidos comparten ID canónico.')
   if(symbols)description.textContent+=' '+symbols
+  globalThis.forestInk?.(full)
   full.prepend(description)
   full.setAttribute('width',geometry.width)
   full.setAttribute('height',geometry.height)
@@ -874,7 +882,7 @@ function printNamed(plans,title,book=false){
   doc.body.append(bar)
   for(const [index,item] of plans.entries()){
     const sheet=doc.createElement('main')
-    const svg=item.svg.cloneNode(true)
+    const svg=outputCopy(item.svg)
     sheet.append(svg)
     doc.body.append(sheet)
     if(!inkFits(svg)){

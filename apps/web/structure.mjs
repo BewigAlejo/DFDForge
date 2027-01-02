@@ -153,7 +153,7 @@ function showControl(event,parent){
       }
       action(bar,'Exportar estructura SVG',()=>{
         if(globalThis.taller.pending())return alert('Revisá primero las diferencias de nivel.')
-        const copy=svg.cloneNode(true)
+        const copy=outputCopy(svg)
         copy.removeAttribute('style')
         download('estructura.svg',new XMLSerializer().serializeToString(copy))
       }).id='structureSvg'
@@ -161,7 +161,7 @@ function showControl(event,parent){
         if(globalThis.taller.pending())return alert('Revisá las diferencias de nivel.')
         const print=window.open('','_blank')
         if(!print)return alert('Permití abrir la vista de impresión.')
-        const copy=svg.cloneNode(true)
+        const copy=outputCopy(svg)
         copy.removeAttribute('style')
         const mm=Math.min(277/svg.viewBox.baseVal.width,190/svg.viewBox.baseVal.height)
         const pt=13*mm*72/25.4

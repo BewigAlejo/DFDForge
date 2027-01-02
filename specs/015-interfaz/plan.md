@@ -51,3 +51,5 @@ Se ensambló una entrada adicional con el motor estable. No se modificó el comp
 |UI-012|Pendiente el cambio de valores predeterminados de exportación académica. El tema solo afecta la portada y su barra.|
 
 Reanudar con componentes compartidos y la política de exportación antes de migrar paneles. No hay declaración de conformidad WCAG ni despliegue.
+
+La auditoría anterior describe el punto de partida. Consultar la [migración de Studio, Guía y PDF](migracion.md) para la verificación local posterior y la ayuda UI-013/014.

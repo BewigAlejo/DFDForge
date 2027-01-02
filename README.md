@@ -4,7 +4,7 @@
 
 DFDForge permite modelar sistemas de información, generar diagramas de flujo de datos (DFD) y preparar documentación en PDF. Los proyectos y documentos se procesan en el dispositivo.
 
-**Todo el frontend está en desarrollo y todavía no se desplegó.** La portada Forest Graphite se puede probar localmente. Studio y el editor PDF conservan por ahora la interfaz anterior.
+**Todo el frontend está en desarrollo y todavía no se desplegó.** La versión local de Forest Graphite reúne Inicio, Guía, Studio y PDF en un único archivo.
 
 ## Contribuciones
 
@@ -24,6 +24,8 @@ npm run build:forest
 ```
 
 Abrí `out/DFDForge-Forest.html` con doble clic. Elegí **Abrir Studio** para explorar un ejemplo o **Editar PDF** para trabajar sobre una copia de un documento. Una vez generado, el HTML funciona sin servidor ni conexión.
+
+En **Guía → Ejemplos → Usar DFDForge con IA** podés descargar la [guía para asistentes](docs/DFDForge-AI-Guide.md) y seguir los cinco pasos para convertir evidencia anonimizada en un borrador revisable. DFDForge no envía archivos a asistentes externos.
 
 ## Ejemplos
 

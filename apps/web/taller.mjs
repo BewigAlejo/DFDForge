@@ -40,7 +40,7 @@
  png.onclick=async()=>{
    const drawing=$('canvas').querySelector('svg')
    if(!drawing||dirty)return alert('Analizá primero el modelo.')
-   const clone=drawing.cloneNode(true),box=drawing.viewBox.baseVal
+   const clone=outputCopy(drawing),box=drawing.viewBox.baseVal
    const scale=Math.min(4096/Math.max(box.width,box.height),2048/box.width)
    const surface=document.createElement('canvas')
    for(const dim of ['width','height']){

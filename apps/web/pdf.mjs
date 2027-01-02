@@ -106,7 +106,7 @@
   function openAssembly(insert){
     const canUse=paper?.ok&&!dirty&&!$('compose').disabled&&!globalThis.taller?.pending()
     layer.querySelector('[value="dfd"]').disabled=!canUse
-    baseDiagram=canUse?paper.svg.cloneNode(true):{viewBox:{baseVal:{width:277,height:190}}}
+    baseDiagram=canUse?outputCopy(paper.svg):{viewBox:{baseVal:{width:277,height:190}}}
     if(!original){resetPdf();$('pdfFile').value=''}
     if(insert)layer.value='dfd'
     else if(!original||(!canUse&&layer.value==='dfd'))layer.value='none'

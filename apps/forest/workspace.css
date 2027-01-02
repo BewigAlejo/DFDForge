@@ -1,0 +1,206 @@
+/* Shared presentation. Leave artwork and page pixels independent of the theme. */
+body,#engine,#assembly{color:var(--fg-text-primary);background:var(--fg-background);font:400 15px/1.5 'IBM Plex Sans',sans-serif;color-scheme:dark}
+[data-forest=light] body,[data-forest=light] #engine,[data-forest=light] #assembly{color-scheme:light}
+#forest [hidden],#engine [hidden],#assembly [hidden]{display:none!important}
+#forest #tabs{background:none;padding:0;display:flex;gap:4px}
+#forest #tabs button{border-radius:8px}
+#forest #tabs button[aria-current=true]{background:var(--fg-surface);border:1px solid var(--fg-control-border);color:var(--fg-accent-readable)}
+#forest:has(#fgHome[hidden]) .fg-nav{padding:8px 20px;gap:12px}
+#engine :is(button,input,textarea,select),#assembly :is(button,input,select),#forest #tabs button{
+ min-height:44px;max-width:100%;min-width:0;padding:8px 12px;color:var(--fg-text-primary);border:1px solid var(--fg-control-border);border-radius:8px;background:var(--fg-surface);font:500 14px/1.45 'IBM Plex Sans',sans-serif;transition:background .15s,border-color .15s,transform .15s}
+#engine :is(button,select),#assembly :is(button,select){cursor:pointer}
+#engine :is(button,select):not(:disabled):hover,#assembly :is(button,select):not(:disabled):hover{background:var(--fg-border-subtle);border-color:var(--fg-focus-ring)}
+#engine button:active,#assembly button:active{transform:scale(.98)}
+#engine :is(input,button,select):disabled,#assembly :is(input,button,select):disabled{opacity:.52;cursor:default}
+#engine :focus-visible,#assembly :focus-visible{outline:2px solid var(--fg-focus-ring);outline-offset:2px}
+#engine :is(#run,#exportDfd),#assembly :is(#pdfSave,.fg-empty button){background:var(--fg-action-background);color:var(--fg-action-foreground);font-weight:600}
+#engine :is(#run,#exportDfd):enabled:hover,#assembly :is(#pdfSave,.fg-empty button):enabled:hover{background:var(--fg-action-background);border-color:var(--fg-action-foreground)}
+#engine :is(h2,summary,label),#assembly :is(h2,summary,label){color:var(--fg-text-primary);font-size:14px;font-weight:600}
+#engine summary,#assembly summary{min-height:44px;padding:11px 4px;line-height:22px;cursor:pointer}
+#engine :is(section,article,#reviewBox,#learn,#lesson,#wizard,#visual,#paperNotice,#extraTools,#statusLine),#assembly :is(aside,.head){background:var(--fg-surface);color:var(--fg-text-primary);border:1px solid var(--fg-border-subtle);border-radius:8px}
+#engine :is(small,p,#fileState,#projection,#scope,#legend,#preview),#assembly :is(p,small){color:var(--fg-text-secondary);font-size:14px;overflow-wrap:anywhere}
+#engine :is(#issues button,#pending:not(:empty),.designError),#assembly :is([data-error=true],#dropSheet){color:var(--fg-danger)}
+#engine :is(#reviewBox,#visual,#wizard,#paperNotice) :is(input[type=color],input[type=checkbox]){width:44px;height:44px;vertical-align:middle;accent-color:var(--fg-accent-readable);padding:4px}
+#engine #issues button{width:100%}
+#engine #workspace{max-width:1920px;margin:auto;padding:12px 20px 24px}
+#workspace nav,.fg-row,.fg-options{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#engine #workspace nav{padding:0;background:none;border:0}
+#fgProject summary,#engine nav summary,#fgFind summary{font-weight:500;padding-inline:12px}
+#engine nav .fg-panel{border:1px solid var(--fg-border-subtle);background:var(--fg-surface);padding:0;border-radius:8px;margin:0}
+#engine nav .fg-panel[open]{order:5;width:100%;display:block;padding:0 12px 12px}
+#engine nav .fg-panel[open] :is(button,select){margin:4px}
+#engine #business{display:inline-flex;flex-wrap:wrap}
+#engine #exportDfd{margin-left:auto}
+#engine #statusLine{display:flex;flex-wrap:wrap;gap:8px 16px;padding:8px 0;border:none;background:none;font-size:14px;margin:4px 0}
+#engine #status{color:var(--fg-success);background:none}
+#engine #status:not([data-state=ok]){color:var(--fg-text-primary)}
+#engine .fg-options{margin-bottom:12px;align-items:start}
+#engine .fg-options>details{margin:0!important;padding:0 12px;min-width:0;max-width:100%}
+#engine .fg-options>details[open]{width:100%;order:1;padding-bottom:12px}
+#engine .fg-options>details>summary{font-weight:500}
+#engine #pending{color:var(--fg-text-secondary);font-weight:400}
+#engine .fg-options>details:not([open]) #pending{font-size:0}
+#engine #workspace main{padding:0;display:grid;grid-template-columns:var(--fg-width) 16px minmax(0,1fr);gap:0}
+#workspace main>section{padding:16px;min-width:0}
+#workspace main>section>.fg-row:first-child{justify-content:space-between}
+#workspace main .fg-history button:not(#run){border-color:transparent;padding:8px}
+#engine #fileState{margin:4px 0 8px}
+#fgSource{display:flex;flex-direction:column}
+#fgSource>details{order:4}
+#engine #workspace main:is(.wide,.fg-collapse){grid-template-columns:minmax(0,1fr)}
+#engine main:is(.wide,.fg-collapse)>:is(#fgSource,.fg-divider){display:none}
+.fg-divider{cursor:col-resize;touch-action:none;display:grid;place-items:center}
+.fg-divider:after{content:'';display:block;width:4px;height:44px;background:var(--fg-control-border);border-radius:4px}
+.fg-view{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#engine #view{flex:1;min-width:min(180px,100%);text-overflow:ellipsis}
+.fg-zoom button,#assembly .fg-pdfzoom button{min-width:44px}
+#engine .fg-zoom{gap:4px}
+#engine #canvas{background:var(--fg-action-foreground);border:1px solid var(--fg-border-subtle);border-radius:8px;height:56vh;max-height:none;min-height:300px;overflow:auto}
+#engine #canvas svg{margin:auto}
+#engine #canvas.fg-grid{background-image:radial-gradient(var(--fg-control-border) .6px,transparent .7px);background-size:16px 16px}
+#engine #canvas[data-placeholder]:before{color:var(--fg-action-background)}
+#engine #paperNotice{padding:12px;background:var(--fg-background)}
+#engine #legend{padding:8px 0;margin:0}
+#engine .fg-prefs{align-items:flex-start}
+#fgFind[open]{width:100%;order:2}
+#engine #modes{margin:0;font-size:14px}
+#engine #modes input{vertical-align:middle}
+#engine #reviewBox :is(#controlEditor,#structurePanel,.moduleLine,.pairLine,.row,article),#engine #learn :is(article,details,pre,code),#engine :is(th,td,tr,#tools,#scope,#modes,#tutorial,#lesson,#stepText){background:var(--fg-surface);border-color:var(--fg-border-subtle);color:var(--fg-text-primary)}
+#engine #learn{margin:16px auto;padding:24px;max-width:min(1100px,96%);line-height:1.6}
+#engine #learn h2{font-size:24px}
+#engine #learn :is(h3,h4){color:var(--fg-text-primary)}
+#engine #learn :is(pre,code){font-family:'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#engine #learn #sampleDsl{background:var(--fg-background);color:var(--fg-text-primary)}
+#engine #learn .columns{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+#engine #learn .columns>*{min-width:0}
+#engine #learn a{color:var(--fg-accent-readable)}
+.fg-editor{position:relative;flex:1;min-height:440px;overflow:hidden;border:1px solid var(--fg-control-border);border-radius:8px;background:var(--fg-background)}
+#engine .fg-editor :is(pre,#source){position:absolute;inset:0;box-sizing:border-box;white-space:pre;overflow-wrap:normal;word-break:normal;tab-size:2;padding:12px;margin:0;border:0;border-radius:0;line-height:24px;font:400 14px/24px 'JetBrains Mono',monospace;font-variant-ligatures:none;resize:none;height:100%;background:none}
+#engine .fg-editor pre{pointer-events:none;overflow:hidden;color:var(--fg-text-primary);max-height:none}
+#engine .fg-editor :is(.fg-syntax,#source){left:52px;width:calc(100% - 52px);overflow:scroll}
+#engine .fg-editor .fg-syntax{scrollbar-color:transparent transparent}
+#engine .fg-editor .fg-lines{width:52px;text-align:right;color:var(--fg-text-secondary);border-right:1px solid var(--fg-border-subtle);padding-bottom:50px}
+#engine .fg-editor #source{color:transparent;caret-color:var(--fg-text-primary);outline:none}
+.fg-editor:focus-within{outline:2px solid var(--fg-focus-ring);outline-offset:2px}
+.fg-key{color:var(--fg-accent-readable);font-weight:500}
+#source::selection{background:var(--fg-action-background);color:var(--fg-action-foreground)}
+@media(forced-colors:active){#engine .fg-editor #source{color:CanvasText}#engine .fg-syntax{display:none}}
+
+#assembly{height:100dvh;max-height:100dvh;width:100%;max-width:none;border:0;border-radius:0;padding:0;overflow:auto}
+#assembly .head{padding:12px 20px;gap:12px;display:flex;flex-wrap:wrap;border-radius:0}
+#assembly .head strong{font-size:16px}
+#assembly #pdfTitle{flex:1;min-width:140px;color:var(--fg-text-secondary);font-size:14px;font-weight:500}
+#assembly .head .pair{display:flex;gap:4px}
+#assembly .head button{width:auto}
+#assembly .head .fg-theme svg{display:block;width:20px;height:20px}
+#assembly .head .fg-theme{width:44px;padding:8px;display:grid;place-items:center}
+#assembly .workspace{display:grid;grid-template-columns:minmax(220px,18%) minmax(0,1fr) minmax(284px,22%);min-height:0;height:calc(100dvh - 72px);gap:0}
+#assembly :is(.fg-pages,aside,.stage){height:100%;max-height:none;min-width:0;overflow:auto;padding:16px;border-radius:0}
+#assembly .fg-pages{background:var(--fg-surface);border-right:1px solid var(--fg-border-subtle)}
+#assembly .stage{background:var(--fg-background);grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:12px}
+#assembly aside{grid-column:3;grid-row:1}
+#assembly #miniatures{flex-direction:column;align-items:center;overflow:visible}
+#assembly #miniatures button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:80%;border:1px solid var(--fg-border-subtle)}
+#assembly #miniatures canvas{width:92px;max-width:100%}
+#assembly :is(#miniatures,.fg-mobile) button[aria-pressed=true]{border:2px solid var(--fg-focus-ring);text-decoration:underline}
+#assembly .fg-surface{flex:1;overflow:auto;min-height:240px;padding:4px}
+#assembly :is(#proof,#pdfOriginal){width:var(--page-scale);max-width:none;box-shadow:none}
+#assembly .fg-pdfzoom{justify-content:center}
+#assembly #pdfState{margin:0;min-height:24px;background:none;padding:4px}
+#assembly .fg-empty{margin:auto;text-align:center;max-width:340px}
+#assembly .fg-empty h2{font-size:24px}
+#assembly #pdfFile{font-size:12px;padding:8px 4px}
+#assembly :is(input,select){width:100%}
+#assembly :is(aside,.fg-pages) button{width:100%;margin:4px 0}
+#assembly summary{margin:4px 0;border-top:1px solid var(--fg-border-subtle)}
+#assembly #pdfLicenses{color:var(--fg-text-primary);background:var(--fg-background);font:12px/1.5 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#assembly .fg-mobile{display:none}
+#assembly:not(.fg-loaded) :is(aside,.fg-pages>:not(:first-child,#pdfHint),#pdfRelease,.head .pair,#pdfSave){display:none}
+#assembly:not(.fg-loaded) .workspace{display:flex}
+#assembly:not(.fg-loaded) .fg-pages{width:min(300px,35%)}
+#assembly:not(.fg-loaded) .stage{flex:1}
+@media(max-width:1050px){
+ #assembly .fg-mobile{display:flex;justify-content:center;padding:8px}
+ #assembly .workspace,#assembly:not(.fg-loaded) .workspace{display:block;height:auto}
+ #assembly:not([data-pane=pages]) .fg-pages,#assembly:not([data-pane=sheet]) .stage,#assembly:not([data-pane=edit]) aside{display:none}
+ #assembly:not(.fg-loaded) .fg-pages{width:100%}
+ #assembly .stage{height:calc(100dvh - 220px);min-height:390px}
+ #assembly .head{padding:8px;gap:4px}
+ #assembly #pdfTitle{min-width:0;flex-basis:50%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #assembly .head button{padding:8px}
+ #assembly .head :is(#pdfSave,#pdfRelease,.pair){order:2}
+ #assembly:not(.fg-loaded) .fg-mobile{display:none}
+ #assembly #miniatures{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+}
+@media(max-width:850px){
+ #engine #workspace{padding:8px}
+ #engine #workspace main{display:flex;flex-direction:column;gap:12px}
+ #engine #workspace main #fgSource{display:none}
+ #engine #workspace main #fgSource.fg-show{display:flex}
+ .fg-divider{display:none}
+ .fg-editor{min-height:300px}
+ #forest:has(#fgHome[hidden]) .fg-nav{gap:4px;padding:8px}
+ #forest:has(#fgHome[hidden]) .fg-nav #fgBrand{width:auto}
+ #forest:has(#fgHome[hidden]) #tabs{order:3;width:100%;justify-content:center}
+ #forest:has(#fgHome[hidden]) .fg-nav a{order:0}
+ #engine #workspace section{padding:8px}
+ #engine #workspace nav,#engine .fg-options{gap:4px}
+ #engine #workspace nav>:is(button,details),#engine .fg-options>details{flex:auto;text-align:center}
+ #engine #workspace nav>.fg-panel[open],#engine .fg-options>details[open]{flex-basis:100%;text-align:left}
+ #engine #workspace nav :is(button,summary){padding-inline:8px}
+ #engine #workspace .fg-options>details{padding:0 4px}
+ #engine #workspace .fg-options>details[open]{padding:8px}
+ #engine #workspace .fg-options summary{font-size:13px}
+ #engine #canvas{height:45vh}
+ #engine #learn{padding:12px}
+ #engine #workspace .fg-view{gap:4px}
+ #engine #workspace #preview{display:none}
+ #engine #workspace .fg-zoom{margin:auto}
+ #engine #workspace #wide{display:none}
+ #engine #workspace #statusLine{gap:0}
+}
+@media(prefers-reduced-motion:reduce){#engine *,#assembly *{transition:none!important;animation:none!important}}
+
+#engine .fg-options{align-items:center;margin:8px 0}
+#engine .fg-options>details:not([open]){border-color:transparent;background:transparent}
+#engine .fg-options>details:not([open]) summary:hover{color:var(--fg-accent-readable)}
+#engine .fg-options>details[open]{order:3;flex-basis:100%}
+#engine .fg-options #statusLine{margin:0 auto 0 0;gap:12px}
+#engine .fg-options #projection{font-weight:400}
+#engine .fg-options #reviewBox:not([open]) #pending{display:none}
+#engine #fgProject>details{padding-inline:12px}
+#engine #fgProject>details[open]{display:flex;flex-wrap:wrap}
+#engine #fgProject>details summary{width:100%}
+#engine #canvas{height:60vh}
+#engine #canvas:not(.fg-grid) svg{background:var(--fg-action-foreground)}
+#engine #workspace nav .fg-panel summary{white-space:nowrap}
+#engine .fg-options #reviewBox:has(#changes article)>summary{color:var(--fg-warning)}
+#engine .fg-options #reviewBox:not([open]):has(#changes article)>summary:after{content:' · Pendiente'}
+#engine #workspace #statusLine [data-state=error]{color:var(--fg-danger)}
+#assembly .fg-empty p{font-size:16px}
+#assembly .fg-pdfzoom output{min-width:54px;text-align:center}
+@media(max-width:850px){
+ #engine .fg-options #statusLine{flex-basis:100%;padding:0}
+ #engine .fg-options #projection{display:none}
+ #engine #workspace .fg-options>details{flex:1}
+ #engine #workspace .fg-options>details[open]{flex-basis:100%}
+ #engine #workspace #canvas{height:45vh}
+ #engine #workspace nav>:is(button,details){flex:1 0 auto}
+ #engine #workspace #extraTools[open]{flex-basis:100%}
+ #engine #workspace .fg-zoom{margin-left:auto;margin-right:0}
+ #engine #workspace :is(#fgCode,#exportDfd,#compose){padding-inline:8px}
+ #assembly:not(.fg-loaded) .stage{display:flex}
+ #assembly #pdfTitle{flex:1}
+}
+
+#forest #fgFaq{margin:48px auto 0;padding:0;border:0;border-radius:0;background:none;max-width:840px}
+#fgFaq h2{font-size:22px;font-weight:600}
+#fgFaq details{border-bottom:1px solid var(--fg-border-subtle)}
+#fgFaq summary{cursor:pointer;font-weight:500;padding:14px 4px;min-height:48px}
+#fgFaq summary::marker{color:var(--fg-accent-readable)}
+#forest #fgFaq a{display:inline;padding:0;background:none;border:none;color:var(--fg-accent-readable);font:inherit;text-decoration:underline}
+#forest #fgFaq a:hover{color:var(--fg-text-primary)}
+#examplesHelp ol{padding-left:24px;max-width:76ch}
+#examplesHelp li{margin:12px 0}
+#examplesHelp blockquote{padding:12px 16px;margin:12px 0;background:var(--fg-background);border-left:4px solid var(--fg-accent-readable);user-select:all}
+#engine #learn article svg{background:var(--fg-action-foreground);border-radius:8px}

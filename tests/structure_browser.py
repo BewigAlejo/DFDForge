@@ -7,8 +7,10 @@ with sync_playwright() as pw:
  errors=[]
  p.on("pageerror",lambda e:errors.append(str(e)))
  p.on("dialog",lambda d:d.accept())
- p.goto(Path('out/DFDForge-PDF.html').resolve().as_uri())
+ forest=os.getenv('DFDFORGE_FOREST')=='1'
+ p.goto(Path('out/DFDForge-Forest.html' if forest else 'out/DFDForge-PDF.html').resolve().as_uri())
  p.set_default_timeout(4500)
+ if forest:p.click('#fgStudio')
  p.click('#reviewBox > summary')
  p.click('#structurePanel summary')
  p.click('#reportExample')
@@ -29,12 +31,13 @@ with sync_playwright() as pw:
   assert len(d)==1 and 'Calcular faltantes' in d[0].get_text() and not d[0].get_images()
   print('A4',d[0].rect)
  page.close()
+ if forest:p.click('#fgProject>summary')
  with p.expect_download() as saved:p.click('#projectSave')
  p.click('#returnExample')
  assert p.locator('#controlChart [data-module]').count()==3
  assert 'Saldo suficiente' in p.inner_text('#controlChart')
  p.set_input_files('#projectInput',saved.value.path())
- p.wait_for_function("document.querySelector('#source').value.includes('Control de reposición')")
+ p.wait_for_function("()=>document.querySelector('#source').value.includes('Control de reposición')")
  p.select_option('#view','detail/informar')
  assert 'REVISADO' in p.locator('#controlChart').text_content()
  p.set_input_files('#file','examples/reposicion.dfd')

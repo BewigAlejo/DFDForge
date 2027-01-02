@@ -5,3 +5,5 @@ Read the constitution, relevant requirements, design and open tasks. Work from o
 ## Interfaz y propuestas
 
 La identidad visual aprobada se encuentra en [Design System v1.0](specs/015-interfaz/DFDForge-Design-System-v1.0.md). Consultar el [plan de interfaz](specs/015-interfaz/plan.md) antes de tocar la presentación. Las [ideas abiertas](docs/ideas/README.md) requieren evaluación y una especificación aceptada antes de implementarse. No inferir autorización para servicios externos, despliegues o intercambio de datos.
+
+Para cambios en Studio, guía o PDF, revisar la [matriz de migración](specs/015-interfaz/migracion.md). Verificar el archivo Forest autónomo sin conexión y separar tema, colores de proyecto y copias de impresión.

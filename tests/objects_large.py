@@ -8,12 +8,15 @@ with sync_playwright() as pw:
  errors=[]
  p.on("pageerror",lambda e:errors.append(str(e)))
  p.on("dialog",lambda d:d.accept())
- p.goto(Path('out/DFDForge-PDF.html').resolve().as_uri())
+ forest=os.getenv('DFDFORGE_FOREST')=='1'
+ p.goto(Path('out/DFDForge-Forest.html' if forest else 'out/DFDForge-PDF.html').resolve().as_uri())
  p.set_default_timeout(35000)
 
- p.click('#pdfTab')
- p.click('#objects summary')
- p.locator('details:has(#copySheet) summary').first.click()
+ if forest:p.click('#fgPdf')
+ else:
+  p.click('#pdfTab')
+  p.click('#objects summary')
+  p.locator('details:has(#copySheet) summary').first.click()
  def ready():
   p.wait_for_selector('#pdfSave:enabled')
  def download():
@@ -34,6 +37,7 @@ with sync_playwright() as pw:
    start=time.monotonic()
    p.set_input_files('#pdfFile',path)
    ready()
+   if forest and not p.is_visible('#objectPick'):p.click('#objects summary')
    assert p.locator('#objectPick option').count()==2,p.inner_text('#objectInfo')
    p.fill('#objectText','Equipos')
    p.click('#objectReplace')
@@ -49,6 +53,7 @@ with sync_playwright() as pw:
    for i,s in enumerate(['Control','Aprobado']):
     p.fill('#note',s)
     p.wait_for_selector('#pdfPin:enabled')
+    if forest and not p.is_visible('#pdfY'):p.locator('#pdfY').evaluate("e=>e.closest('details').open=true")
     p.fill('#pdfY',str(100+i*18))
     p.locator('#pdfY').press('Tab')
     p.wait_for_timeout(400)

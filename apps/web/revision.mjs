@@ -175,6 +175,7 @@
    }
  },true)
  function reset(){
+   if($('printColor'))$('printColor').checked=false
    controlDesigns.clear()
    positions.clear();past=[];future=[];drag=null
    state=null
@@ -310,7 +311,7 @@
  $('undoDecision').onclick=()=>{if(prior.length&&!dirty){state=prior.pop();review()}}
  $('projectSave').onclick=()=>{
    if(dirty||!result.ir)return alert('Analizá el modelo primero.')
-   download('proyecto.json',JSON.stringify({schema:1,formats:['sectorView','compactSheet','bands'].map(k=>$(k).checked),designs:[...controlDesigns],positions:[...positions],inks,source:source.value,state,colors:[...colors],mono:$('mono').checked}))
+   download('proyecto.json',JSON.stringify({schema:1,formats:['sectorView','compactSheet','bands'].map(k=>$(k).checked),designs:[...controlDesigns],positions:[...positions],inks,source:source.value,state,colors:[...colors],mono:$('mono').checked,printColor:$('printColor')?.checked}))
  }
  $('projectLoad').onclick=()=>$('projectInput').click()
  $('projectInput').onchange=async e=>{
@@ -338,6 +339,7 @@
      state=data.state
      colors=next
      $('mono').checked=!!data.mono
+     if($('printColor'))$('printColor').checked=data.printColor===true
      run()
    }catch{alert('Proyecto inválido o superior a 8 MB.')}
  }
