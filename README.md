@@ -50,7 +50,7 @@ Los ejemplos son originales y usan operaciones de negocio sin registros personal
 
 El motor interpreta un lenguaje de descripción de modelos, construye las vistas de contexto, evento, preliminar, Figura 0 y explosiones, y comprueba las entradas y salidas. Las sugerencias lingüísticas requieren revisión humana. Los diagramas de estructura usan responsabilidades declaradas. Se puede exportar JSON, SVG y una representación aproximada en Mermaid.
 
-La edición PDF permite colocar un DFD validado en una página específica, moverlo, ajustar tamaño y giro, agregar una hoja A4, reordenar páginas, deshacer cambios y descargar una copia. Los documentos se procesan localmente. Se admite un diagrama por operación y archivos simples de hasta 20 MB y 60 páginas. No se admiten formularios, firmas ni cifrado. Revisá la [guía del editor PDF](docs/pdf.md).
+La edición PDF permite colocar un DFD validado en una página específica, moverlo, ajustar tamaño y giro, agregar una hoja A4, reordenar páginas, deshacer cambios y descargar una copia. Los documentos se procesan localmente. Se admite un diagrama por operación y archivos simples de hasta 105 MB y 60 páginas. No se admiten formularios, firmas ni cifrado. Revisá la [guía del editor PDF](docs/pdf.md).
 
 ## Instalación para desarrollo y pruebas
 
@@ -87,7 +87,7 @@ Cada cambio parte de requisitos, criterios medibles y casos negativos. Las decis
 
 ## Límites y próximos pasos
 
-La búsqueda de trazados es acotada. No garantiza cero cruces en grafos arbitrarios ni certificación académica. Quedan pendientes los diagramas generales densos, más pruebas con documentos complejos e impresión física. Se proponen [colores por rama funcional](specs/012-functional-branches/requirements.md) y una [arquitectura web con procesamiento local](docs/adr/web-local-first.md).
+La búsqueda de trazados es acotada. No garantiza cero cruces en grafos arbitrarios ni certificación académica. Quedan pendientes los diagramas generales densos, más pruebas con documentos complejos e impresión física. El taller permite probar [colores por rama funcional](specs/012-functional-branches/requirements.md). Se propone una [arquitectura web con procesamiento local](docs/adr/web-local-first.md).
 
 ## Licencia
 
@@ -98,3 +98,9 @@ Copyright 2026 Alejo Bewig. El código propio de DFDForge se distribuye bajo la 
 Con las dependencias instaladas, ejecutá `npm run build:pdf` y abrí `out/DFDForge-PDF.html` con doble clic. El archivo incluye los recursos para trabajar sin red. Elegí **Aprender → Abrir odontología** para explorar una reserva de turno. En **Crear DFD**, **Exportar DFD** guarda el SVG e **Insertar en PDF** lleva la vista A4 apta a **Editar PDF**. Guardá también la fuente editable.
 
 [Alcance y comprobaciones del taller](specs/013-taller/requirements.md)
+
+### Revisión por nivel
+
+Usá **Crear un evento paso a paso** para iniciar un modelo o abrí un ejemplo. En **Ramas y revisión por nivel** elegí un color por propósito o activá el relleno monocromo. Editá la fuente y pulsá **Analizar**. El dibujo muestra el resultado propuesto. Compará cada nivel antes de aceptar. Un rechazo deja una divergencia y bloquea la exportación de diagramas. **Guardar proyecto** conserva la fuente, los colores y las decisiones en un archivo local. **Abrir proyecto** recupera el trabajo. La fuente .dfd sola no guarda las decisiones.
+
+Consultá los [criterios de revisión](specs/013-taller/niveles.md) y la [especificación de estructura](specs/014-estructura/requirements.md). Para probar las rutas nuevas en Chrome ejecutá `python tests/taller.py` y `python tests/niveles.py`. El ensayo opcional `python tests/taller.py --large` requiere psutil y espacio para generar archivos de prueba.
