@@ -11,6 +11,16 @@
 #changes article{border-bottom:1px solid #ccdce2;padding:10px 0}
 #changes button{margin:4px}
 </style>
+<details id="wizard" style="margin:8px 3vw">
+<summary style="cursor:pointer">Crear un evento paso a paso</summary>
+<form id="eventForm" class="row">
+<label>1 · Rol externo<br><input required maxlength="36" value="Socio" id="roleName"></label>
+<label>2 · Entrada<br><input required maxlength="55" value="consulta de disponibilidad" id="requestName"></label>
+<label>3 · Proceso<br><input required maxlength="55" value="Consultar disponibilidad" id="actionName"></label>
+<label>4 · Salida<br><input required maxlength="55" value="lista de ejemplares" id="replyName"></label>
+<button>Crear modelo editable</button></form>
+<p>Se crea una fuente nueva. Guardá el trabajo actual antes de reemplazarlo. Para incorporar lecturas y escrituras, agregá almacenes y flujos en la fuente.</p>
+</details>
 <details id="reviewBox">
 <summary>Ramas y revisión por nivel · <strong id="pending"></strong></summary>
 <div class="row"><label><input type="checkbox" id="mono"> Monocromo de ramas</label>

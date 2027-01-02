@@ -30,6 +30,8 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as folder:
     assert p.input_value('#view')=='event/reservar'
     assert p.locator('#canvas [data-flow]').count()==5
     assert p.locator('#canvas ellipse').evaluate('e=>e.rx.baseVal.value===e.ry.baseVal.value')
+    assert p.locator('#canvas path[data-flow]').count()>0
+    p.click('#extraTools summary')
     with p.expect_download() as dl:p.get_by_text('PNG',exact=True).click()
     assert dl.value.path().read_bytes()[:4]==b'\x89PNG'
     p.click('#compose')
@@ -94,6 +96,16 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as folder:
                 assert len(doc)==count and doc[-1].get_pixmap().samples==original[-1].get_pixmap().samples
                 assert 'Reservar turno' in doc[0].get_text()
             p.click('#pdfRelease')
+    p.click('#pdfClose')
+    p.click('#wizard summary')
+    p.fill('#requestName','consulta de "manuales"')
+    p.click('#eventForm button')
+    assert p.input_value('#view')=='event/consultar'
+    p.fill('#source','incompleto')
+    p.click('#pdfTab')
+    assert p.input_value('#layer')=='none'
+    p.set_input_files('#pdfFile',Path(folder)/'report.pdf')
+    with save() as doc:assert len(doc)==3 and 'Consultar disponibilidad' not in doc[0].get_text()
     assert not errors,errors
     b.close()
     print('Taller OK')

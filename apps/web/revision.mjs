@@ -144,6 +144,6 @@
    }
  },true)
  source.addEventListener('input',()=>{$('pending').textContent='Cambios sin analizar'})
- globalThis.taller={reset,review,paint}
+ globalThis.taller={reset,review,paint,pending:()=>changes.length>0}
  render()
 }

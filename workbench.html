@@ -448,6 +448,12 @@ function lanePlan(graph,numbers,measure,previous){
     })
     return {n,sides,load:Math.max(3,...sides.map(s=>s.count))}
   })
+  // Reserve a little more vertical space for long process names only
+  // when every incidence still has at least the minimum lane pitch.
+  const extended=rows.filter(r=>!context&&r.load===3&&r.n.label.length>23)
+  if(rows.reduce((a,r)=>a+r.load,0)+extended.length<=166/6.2){
+    for(const row of extended)row.load++
+  }
   const units=rows.reduce((a,r)=>a+r.load,0)
   const portrait=context&&166/units<5.3
   const pitch=(portrait?253:166)/units
@@ -497,8 +503,21 @@ function lanePlan(graph,numbers,measure,previous){
   for(const [i,r] of best.order.entries()){
     const {n,load}=r,h=load*pitch/2-1,y=start+load*pitch/2
     const title=(numbers[n.id]?numbers[n.id]+' ':'')+n.label
-    const block=caption(title,portrait?26:41,3.35,true)
-    const process={n,x:arc(y,portrait?795:839),y,w:portrait?16:28,h,caption:block}
+    // Preserve lane spacing and reconnect every port to the new perimeter.
+    // A narrower, wrapped caption can admit a circle without losing an edge.
+    const maxWidth=portrait?16:28
+    let block=caption(title,portrait?26:41,3.35,true),width=maxWidth
+    if(h<=maxWidth){
+      for(const factor of [1.65,1.45,1.2,1.55,1.35]){
+        const candidate=caption(title,h*factor,factor===1.55||factor===1.35?3.25:3.35,true)
+        if(Math.hypot(candidate.w,candidate.h)<h*.97){
+          width=h
+          block=candidate
+          break
+        }
+      }
+    }
+    const process={n,x:arc(y,portrait?795:839),y,w:width,h,caption:block}
     if((block.w/process.w)**2+(block.h/h)**2>=.97)return reason
     shapes.push(process)
     for(const [j,side] of r.sides.entries()){

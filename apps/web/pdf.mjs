@@ -45,7 +45,7 @@
     serial=60
     bitmap=null
     $('bitmap').value=$('note').value=''
-    layer.value='dfd'
+    layer.value=layer.querySelector('[value="dfd"]').disabled?'none':'dfd'
     $('note').hidden=$('bitmap').hidden=true
     diagram=baseDiagram
     sourceDoc?.loadingTask.destroy()
@@ -73,12 +73,17 @@
     })()
     await libraries
   }
-  $('compose').onclick=()=>{
-    if(!paper?.ok||dirty)return
-    baseDiagram=paper.svg.cloneNode(true)
-    diagram=baseDiagram
+  $('compose').onclick=()=>{if(paper?.ok&&!dirty)openAssembly(true)}
+  $('pdfTab').onclick=()=>openAssembly(false)
+  function openAssembly(insert){
+    const canUse=paper?.ok&&!dirty&&!$('compose').disabled&&!globalThis.taller?.pending()
+    layer.querySelector('[value="dfd"]').disabled=!canUse
+    baseDiagram=canUse?paper.svg.cloneNode(true):{viewBox:{baseVal:{width:277,height:190}}}
     if(!original){resetPdf();$('pdfFile').value=''}
-    else {layer.value='dfd';$('note').hidden=$('bitmap').hidden=true}
+    if(insert)layer.value='dfd'
+    else if(!original||(!canUse&&layer.value==='dfd'))layer.value='none'
+    if(!canUse){history=[];future=[];last=null}
+    updateLayer()
     $('pdfLicenses').textContent=notices
     const labels={
       pdfModeLabel:['Placement','Inserción'],over:['On this page','Sobre la página'],before:['A4 before','A4 antes'],after:['A4 after','A4 después'],
@@ -92,7 +97,7 @@
         'X e Y desde la esquina superior izquierda visible. Arrastrá el diagrama o pulsá para centrarlo. Revisá si cubre texto. Se conserva el original.']
     }
     for(const [id,pair] of Object.entries(labels))$(id).textContent=tr(...pair)
-    $('pdfTitle').textContent='DFDForge · '+viewName(view.value)
+    $('pdfTitle').textContent='DFDForge · '+(canUse?viewName(view.value):'PDF')
     message(tr('Choose a PDF.','Elegí un PDF.'))
     dialog.showModal()
     if(original)refresh()
@@ -113,7 +118,9 @@
   }
   $('pdfFile').onchange=async()=>{
     const file=$('pdfFile').files[0]
+    const chosen=layer.value
     resetPdf()
+    if(chosen==='none')layer.value=chosen
     const id=epoch
     if(!file)return
     message(tr('Reading pages…','Leyendo páginas…'))

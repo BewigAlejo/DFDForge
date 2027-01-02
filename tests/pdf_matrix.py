@@ -15,6 +15,7 @@ with sync_playwright() as pw:
     p.context.set_offline(True)
     p.set_default_timeout(9000)
     p.goto(Path('out/DFDForge-PDF.html').resolve().as_uri())
+    p.click('#extraTools summary')
     rows=[]
     for button in ['maintenance','purchases','libraryCase']:
         p.click('#'+button)

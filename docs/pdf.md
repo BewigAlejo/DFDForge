@@ -12,7 +12,15 @@ La edición PDF es un archivo independiente. Abrí **DFDForge-PDF.html** en Chro
 ## Límites de esta edición
 
 - Un diagrama por operación. Al cerrar la ventana se descarta la sesión de montaje. La fuente del DFD permanece en el editor.
-- Hasta 20 MB y 60 páginas de entrada. Usá PDF simples con unidades estándar. No se admiten cifrado, firmas, formularios ni contenido activo. El control inicial detecta estructuras frecuentes y no sustituye una inspección de seguridad.
+- Hasta 105 MB y 60 páginas de entrada. Usá PDF simples con unidades estándar. No se admiten cifrado, firmas, formularios ni contenido activo. El control inicial detecta estructuras frecuentes y no sustituye una inspección de seguridad.
 - La comprobación de solapamiento considera texto extraíble y puede dar falsos positivos. Para imágenes y gráficos revisá visualmente la copia. El fondo blanco cubre contenido sin borrarlo. No sirve para ocultar datos confidenciales.
 - El DFD usa Helvetica estándar con caracteres occidentales. Texto no compatible puede impedir la exportación. El documento se vuelve a serializar. No se garantiza conservación de funciones avanzadas, etiquetas de accesibilidad, capas, vínculos internos tras reordenar o conformidad PDF/A.
 - La previsualización depende de los recursos disponibles en el navegador. La carga de documentos complejos puede demorar o fallar. Probado en Chrome de escritorio con tamaños móviles emulados. Verificá la impresión antes de entregar.
+
+## Taller de páginas
+
+En **Páginas y contenido** se puede duplicar, quitar o girar la hoja elegida. Para trabajar solo con páginas elegí **Sin inserción**. Con A4 antes o después esa opción agrega una hoja vacía. Una copia de página conserva el contenido de la página de origen, sin incluir la inserción provisional. La miniatura identifica la página original. La vista grande muestra el resultado.
+
+El contenido nuevo puede ser el DFD, una línea de texto occidental o una imagen PNG local. Se ajusta con los mismos controles de posición, tamaño y giro. Elegir otra inserción reemplaza la anterior. Para agregar más contenido exportá una copia y abrila como nuevo documento. El texto y las imágenes que ya estaban en el PDF no se pueden modificar. Cerrar el panel conserva el trabajo en memoria. **Liberar PDF** descarta la sesión y cancela los resultados pendientes.
+
+[Ensayos y límites de memoria](../specs/013-taller/pdf.md)

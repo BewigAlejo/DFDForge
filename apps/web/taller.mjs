@@ -27,11 +27,6 @@
  $('createTab').onclick=()=>learn(false)
  $('tourStart').onclick=()=>{learn(false);$('tutorial').click()}
  $('dental').onclick=()=>{learn(false);businessCase(dental,'event/reservar')}
- $('pdfTab').onclick=()=>{
-   learn(false)
-   if($('compose').disabled)return alert('Analizá el modelo y elegí una vista A4 con nombres disponible para insertar.')
-   $('compose').click()
- }
  const output=document.createElement('button')
  output.id='exportDfd'
  output.textContent='Exportar DFD'
@@ -62,4 +57,31 @@
    a.href=surface.toDataURL()
    a.click()
  }
+}
+{
+ const extra=document.createElement('details'),title=document.createElement('summary')
+ title.textContent='Más formatos y pruebas'
+ extra.id='extraTools'
+ extra.append(title)
+ $('compose').after(extra)
+ for(const key of ['json','svg','png','mmd','references','rings','a4','demo','design'])extra.append($(key))
+ for(const key of ['maintenance','purchases','libraryCase']){
+   $(key).addEventListener('click',()=>$('createTab').click())
+ }
+}
+
+$('eventForm').onsubmit=e=>{
+ e.preventDefault()
+ const names=['roleName','requestName','actionName','replyName'].map(k=>$(k).value.trim())
+ if(names.some(n=>!n))return alert('Completá los cuatro nombres.')
+ const [role,request,action,reply]=names.map(n=>JSON.stringify(n))
+ const model=[
+   'system '+action,'entity rol '+role,'term pregunta = text','term respuesta = text',
+   'event consultar on entrada '+action,
+   'flow entrada rol -> consultar : pregunta '+request,
+   'flow salida consultar -> rol : respuesta '+reply
+ ].join('\n')+'\n'
+ if(!analyze(model).ir)return alert('Revisá los nombres.')
+ businessCase(model,'event/consultar')
+ if(source.value===model)$('wizard').open=false
 }
