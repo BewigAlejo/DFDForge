@@ -39,3 +39,19 @@ test('Explicit control, data modification, cluster boundary and broken DFD',()=>
  assert(firstCut(model,'informar',{modules:[['calcular',{group:'x'}]]}).errors.length)
  assert(firstCut(analyze(read('informe').replace(/^link informe.*$/m,'')),'informar').errors.length)
 })
+
+test('Trace five modules, explicit repetition and shared contracts',()=>{
+ const m=analyze(read('reposicion'))
+ const d={modules:[['consultar',{repeat:'quedan artículos',reuse:'consulta'}]]}
+ const p=firstCut(m,'informar',d)
+ assert.deepEqual(p.errors,[])
+ assert.equal(p.rows.length,5)
+ assert.equal(p.trace.length,4)
+ assert.equal(p.boundary.length,4)
+ assert.equal(p.rows.find(r=>r.id==='consultar').level,2)
+ d.couples=[[p.pairs[0].key,{type:'control'}],[p.pairs[1].key,{type:'modificada'}]]
+ const q=firstCut(m,'informar',d)
+ assert.deepEqual(q.pairs.slice(0,2).map(x=>x.type),['control','modificada'])
+ d.modules.push(['buscar',{reuse:'consulta'}])
+ assert(firstCut(m,'informar',d).errors.some(s=>s.includes('incompatibles')))
+})

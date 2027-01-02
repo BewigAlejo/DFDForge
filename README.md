@@ -124,3 +124,7 @@ En el preliminar de Compras, activar **Anillos A4 con referencias en la hoja**. 
 Abrí **Editar PDF**, cargá un archivo local y elegí la página. En **Editar contenido existente** seleccioná la aparición por número. Escribí un texto que respete el ancho original o elegí un PNG para el mismo marco. Pulsá **Reemplazar** o **Quitar**, compará la copia con el original y descargala. Podés restaurar un objeto o deshacer cambios.
 
 Solo se habilitan páginas con bloques simples compatibles de Helvetica occidental e imágenes directas sin máscaras. En los escaneos, obtener texto requiere OCR externo. Los objetos retirados pueden seguir presentes en los datos del PDF. No usar para ocultar información confidencial. Consultá [alcance y pruebas](specs/011-pdf-editor/objetos.md).
+
+### Reposición en tres niveles
+
+Abrí `examples/reposicion.dfd` y elegí la explosión de Generar informe de faltantes. En estructura, revisá las cinco responsabilidades y las interfaces. En cada invocación podés registrar cuándo repetirla y en las hojas podés indicar una implementación común. La comprobación compara términos, tipos y sentidos. La equivalencia de responsabilidades requiere revisión humana.

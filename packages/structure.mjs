@@ -59,7 +59,7 @@ export function firstCut(model,event,design={}){
       inputs&&!outputs?'Entrada':outputs&&!inputs?'Salida':'Proceso'
     const row={id:step.id,module:module?.id||'@'+step.id,
       name:edit.name??module?.responsibility??step.label,declared:!!module,role,
-      group:edit.group||'',parent:edit.parent??'?',source:edit.parent!==undefined?'manual':'pendiente',
+      repeat:edit.repeat||'',reuse:edit.reuse||'',group:edit.group||'',parent:edit.parent??'?',source:edit.parent!==undefined?'manual':'pendiente',
       condition:branchIds.find(b=>b.destination===step.id)?.condition,children:[],pairs:[]}
     if(!String(row.name).trim())errors.push('Responsabilidad vacía en '+row.id)
     map.set(step.id,row)
@@ -108,6 +108,8 @@ export function firstCut(model,event,design={}){
       const members=pack.rows.filter(n=>n.group===row.group)
       if(members.some(m=>m.parent!==row.parent)||members.length<2)errors.push('El clúster '+row.group+' necesita al menos dos hermanos.')
     }
+    if(row.repeat&&!row.parent)errors.push('La raíz no tiene invocación que repetir.')
+    if(row.reuse&&row.children.length)errors.push('La referencia reutilizable requiere una hoja en '+row.id)
     if(row.children.length>5)warnings.push('Revisar la cantidad de dependencias de '+row.id)
   }
   if(errors.length)return pack
@@ -147,7 +149,14 @@ export function firstCut(model,event,design={}){
       couple(row,f,dir,'link')
     }
   }
+  const interfaces=new Map()
   for(const row of pack.rows){
+    if(row.reuse){
+      const signature=JSON.stringify(row.pairs.map(p=>[p.term,p.type,p.type==='modificada'?'ambas':p.direction]).sort())
+      if(interfaces.has(row.reuse)&&interfaces.get(row.reuse)!==signature)errors.push('Interfaces incompatibles para '+row.reuse)
+      interfaces.set(row.reuse,signature)
+      warnings.push('Revisar que la implementación '+row.reuse+' cumpla la responsabilidad de '+row.id)
+    }
     if(row.parent&&!row.pairs.length)warnings.push('Sin interfaz declarada en '+row.id)
     if(row.group)warnings.push('Verificar que '+row.group+' encapsule una sola abstracción.')
   }

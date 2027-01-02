@@ -34,10 +34,14 @@ function controlChart(plan,title){
     heights[row.level]=Math.max(heights[row.level]||0,Math.ceil(row.pairs.length/2)*49+114,row.condition?168:0)
     return row.span
   }
-  const width=Math.max(800,span(plan.root)+30,measure(title)*1.5+140)
+  const notes=plan.rows.flatMap(r=>[
+    r.repeat&&r.id+' · Repetir invocación · '+r.repeat,
+    r.reuse&&r.id+' · Implementación · '+r.reuse
+  ].filter(Boolean))
+  const width=Math.max(800,...notes.map(n=>measure(n)+60),span(plan.root)+30,measure(title)*1.5+140)
   const levels=[105]
   for(let i=1;i<heights.length;i++)levels.push(levels[i-1]+102+heights[i])
-  const height=levels.at(-1)+156
+  const height=levels.at(-1)+156+notes.length*22
   svg.setAttribute('viewBox','0 0 '+width+' '+height)
   svg.setAttribute('width',width)
   svg.setAttribute('height',height)
@@ -93,6 +97,7 @@ function controlChart(plan,title){
       })
     }
   }
+  notes.forEach((note,i)=>text(24,levels.at(-1)+105+i*22,note,14,'start'))
   line(24,height-50,width-24,height-50)
   text(24,height-22,'○  Dato      ●  Control      ↕  Modificación      ◇  Selección      ·      La jerarquía indica invocación, no secuencia.',14,'start')
   return svg
@@ -201,6 +206,8 @@ function showControl(event,parent){
       el(box,'span','Invocador')
       select(box,[['?','Elegir'],['','Raíz'],...plan.rows.filter(n=>n!==r).map(n=>[n.id,n.id])],r.parent,parent=>edit('modules',r.id,{parent})).disabled=!!r.call
       field(box,'Clúster',r.group,group=>edit('modules',r.id,{group}))
+      if(r.parent)field(box,'Repetir mientras',r.repeat,repeat=>edit('modules',r.id,{repeat}))
+      if(!r.children.length)field(box,'Implementación compartida',r.reuse,reuse=>edit('modules',r.id,{reuse}))
       for(const c of r.pairs){
         const entry=el(body,'div')
         entry.className='row pairLine'

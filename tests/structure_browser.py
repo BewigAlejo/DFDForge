@@ -37,5 +37,23 @@ with sync_playwright() as pw:
  p.wait_for_function("document.querySelector('#source').value.includes('Control de reposición')")
  p.select_option('#view','detail/informar')
  assert 'REVISADO' in p.locator('#controlChart').text_content()
+ p.set_input_files('#file','examples/reposicion.dfd')
+ p.wait_for_function("()=>document.querySelector('#source').value.includes('consultarReglas')")
+ p.select_option('#view','detail/informar')
+ for sel in ['#reviewBox','#structurePanel']:
+  if not p.locator(sel).evaluate('e=>e.open'):p.click(sel+' > summary')
+
+ for label,value in [('Repetir mientras','queden artículos del sector'),('Implementación compartida','Consulta de saldos')]:
+  if not p.locator('#controlEditor details').first.evaluate('e=>e.open'):p.click('#controlEditor details summary >> nth=0')
+  inp=p.get_by_label(label).first
+  inp.fill(value)
+  inp.press('Tab')
+ assert p.locator('#controlChart [data-module]').count()==5
+ assert 'queden artículos' in p.inner_text('#controlChart')
+ with p.expect_download() as dl:p.click('#structureSvg')
+ assert 'Consulta de saldos' in dl.value.path().read_text('utf8')
+ with p.expect_download() as js:p.get_by_text('Evidencia JSON',exact=True).click()
+ import json
+ assert len(json.loads(js.value.path().read_text('utf8'))['plan']['trace'])==4
  assert not errors,errors
  b.close()
