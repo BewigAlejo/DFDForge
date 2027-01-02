@@ -1,150 +1,60 @@
 # DFDForge
 
-DFDForge es una herramienta de código abierto para modelar sistemas de información mediante diagramas de flujo de datos (DFD). Permite describir procesos, comprobar el balance entre niveles y preparar diagramas vectoriales para informes. Funciona en el navegador sin cuenta ni servidor.
+*Design with precision.*
 
-## Cómo contribuir
+DFDForge permite modelar sistemas de información, generar diagramas de flujo de datos (DFD) y preparar documentación en PDF. Los proyectos y documentos se procesan en el dispositivo.
 
-1. Abrí un issue para proponer una mejora o informar un error reproducible. Incluí el navegador, los pasos, un ejemplo mínimo, el resultado esperado y el obtenido.
-2. Revisá el alcance, las [convenciones de la UGD](docs/research/notation.md) y las especificaciones SDD. Definí qué debe cumplir el cambio y cómo se comprobará.
-3. Hacé un fork, creá una rama desde `main`, instalá las herramientas y ejecutá las pruebas indicadas más abajo.
-4. Prepará commits enfocados y abrí un pull request con un caso de negocio realista, resultados y limitaciones. Si cambia la diagramación, incluí capturas o un PDF de elaboración propia.
+**Todo el frontend está en desarrollo y todavía no se desplegó.** La portada Forest Graphite se puede probar localmente. Studio y el editor PDF conservan por ahora la interfaz anterior.
 
-Las contribuciones se reciben bajo [MIT](LICENSE). No incluyas datos privados, credenciales ni material académico de terceros. Consultá la [guía para contribuir](CONTRIBUTING.md).
+## Contribuciones
+
+Para informar un error o proponer una mejora, abrí una incidencia con un caso reproducible. Antes de enviar cambios, revisá la [guía de contribución](CONTRIBUTING.md) y las [reglas de notación](docs/research/notation.md). Usá ejemplos propios sin datos personales ni material académico de terceros.
+
+![Portada Forest Graphite en modo oscuro con buscador, categorías y accesos a Studio y PDF](docs/assets/portada.png)
+
+*Vista local de la portada en desarrollo.*
 
 ## Inicio rápido
 
-Descargá el repositorio y abrí [workbench.html](workbench.html) en Chrome de escritorio. El editor básico no requiere instalación.
-
-1. En Compras, elegí **Registrar recepción** y seguí los datos del remito, el pedido y las existencias.
-2. Editá la fuente, usá **Analizar** (Ctrl+Enter) y revisá la matriz de sucesos, los diccionarios y las vistas.
-3. Guardá el archivo editable .dfd con Ctrl+S antes de cerrar. Usá **Abrir** para recuperarlo.
-4. Elegí **A4 / Nombres** para imprimir una vista o **PDF de eventos** para obtener una hoja por evento. Usá la orientación indicada, escala del 100 % y sin márgenes adicionales.
-
-La [guía de inicio](docs/inicio.md) explica la navegación y las convenciones de nombres.
-
-## Ejemplos
-
-### Compras · Recepción de mercadería
-
-El encargado entrega el remito. El proceso consulta el pedido y las existencias, actualiza ambos almacenes y devuelve una constancia de recepción.
-
-![DFD del evento P2.4 con seis flujos entre el encargado, Registrar recepción y los almacenes Pedidos y Existencias](docs/images/compras-recepcion.png)
-
-### Mantenimiento · De la avería al informe de fallas
-
-El solicitante informa una avería y el técnico registra la reparación. Para generar el informe, el sistema consulta las órdenes y el historial de intervenciones. La diagonal identifica una segunda representación del mismo almacén de órdenes.
-
-![DFD preliminar con tres procesos y catorce flujos para registrar averías, cerrar órdenes y generar informes de fallas](docs/images/mantenimiento-preliminar.png)
-
-### Resultados de las pruebas
-
-| Sistema | Eventos | Flujos del preliminar | Vistas A4 verificadas |
-| --- | ---: | ---: | ---: |
-| [Mantenimiento](examples/mantenimiento.dfd) | 3 | 14 | 9 de 9 |
-| [Compras](examples/compras.dfd) | 6 | 28 | 14 de 14 |
-| [Biblioteca](examples/biblioteca.dfd) | 30 | 151 | 40 de 42 |
-
-Los ejemplos son originales y usan operaciones de negocio sin registros personales. Las 63 vistas aprobadas conservaron los flujos y superaron las pruebas de impresión. El preliminar y la Figura 0 de Biblioteca exceden el espacio disponible en los trazados ensayados. La aplicación muestra el diagnóstico y permite imprimir los seis grupos por separado. Ese documento no sustituye al preliminar.
-
-## Motor y editor PDF
-
-El motor interpreta un lenguaje de descripción de modelos, construye las vistas de contexto, evento, preliminar, Figura 0 y explosiones, y comprueba las entradas y salidas. Las sugerencias lingüísticas requieren revisión humana. Los diagramas de estructura usan responsabilidades declaradas. Se puede exportar JSON, SVG y una representación aproximada en Mermaid.
-
-La edición PDF permite colocar un DFD validado en una página específica, moverlo, ajustar tamaño y giro, agregar una hoja A4, reordenar páginas, deshacer cambios y descargar una copia. Los documentos se procesan localmente. Se admite un diagrama por operación y archivos simples de hasta 105 MB y 60 páginas. No se admiten formularios, firmas ni cifrado. Revisá la [guía del editor PDF](docs/pdf.md).
-
-## Instalación para desarrollo y pruebas
-
-Usá Node.js 24.19 o compatible, npm y Python 3.10 o posterior en un entorno virtual. Ejecutá desde la raíz del repositorio.
+Con Node.js 24.19 o compatible y npm, ejecutá desde la raíz del repositorio los siguientes comandos.
 
 ```sh
 npm ci --ignore-scripts --omit=optional
-npm run build:pdf
-node apps/cli.mjs examples/compras.dfd
-node apps/cli.mjs examples/compras.dfd --mermaid event/recibir
-node --test tests/*.test.mjs
-python -m pip install "jsonschema>=4.18,<5" playwright "PyMuPDF>=1.24,<2"
-python -m playwright install chromium
-python tests/check.py
-python tests/browser.py
-python tests/ring_preview.py
-python tests/business_browser.py
-node benchmarks/library.mjs
-python tests/library_scale.py
-python tests/pdf_editor.py
-python tests/pdf_matrix.py
-git diff --check
+npm run build:forest
 ```
 
-Abrí `out/DFDForge-PDF.html` para usar la edición PDF. Para reconstruir solo el editor básico ejecutá `node apps/build.mjs`. La variable CHROMIUM permite elegir un navegador instalado. La prueba de escala genera modelos editables de 40 y 50 eventos en `out/business`. Sus contextos caben en A4 vertical. Sus preliminares y Figuras 0 siguen pendientes.
+Abrí `out/DFDForge-Forest.html` con doble clic. Elegí **Abrir Studio** para explorar un ejemplo o **Editar PDF** para trabajar sobre una copia de un documento. Una vez generado, el HTML funciona sin servidor ni conexión.
 
-## Desarrollo guiado por especificaciones (SDD)
+## Ejemplos
 
-Cada cambio parte de requisitos, criterios medibles y casos negativos. Las decisiones, tareas y pruebas mantienen la trazabilidad entre el modelo y el resultado.
+### Mantenimiento
 
-- [Arquitectura](docs/architecture.md), [decisiones](docs/adr/README.md) y [gramática](specs/002-dsl/grammar.md).
-- [Criterios de impresión A4](specs/009-a4/requirements.md) y [evidencia por vista](specs/010-business/evidence.md).
-- [Requisitos del editor PDF](specs/011-pdf-editor/requirements.md) y [pruebas de inserción](specs/011-pdf-editor/evidence.md).
+![DFD preliminar de mantenimiento con tres procesos, dos almacenes y 14 flujos](docs/assets/mantenimiento.png)
 
-## Límites y próximos pasos
+*El [modelo de mantenimiento](examples/mantenimiento.dfd) conecta el registro de averías, el cierre de órdenes y la elaboración del informe de fallas.*
 
-La búsqueda de trazados es acotada. No garantiza cero cruces en grafos arbitrarios ni certificación académica. Quedan pendientes los diagramas generales densos, más pruebas con documentos complejos e impresión física. El taller permite probar [colores por rama funcional](specs/012-functional-branches/requirements.md). Se propone una [arquitectura web con procesamiento local](docs/adr/web-local-first.md).
+### Compras
 
-## Licencia
+![DFD de compras con 28 flujos numerados y sus nombres a ambos lados del diagrama](docs/assets/compras-a4.png)
 
-Copyright 2026 Alejo Bewig. El código propio de DFDForge se distribuye bajo la [licencia MIT](LICENSE). Las dependencias conservan sus condiciones y avisos originales, entre ellas PDF.js (Apache-2.0) y pdf-lib (MIT). Las herramientas de verificación se instalan por separado.
+*El [preliminar de compras](examples/compras.dfd) reúne los 28 flujos y sus referencias en una hoja A4. La diagonal identifica las copias visuales.*
 
-## Taller local en desarrollo
+### Biblioteca
 
-Con las dependencias instaladas, ejecutá `npm run build:pdf` y abrí `out/DFDForge-PDF.html` con doble clic. El archivo incluye los recursos para trabajar sin red. Elegí **Aprender → Abrir odontología** para explorar una reserva de turno. En **Crear DFD**, **Exportar DFD** guarda el SVG e **Insertar en PDF** lleva la vista A4 apta a **Editar PDF**. Guardá también la fuente editable.
+![Sector de membresías con cuatro procesos y 18 flujos entre socios, personal y almacenes](docs/assets/biblioteca-membresias.png)
 
-[Alcance y comprobaciones del taller](specs/013-taller/requirements.md)
+*Esta hoja del [modelo de biblioteca](examples/biblioteca.dfd) muestra las altas, modificaciones, renovaciones y suspensiones. El cuaderno completo ocupa varias hojas.*
 
-### Revisión por nivel
+## Documentación y límites
 
-Usá **Crear un evento paso a paso** para iniciar un modelo o abrí un ejemplo. En **Ramas y revisión por nivel** elegí un color por propósito o activá el relleno monocromo. Editá la fuente y pulsá **Analizar**. El dibujo muestra el resultado propuesto. Compará cada nivel antes de aceptar. Un rechazo deja una divergencia y bloquea la exportación de diagramas. **Guardar proyecto** conserva la fuente, los colores y las decisiones en un archivo local. **Abrir proyecto** recupera el trabajo. La fuente .dfd sola no guarda las decisiones.
+La [guía técnica](docs/guia-tecnica.md) reúne instalación, lenguaje, pruebas y exportaciones. El [desarrollo guiado por especificaciones (SDD)](docs/adr/README.md) vincula requisitos, decisiones y pruebas. El [plan de interfaz](specs/015-interfaz/plan.md) detalla el progreso visual.
 
-Consultá los [criterios de revisión](specs/013-taller/niveles.md) y la [especificación de estructura](specs/014-estructura/requirements.md). Para probar las rutas nuevas en Chrome ejecutá `python tests/taller.py` y `python tests/niveles.py`. El ensayo opcional `python tests/taller.py --large` requiere psutil y espacio para generar archivos de prueba.
-
-### Distribución y edición del dibujo
-
-En el taller, abrí **Colores de flujos y posición de símbolos**. Elegí colores para las cuatro direcciones de intercambio o usá **Todo negro**. El color de rama se conserva aparte. Activá **Mover símbolos** para arrastrar en la vista con nombres. Corregí los conflictos antes de exportar. **Automático** restablece la distribución de esa vista. Guardá el proyecto para conservar las posiciones.
-
-El preliminar de Mantenimiento cabe en A4 con tres anillos concéntricos. Compras usa un SVG ampliado. Para obtener una hoja impresa de Compras, activá **Usar alternativa A4 si los anillos no caben**. Esa opción admite bandas. Consultá la [evidencia geométrica](specs/013-taller/anillos.md).
-
-### Diagrama de estructura desde una explosión
-
-En el taller, abrí **Ramas y revisión por nivel → Estructura de programa**. Probá **Abrir ejemplo de informe** para ver un árbol con llamadas declaradas o **Probar selección de devoluciones** para generar un primer corte. Revisá invocadores, cuplas y clústeres antes de confirmar con un motivo. El primer corte diferencia las propuestas de las decisiones de la fuente. Podés exportar SVG, imprimir en PDF y guardar la revisión en el proyecto. Consultá los [criterios y límites del generador](specs/014-estructura/primer-corte.md).
-
-## Impresión y navegación de modelos densos
-
-En el preliminar de Compras, activar **Anillos A4 con referencias en la hoja**. La tabla lateral identifica los 28 flujos sin quitar sus nombres del PDF. En Biblioteca, **Explorar anillos en SVG ampliado** permite elegir un proceso y recorrer el modelo a escala. Los casos de 30, 40 y 50 eventos siguen fuera de A4. Consultar las [mediciones](specs/013-taller/densidad.md).
-
-## Cambiar texto e imágenes de una página
-
-Abrí **Editar PDF**, cargá un archivo local y elegí la página. En **Editar contenido existente** seleccioná la aparición por número. Escribí un texto que respete el ancho original o elegí un PNG para el mismo marco. Pulsá **Reemplazar** o **Quitar**, compará la copia con el original y descargala. Podés restaurar un objeto o deshacer cambios.
-
-Solo se habilitan páginas con bloques simples compatibles de Helvetica, Times o Courier estándar con codificación WinAnsi e imágenes directas sin máscaras. En los escaneos, obtener texto requiere OCR externo. Los objetos retirados pueden seguir presentes en los datos del PDF. No usar para ocultar información confidencial. Consultá [alcance y pruebas](specs/011-pdf-editor/objetos.md).
-
-### Reposición en tres niveles
-
-Abrí `examples/reposicion.dfd` y elegí la explosión de Generar informe de faltantes. En estructura, revisá las cinco responsabilidades y las interfaces. En cada invocación podés registrar cuándo repetirla y en las hojas podés indicar una implementación común. La comprobación compara términos, tipos y sentidos. La equivalencia de responsabilidades requiere revisión humana.
-
-### Cuaderno A4 de Biblioteca
-
-Al abrir el preliminar de Biblioteca, elegí **Cuaderno A4 por sectores**. El índice identifica el sector, el número de flecha cuando hay referencias, la rama, el flujo y sus extremos. Los sectores usan disposición automática y la paleta elegida. Este documento multipágina complementa el SVG completo. Si hay enlaces directos entre procesos, se bloquea la partición para evitar cortar relaciones.
-
-En una página existente usá **Fijar en esta página** antes de añadir el siguiente elemento. Se pueden fijar hasta doce inserciones por sesión. Cada una conserva sus coordenadas y la página a la que pertenece. Revisá posibles superposiciones en la copia. Probá los reemplazos grandes con `python tests/objects_large.py`.
-
-## Identidad visual
-
-El [sistema de diseño v1.0](specs/015-interfaz/DFDForge-Design-System-v1.0.md) fija la identidad Forest Graphite. El [plan y la auditoría](specs/015-interfaz/plan.md) separan las decisiones aprobadas del estado de implementación.
-
-### Probar la portada local
-
-Con las dependencias instaladas mediante `npm ci --ignore-scripts --omit=optional`, ejecutá `npm run build:forest` y abrí `out/DFDForge-Forest.html` con doble clic. El archivo conserva el compilador y el editor PDF. El logo permite volver al inicio. El buscador contempla categorías, alias y acentos. Probá «jerarquía» o «rotar». El selector de tema se aplica a la portada y su barra. Los espacios de trabajo conservan por ahora la interfaz anterior y las preferencias actuales de exportación.
-
-Las fuentes latinas IBM Plex Sans y JetBrains Mono se incluyen localmente mediante Fontsource 6.0.3, con sus avisos SIL OFL 1.1 integrados en el archivo generado. El enlace a GitHub requiere conexión solo si se decide abrirlo. Para validar la portada en Chrome local ejecutá `python tests/forest.py`. El archivo estable sigue disponible como `out/DFDForge-PDF.html`.
+El trazado no garantiza cero cruces ni que todo modelo quepa en una hoja. Los diagramas de estructura requieren revisión humana. La [edición de objetos PDF](specs/011-pdf-editor/objetos.md) admite estructuras simples y no permite borrar datos de forma segura.
 
 ## Ideas y propuestas de desarrollo
 
-Consultá el [índice de propuestas abiertas](docs/ideas/README.md) para explorar [colaboración simultánea e historial de versiones](docs/ideas/colaboracion-y-versionado.md), discutir alternativas o preparar una propuesta nueva. Estas ideas no comprometen una fecha de entrega ni forman parte del alcance aprobado.
+El [índice de propuestas](docs/ideas/README.md) explica cómo documentar una idea y llevarla a revisión. La [colaboración simultánea y el historial de versiones](docs/ideas/colaboracion-y-versionado.md) están abiertos a discusión, sin implementación ni fecha comprometida.
+
+## Licencia
+
+[MIT](LICENSE) · Copyright 2026 Alejo Bewig. Las dependencias y fuentes conservan sus licencias y avisos originales.
