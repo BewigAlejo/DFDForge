@@ -25,3 +25,7 @@ En Compras, el ajuste de altura solo se permite si cada conexión conserva al me
 TL-02b. Permitir crear un evento guiado editable desde rol, pedido, acción y respuesta. Escapar como cadenas del lenguaje y comprobar antes de reemplazar. TL-04b. Permitir abrir el editor de páginas sin DFD apto y conservar la sesión entre pestañas. No permitir reinsertar un DFD obsoleto desde el historial. Comprobar la secuencia desde Chrome sin red.
 
 TL-02b y TL-04b: tests/taller.py verifica entrada con comillas, compilación, exportación PNG, editor independiente con fuente incompleta y conservación de tres páginas. tests/business_browser.py mantiene 63 vistas aptas. tests/library_scale.py confirma contextos de 40 y 50 eventos y rechazos informados de sus preliminares y Figuras 0.
+
+TL-02c. Documentar aridades exactas y usos de las palabras contextuales, recorrido de detalle y revisión de estructura con un ejemplo cargable. Comprobar las 15 declaraciones, los dos modos y los seis tipos contra la gramática del compilador.
+
+TL-02c comprobado con tests/guide.test.mjs y tests/taller.py. La guía recorre las 15 declaraciones del analizador, los tipos del diccionario y las condiciones on y at. La revisión de una explosión incluye un informe de reposición cargable. La matriz de copias PDF confirma 63 hojas, mínimo 9,213 pt y 10 mm.

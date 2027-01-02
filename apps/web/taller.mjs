@@ -23,6 +23,7 @@
    $('createTab').setAttribute('aria-current',String(!active))
    window.scrollTo(0,0)
  }
+ $('lessonReport').onclick=()=>{learn(false);$('reportExample').click()}
  $('learnTab').onclick=()=>learn(true)
  $('createTab').onclick=()=>learn(false)
  $('tourStart').onclick=()=>{learn(false);$('tutorial').click()}
