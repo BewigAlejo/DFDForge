@@ -1,5 +1,191 @@
+// Named projections use millimetres in the printable 277 × 190 area.
+function radialRoute(shapes,edges,wrap,manual=false,scale=1){
+  const hit=(a,b)=>Math.abs(a.x-b.x)<a.w+b.w+.45&&Math.abs(a.y-b.y)<a.h+b.h+.45
+  const outside=s=>s.x-s.w<1||s.x+s.w>277*scale-1||s.y-s.h<15||s.y+s.h>190*scale-7
+  const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
+  function clips({u,v},s){
+    const w=s.w+.5,h=s.h+.5
+    return Math.min(u.x,v.x)<=s.x+w&&Math.max(u.x,v.x)>=s.x-w&&
+      Math.min(u.y,v.y)<=s.y+h&&Math.max(u.y,v.y)>=s.y-h&&
+      Math.abs(cross(u,v,s))<=w*Math.abs(v.y-u.y)+h*Math.abs(v.x-u.x)
+  }
+  const conflicts=[]
+  function fail(reason){conflicts.push(reason);return !manual}
+  for(let i=0;i<shapes.length;i++){
+    const s=shapes[i]
+    if((outside(s)||shapes.slice(0,i).some(t=>hit(s,t)))&&fail('símbolos'))return
+  }
+  const records=[]
+  for(const {f,a,b} of edges){
+    const links=edges.filter(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a))
+    const sign=links[0].a===a?1:-1
+    const offset=sign*(links.findIndex(e=>e.f===f)-(links.length-1)/2)*Math.min(9,Math.min(a.h,b.h)*1.22/(links.length-1||1))
+    const length=Math.hypot(b.x-a.x,b.y-a.y)||1
+    const dx=(b.x-a.x)/length,dy=(b.y-a.y)/length
+    function port(s,k){
+      const process=!['store','entity'].includes(s.n.kind)
+      let shift=offset
+      if(process){
+        const siblings=edges.filter(e=>e.a===s||e.b===s)
+        const toward=e=>e.a===s?e.b:e.a
+        const angle=e=>Math.atan2(toward(e).y-s.y,toward(e).x-s.x)
+        const delta=e=>angle(e)-Math.atan2(dy*k,dx*k)
+        const cluster=siblings.filter(e=>Math.cos(delta(e))>.45)
+        if(cluster.length>links.length){
+          cluster.sort((e,g)=>Math.sin(delta(e))-Math.sin(delta(g))||k*sign*(links.indexOf(e)-links.indexOf(g)))
+          const i=cluster.findIndex(e=>e.f===f)
+          shift=k*(i-(cluster.length-1)/2)*Math.min(6,1.4*s.h/(cluster.length-1))
+        }
+      }
+      const x=-dy*shift,y=dx*shift
+      const ux=dx*k,uy=dy*k
+      let t
+      if(['store','entity'].includes(s.n.kind)){
+        t=Math.min(ux?(s.w-Math.sign(ux)*x)/Math.abs(ux):Infinity,uy?(s.h-Math.sign(uy)*y)/Math.abs(uy):Infinity)
+      }else{
+        const A=(ux/s.w)**2+(uy/s.h)**2,B=x*ux/s.w**2+y*uy/s.h**2
+        t=A?(-B+Math.sqrt(Math.max(0,B*B+A*(1-(x/s.w)**2-(y/s.h)**2))))/A:0
+      }
+      return {x:s.x+x+ux*t,y:s.y+y+uy*t}
+    }
+    const u=port(a,1),v=port(b,-1),r={f,u,v,a,b}
+    if(((v.x-u.x)*dx+(v.y-u.y)*dy<7||shapes.some(s=>s!==a&&s!==b&&clips(r,s)))&&fail('trayecto'))return
+    for(const q of records){
+      if((cross(u,v,q.u)*cross(u,v,q.v)<=0&&cross(q.u,q.v,u)*cross(q.u,q.v,v)<=0||
+        [u,v].some(p=>[q.u,q.v].some(z=>Math.hypot(z.x-p.x,z.y-p.y)<1.6)))&&fail('cruce'))return
+    }
+    records.push(r)
+  }
+  const options=[]
+  for(const r of records){
+    const {u,v,f}=r,boxes=[]
+    for(const width of [36,21,15,48]){
+      const block=wrap(f.label||f.id,width,3.25,false)
+      if(block.lines.length>3)continue
+      for(const t of [.5,.32,.68,.22,.78,.41,.59]){
+        for(const [i,j] of [[0,0],[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]]){
+        const box={...block,x:u.x+(v.x-u.x)*t+i*(block.w-1),y:u.y+(v.y-u.y)*t+j*(block.h-1)}
+        if(outside(box)||shapes.some(s=>hit(s,box))||[u,v].some(p=>hit(box,{...p,w:2.6,h:2.6})))continue
+        if(!records.some(q=>q!==r&&clips(q,box)))boxes.push(box)
+        }
+      }
+    }
+    if(!boxes.length&&fail('rótulo'))return
+    options.push({r,boxes})
+  }
+  options.sort((a,b)=>a.boxes.length-b.boxes.length)
+  const used=[]
+  let budget=300
+  function assign(i){
+    if(i===options.length)return true
+    if(--budget<0)return false
+    const {r,boxes}=options[i]
+    for(const box of boxes){
+      if(budget<=0)return false
+      if(used.some(b=>hit(b,box)))continue
+      used.push(box)
+      r.label=box
+      if(assign(i+1))return true
+      used.pop()
+    }
+    return false
+  }
+  if(!assign(0)){
+    if(fail('rótulos'))return
+    for(const {r,boxes} of options)r.label=boxes[0]??{...wrap(r.f.label||r.f.id,28,3.25,false),x:(r.u.x+r.v.x)/2,y:(r.u.y+r.v.y)/2}
+  }
+  return {records,issues:[...new Set(conflicts)]}
+}
+
+function circularPlan(graph,numbers,wrap,scale=1){
+  const {nodes,flows}=graph
+  const outer=n=>['store','entity'].includes(n.kind)
+  const core=nodes.filter(n=>!outer(n)),ends=nodes.filter(outer)
+  const count=core.length
+  if(count<2||count>7||flows.length>30||!ends.some(n=>n.kind==='entity')||!ends.some(n=>n.kind==='store'))return
+  const peers=new Map(ends.map(n=>[n.id,new Set(flows.filter(f=>f.source===n.id||f.target===n.id).map(f=>f.source===n.id?f.target:f.source))]))
+  const orders=[]
+  function permute(order,left){
+    if(!left.length){
+      const cost=Array.from(peers.values()).reduce((sum,set)=>sum+order.filter((n,i)=>set.has(n.id)&&!set.has(order[(i+1)%count].id)).length,0)
+      orders.push({order,cost})
+    }else for(const n of left)permute([...order,n],left.filter(v=>v!==n))
+  }
+  permute([core[0]],core.slice(1))
+  orders.sort((a,b)=>a.cost-b.cost)
+  const captions=new Map(nodes.map(n=>{
+    const name=(numbers[n.id]?numbers[n.id]+' ':'')+n.label
+    const choices=[16,20,24,28,32].map(w=>wrap(name,w,3.25,true))
+    choices.sort((a,b)=>Math.hypot(a.w,a.h)-Math.hypot(b.w,b.h))
+    return [n.id,choices[0]]
+  }))
+  const layouts=[]
+  for(const {order} of orders.slice(0,8))for(let start=0;start<count;start++){
+    const seq=order.slice(start).concat(order.slice(0,start))
+    for(const span of [count,3,2,1]){
+      if(span>count)continue
+      const clusters=ends.flatMap(n=>{
+        const ids=seq.map((p,i)=>peers.get(n.id).has(p.id)?i:-1).filter(i=>i>=0)
+        const parts=[]
+        for(const i of ids){
+          if(!parts.length||i-parts.at(-1)[0]>=span)parts.push([])
+          parts.at(-1).push(i)
+        }
+        return parts.map((indices,j)=>({n,indices,copy:j>0}))
+      })
+      if(clusters.length>=ends.length)layouts.push({seq,clusters})
+    }
+  }
+  layouts.sort((a,b)=>a.clusters.length-b.clusters.length)
+  const seen=new Set()
+  for(const {seq,clusters} of layouts){
+    const code=JSON.stringify([seq.map(n=>n.id),clusters.map(c=>c.indices)])
+    if(seen.has(code))continue
+    seen.add(code)
+    for(const [radius,inner,outerR] of [[58,19,110],[60,21,110],[55,16,100],[60,19,105],[62,25,112],[55,20,77],[63,28,94],[54,17,80]]){
+      for(const phase of [0,30,60,90,15,45,75,105,120,135,150,165]){
+        const tau=Math.PI*2
+        const angle=i=>phase*Math.PI/180+i*tau/count
+        const place=(n,t,r,copy=false)=>{
+          const caption=captions.get(n.id)
+          const size=Math.max(10,Math.hypot(caption.w,caption.h)+.65)
+          return {n,x:scale*(138.5+r*Math.cos(t)),y:95*scale+4+scale*r*Math.sin(t),
+            w:outer(n)?caption.w+1.5:size,h:outer(n)?Math.max(6.5,caption.h+1):size,copy,caption}
+        }
+        const processes=seq.map((n,i)=>place(n,angle(i),radius))
+        const shapes=[...processes]
+        const ports=new Map()
+        for(const {n,indices,copy} of clusters){
+          const t=Math.atan2(indices.reduce((s,i)=>s+Math.sin(angle(i)),0),indices.reduce((s,i)=>s+Math.cos(angle(i)),0))
+          const stores=clusters.filter(c=>c.n.kind==='store')
+          const idx=stores.findIndex(c=>c.indices===indices)
+          let theta=t
+          if(idx>=0&&stores.length===2)theta=idx*Math.PI
+          if(idx>=0&&stores.length>2){
+            const bearings=stores.map(c=>({c,t:Math.atan2(c.indices.reduce((s,i)=>s+Math.sin(angle(i)),0),c.indices.reduce((s,i)=>s+Math.cos(angle(i)),0))})).sort((a,b)=>a.t-b.t)
+            const rank=bearings.findIndex(z=>z.c.indices===indices)
+            const mean=bearings.reduce((s,z,j)=>s+z.t-j*tau/stores.length,0)/stores.length
+            theta=mean+rank*tau/stores.length
+          }
+          if(idx<0&&outerR>85)theta=Math.atan2(Math.sign(Math.sin(t))*Math.min(.64,Math.abs(Math.sin(t))),Math.sign(Math.cos(t))*Math.max(.77,Math.abs(Math.cos(t))))
+          const shape=place(n,theta,n.kind==='store'?inner:outerR,copy)
+          shapes.push(shape)
+          for(const i of indices)ports.set(n.id+'/'+seq[i].id,shape)
+        }
+        if(shapes.some(s=>s.n.kind==='store'&&Math.hypot(s.w,s.h)>=scale*(radius-inner)))continue
+        const end=(a,b)=>ports.get(a+'/'+b)??processes.find(s=>s.n.id===a)
+        const edges=flows.map(f=>({f,a:end(f.source,f.target),b:end(f.target,f.source)}))
+        if(edges.some(e=>!e.a||!e.b))continue
+        const routes=radialRoute(shapes,edges,wrap,false,scale)
+        if(routes)return {ok:true,layout:'concentric',shapes,...routes,appearances:shapes.length,copies:shapes.length-nodes.length,
+          minPt:3.25*72/25.4,nodes:nodes.length,flows:flows.length,crossings:0,conflicts:0,radii:[inner,radius,outerR]}
+      }
+    }
+  }
+}
+
 // Geometry in physical millimetres. Font measurement is injected by the editor.
-export function namedPlan(graph,numbers={},measure){
+export function namedPlan(graph,numbers={},measure,scale=1){
   const {nodes,flows}=graph
   const result={nodes:nodes.length,flows:flows.length,appearances:nodes.length,copies:0}
   const fail=(reason,extra={})=>({...result,ok:false,reason,...extra})
@@ -38,6 +224,9 @@ export function namedPlan(graph,numbers={},measure){
     words.set(cache,block)
     return block
   }
+  const radial=circularPlan(graph,numbers,wrap,scale)
+  if(radial)return {...radial,scale}
+  if(scale>1)return fail('GEOMETRY')
   const point=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t})
   const hit=(a,b)=>Math.abs(a.x-b.x)<a.w+b.w+.7&&Math.abs(a.y-b.y)<a.h+b.h+.7
   const side=(u,v,w)=>(v.x-u.x)*(w.y-u.y)-(v.y-u.y)*(w.x-u.x)
@@ -218,7 +407,7 @@ export function namedPlan(graph,numbers={},measure){
   return prior??fail('GEOMETRY')
 }
 
-export function browserPlan(graph,numbers){
+export function browserPlan(graph,numbers,expanded=false){
   const ctx=document.createElement('canvas').getContext('2d')
   const cache=new Map()
   const measure=(text,size,bold)=>{
@@ -230,6 +419,10 @@ export function browserPlan(graph,numbers){
     return cache.get(key)
   }
   const p=namedPlan(graph,numbers,measure)
+  if(expanded&&p.layout!=='concentric'&&graph.flows.length<=30&&graph.nodes.filter(n=>n.kind==='event'||n.kind==='group').length>1){
+    const big=namedPlan(graph,numbers,measure,3)
+    if(big.ok&&big.layout==='concentric')return big
+  }
   return !p.ok&&['CAPACITY','LABELS','GEOMETRY'].includes(p.reason)?lanePlan(graph,numbers,measure,p):p
 }
 
@@ -237,7 +430,8 @@ export function namedSvg(plan,title,subtitle,es=false){
   if(!plan.ok)throw Error(plan.reason)
   const ns='http://www.w3.org/2000/svg'
   const svg=document.createElementNS(ns,'svg')
-  const W=plan.portrait?190:277,H=plan.portrait?277:190
+  const W=plan.portrait?190:277*(plan.scale||1),H=plan.portrait?277:190*(plan.scale||1)
+  svg.dataset.layout=plan.layout??'bands'
   svg.setAttribute('viewBox','0 0 '+W+' '+H)
   svg.setAttribute('width',W+'mm')
   svg.setAttribute('height',H+'mm')
@@ -261,9 +455,9 @@ export function namedSvg(plan,title,subtitle,es=false){
   text(5,10.8,subtitle,3.45,false,'start','#365974')
   text(W-1,6,'DFDForge',4.1,true,'end','#047669')
   add('path',{d:'M1 13H'+(W-1)+'M1 '+(H-7)+'H'+(W-1),stroke:'#adc1cc','stroke-width':.25})
-  for(const s of plan.shapes){
+  for(const [index,s] of plan.shapes.entries()){
     const {n,x,y,w,h}=s
-    const style={'data-ref':n.id,'data-kind':n.kind,stroke:'#24445b','stroke-width':.42,fill:'#f3f7fa'}
+    const style={'data-index':index,'data-ref':n.id,'data-kind':n.kind,stroke:'#24445b','stroke-width':.42,fill:'#f3f7fa'}
     if(n.kind==='store')add('path',{...style,fill:'none',d:'M'+(x-w)+' '+(y-h)+'h'+2*w+'M'+(x-w)+' '+(y+h)+'h'+2*w})
     else if(n.kind==='entity')add('rect',{...style,rx:1.2,x:x-w,y:y-h,width:2*w,height:2*h})
     else add('ellipse',{...style,cx:x,cy:y,rx:w,ry:h,stroke:'#047669',fill:'#e2f5f0'})
@@ -281,7 +475,7 @@ export function namedSvg(plan,title,subtitle,es=false){
     for(let i=0;i<b.lines.length;i++)svg.children[svg.children.length-1-i].setAttribute('fill',ink)
   }
   text(1,H-2,plan.appearances+(es?' símbolos  /  ':' symbols  /  ')+plan.flows+(es?' flujos':' flows'),3.4,false,'start')
-  text(W-1,H-2,plan.copies?(es?'Diagonal = copia visual':'Diagonal = visual copy'):plan.portrait?'A4   /   210 × 297 mm':'A4   /   297 × 210 mm',3.4,false,'end')
+  text(W-1,H-2,plan.scale>1?'SVG / '+W+' × '+H+' mm':plan.copies?(es?'Diagonal = copia visual':'Diagonal = visual copy'):plan.portrait?'A4   /   210 × 297 mm':'A4   /   297 × 210 mm',3.4,false,'end')
   return svg
 }
 

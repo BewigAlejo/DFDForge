@@ -7,7 +7,147 @@
    parent.append(e)
    return e
  }
+ const prefs=['Entrada externa','Respuesta','Lectura','Escritura']
+ let inks=[],positions=new Map(),past=[],future=[],drag
+ try{inks=JSON.parse(localStorage.getItem('dfd-inks')||'[]')}catch{}
+ const validInk=c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)
+ if(!Array.isArray(inks)||!inks.every(c=>c===null||validInk(c)))inks=[]
+ const pickers=prefs.map((title,i)=>{
+   const label=element($('inks'),'label',title+' ')
+   const input=element(label,'input','')
+   input.type='color'
+   input.onchange=()=>{inks[i]=input.value;applyInks()}
+   return input
+ })
+ function applyInks(draw=true){
+   pickers.forEach((e,i)=>e.value=inks[i]||['#b72035','#087145','#175cac','#175cac'][i])
+   try{localStorage.setItem('dfd-inks',JSON.stringify(inks.map(c=>c||null)))}catch{}
+   if(draw&&!dirty)render()
+ }
+ applyInks(false)
+ $('black').onclick=()=>{inks=prefs.map(()=>'#000000');applyInks()}
+ $('defaults').onclick=()=>{inks=[];applyInks()}
+ $('bands').onchange=()=>{if(!dirty)render()}
+ function tint(svg){
+   const kinds=new Map([...svg.querySelectorAll('[data-ref]')].map(e=>[e.dataset.ref,e.dataset.kind]))
+   for(const line of svg.querySelectorAll('[data-flow]')){
+     const a=kinds.get(line.dataset.source),b=kinds.get(line.dataset.target)
+     const i=a==='entity'?0:b==='entity'?1:a==='store'?2:b==='store'?3:-1
+     const ink=inks[i]??(inks.length===4&&inks.every(c=>c==='#000000')?'#000000':null)
+     if(!ink)continue
+     line.setAttribute('stroke',ink)
+     line.nextElementSibling.setAttribute('fill',ink)
+     for(const el of svg.querySelectorAll('[data-label]'))if(el.dataset.label===line.dataset.flow)el.setAttribute('fill',ink)
+   }
+ }
+ function layoutKey(plan,key){return key+'|'+plan.layout+'|'+(plan.scale||1)}
+ function position(plan,key){
+   const code=layoutKey(plan,key),arr=positions.get(code)
+   const base={...plan,code}
+   if(!arr||arr.length!==plan.shapes.length||arr.some((p,i)=>p[0]!==plan.shapes[i].n.id))return base
+   return moved(base,arr)
+ }
+ const ctx=document.createElement('canvas').getContext('2d')
+ ctx.font='100px Arial'
+ function labelBlock(text,width,size){
+   const lines=[]
+   let line=''
+   const measure=s=>ctx.measureText(s).width*size/100
+   for(const part of text.split(/\s+/)){
+     if(line&&measure(line+' '+part)>width){lines.push(line);line=''}
+     line+=(line?' ':'')+part
+   }
+   lines.push(line)
+   return {lines,size,w:Math.max(...lines.map(measure))/2+1.2,h:lines.length*size*.64+.65,bold:false}
+ }
+ function moved(plan,arr){
+   const shapes=plan.shapes.map((s,i)=>({...s,x:arr[i][1],y:arr[i][2]}))
+   function endpoint(s,id,p){
+     if(s)return shapes[plan.shapes.indexOf(s)]
+     const score=q=>q.n.id!==id?Infinity:Math.hypot(q.x-p.x,q.y-p.y)
+     const index=plan.shapes.reduce((best,q,i)=>score(q)<score(plan.shapes[best])?i:best,0)
+     return shapes[index]
+   }
+   const edges=plan.records.map(r=>({f:r.f,a:endpoint(r.a,r.f.source,r.u),b:endpoint(r.b,r.f.target,r.v)}))
+   const routes=radialRoute(shapes,edges,labelBlock,true,plan.scale||1)
+   return {...plan,...routes,manual:true,shapes}
+ }
+ function check(p){
+   if(!p?.ok)return
+   const note=$('paperNotice')
+   if(p.manual&&!inkFits(p.svg))p.issues.push('texto')
+   if(p.manual||p.scale>1||p.layout==='concentric')$('legend').textContent=(p.manual?'Manual': 'Anillos concéntricos')+' · '+p.minPt.toFixed(2)+' pt · '+p.copies+' copias'
+   const msg=[]
+   if(p.scale>1)msg.push('SVG ampliado. Los anillos no caben en A4 a 9 pt. Para imprimir elegí la alternativa A4 en Colores y posición.')
+   else if(!p.manual&&p.layout!=='concentric'&&p.shapes.filter(s=>['event','group'].includes(s.n.kind)).length>1)msg.push('Alternativa A4 por bandas. No se encontró un trazado concéntrico válido.')
+   if(p.issues?.length)msg.push('Revisá el movimiento antes de exportar. Conflictos de '+[...new Set(p.issues)].join(', ')+'.')
+   if(msg.length){note.hidden=false;note.textContent=msg.join(' ')}
+   if(p.scale>1||p.issues?.length)$('named').disabled=$('compose').disabled=true
+   $('posBack').disabled=!past.length
+   $('posNext').disabled=!future.length
+   if($('dragMode').checked)p.svg.style.cursor='move'
+ }
+ function commitPosition(next){
+   past.push(new Map(positions))
+   if(past.length>30)past.shift()
+   positions=next
+   future=[]
+   const previous=zoom
+   render()
+   if(image){zoom=previous;resize()}
+ }
+ function revert(from,to){
+   if(!from.length||dirty)return
+   to.push(positions)
+   positions=from.pop()
+   render()
+ }
+ $('posBack').onclick=()=>revert(past,future)
+ $('posNext').onclick=()=>revert(future,past)
+ $('posReset').onclick=()=>{
+   if(dirty||!paper?.ok)return
+   const next=new Map(positions)
+   next.delete(paper.code)
+   commitPosition(next)
+ }
+ $('dragMode').onchange=()=>{if(!dirty)render()}
+ canvas.addEventListener('pointerdown',e=>{
+   if(!paper?.ok||dirty||!$('dragMode').checked||e.button!==0||!e.isPrimary)return
+   const start=new DOMPoint(e.clientX,e.clientY).matrixTransform(image.getScreenCTM().inverse())
+   const index=paper.shapes.findIndex(s=>Math.abs(s.x-start.x)<=s.w&&Math.abs(s.y-start.y)<=s.h)
+   if(index<0)return
+   e.preventDefault()
+   canvas.setPointerCapture(e.pointerId)
+   drag={start,index,id:e.pointerId,plan:paper,x:e.clientX,y:e.clientY}
+ })
+ canvas.addEventListener('pointermove',e=>{
+   if(!drag||drag.id!==e.pointerId||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return
+   const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(image.getScreenCTM().inverse())
+   const {plan,index,start}=drag
+   const arr=plan.shapes.map(s=>[s.n.id,s.x,s.y])
+   const s=plan.shapes[index],box=image.viewBox.baseVal
+   arr[index]=[s.n.id,Math.max(s.w+2,Math.min(box.width-s.w-2,s.x+pt.x-start.x)),Math.max(s.h+16,Math.min(box.height-s.h-8,s.y+pt.y-start.y))]
+   drag.arr=arr
+   const temp=moved(plan,arr)
+   const svg=paint(curvedPaths(namedSvg(temp,result.ir.system,viewName(view.value),true),temp))
+   image.replaceChildren(...svg.childNodes)
+   $('legend').textContent=temp.issues.length?'Revisar · '+temp.issues.join(', '):'Posición manual'
+ })
+ canvas.addEventListener('pointerup',e=>{
+   if(!drag||drag.id!==e.pointerId)return
+   const {plan,arr}=drag
+   drag=null
+   if(arr)commitPosition(new Map(positions).set(plan.code,arr))
+ })
+ canvas.addEventListener('pointercancel',()=>{if(drag){drag=null;render()}})
+ document.addEventListener('click',e=>{
+   if((drag||paper?.issues?.length)&&e.target.closest('#exportDfd,#svg,#png,#compose,#named,#eventBook,#a4,#rings,#references')){
+     e.stopImmediatePropagation()
+     alert('Resolvé los conflictos o restablecé la posición automática.')
+   }
+ },true)
  function reset(){
+   positions.clear();past=[];future=[];drag=null
    state=null
    prior=[]
    colors.clear()
@@ -16,6 +156,7 @@
    $('reviewBox').open=false
  }
  function paint(svg){
+   tint(svg)
    for(const el of svg.querySelectorAll('ellipse[data-ref]')){
      const root=roots.get(el.dataset.ref)
      if(root)el.setAttribute('fill',$('mono').checked?'#ffffff':colors.get(root))
@@ -133,7 +274,7 @@
  $('undoDecision').onclick=()=>{if(prior.length&&!dirty){state=prior.pop();review()}}
  $('projectSave').onclick=()=>{
    if(dirty||!result.ir)return alert('Analizá el modelo primero.')
-   download('proyecto.json',JSON.stringify({schema:1,source:source.value,state,colors:[...colors],mono:$('mono').checked}))
+   download('proyecto.json',JSON.stringify({schema:1,positions:[...positions],inks,source:source.value,state,colors:[...colors],mono:$('mono').checked}))
  }
  $('projectLoad').onclick=()=>$('projectInput').click()
  $('projectInput').onchange=async e=>{
@@ -151,7 +292,11 @@
      const diff=proposals(data.state.base,snapshot(checked.views),data.state.log)
      if(diff.some(c=>c.rows.some(r=>r.before&&!Array.isArray(r.before))))throw Error()
      if(!replaceAllowed())return
+     const saved=new Map(data.positions||[])
+     for(const arr of saved.values())if(!Array.isArray(arr)||arr.some(v=>!Array.isArray(v)||!Number.isFinite(v[1])||!Number.isFinite(v[2])))throw Error()
      installText(data.source)
+     positions=saved
+     if(Array.isArray(data.inks)&&data.inks.every(c=>c===null||validInk(c))){inks=data.inks;applyInks(false)}
      state=data.state
      colors=next
      $('mono').checked=!!data.mono
@@ -171,6 +316,6 @@
    }
  },true)
  source.addEventListener('input',()=>{$('pending').textContent='Cambios sin analizar'})
- globalThis.taller={reset,review,paint,pending:()=>changes.length>0}
+ globalThis.taller={position,check,expanded:()=>!$('bands').checked,reset,review,paint,pending:()=>changes.length>0}
  render()
 }

@@ -104,3 +104,9 @@ Con las dependencias instaladas, ejecutá `npm run build:pdf` y abrí `out/DFDFo
 Usá **Crear un evento paso a paso** para iniciar un modelo o abrí un ejemplo. En **Ramas y revisión por nivel** elegí un color por propósito o activá el relleno monocromo. Editá la fuente y pulsá **Analizar**. El dibujo muestra el resultado propuesto. Compará cada nivel antes de aceptar. Un rechazo deja una divergencia y bloquea la exportación de diagramas. **Guardar proyecto** conserva la fuente, los colores y las decisiones en un archivo local. **Abrir proyecto** recupera el trabajo. La fuente .dfd sola no guarda las decisiones.
 
 Consultá los [criterios de revisión](specs/013-taller/niveles.md) y la [especificación de estructura](specs/014-estructura/requirements.md). Para probar las rutas nuevas en Chrome ejecutá `python tests/taller.py` y `python tests/niveles.py`. El ensayo opcional `python tests/taller.py --large` requiere psutil y espacio para generar archivos de prueba.
+
+### Distribución y edición del dibujo
+
+En el taller, abrí **Colores de flujos y posición de símbolos**. Elegí colores para las cuatro direcciones de intercambio o usá **Todo negro**. El color de rama se conserva aparte. Activá **Mover símbolos** para arrastrar en la vista con nombres. Corregí los conflictos antes de exportar. **Automático** restablece la distribución de esa vista. Guardá el proyecto para conservar las posiciones.
+
+El preliminar de Mantenimiento cabe en A4 con tres anillos concéntricos. Compras usa un SVG ampliado. Para obtener una hoja impresa de Compras, activá **Usar alternativa A4 si los anillos no caben**. Esa opción admite bandas. Consultá la [evidencia geométrica](specs/013-taller/anillos.md).

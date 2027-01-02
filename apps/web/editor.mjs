@@ -238,7 +238,7 @@ function render(){
       resetFocus()
       canvas.append(image)
       if(paper?.ok){
-        if(!inkFits(image)){
+        if(!paper.manual&&!inkFits(image)){
           paper={...paper,ok:false,reason:'TEXT'}
           explainPaper(paper)
           image=renderSvg(geometry,true)
@@ -262,6 +262,7 @@ function render(){
   }
   for(const id of ['svg','a4','rings','references','less','more']) $(id).disabled=!image
   if(g?.flows.some(f=>f.label)) $('a4').disabled=true
+  globalThis.taller?.check(paper)
 }
 function run(){
   const previous=view.value
@@ -406,8 +407,8 @@ function previewA4(rings,separate=false){
 $('svg').onclick=()=>{
   if(paper?.ok){
     const full=paper.svg.cloneNode(true)
-    full.setAttribute('width',paper.portrait?'190mm':'277mm')
-    full.setAttribute('height',paper.portrait?'277mm':'190mm')
+    full.setAttribute('width',full.viewBox.baseVal.width+'mm')
+    full.setAttribute('height',full.viewBox.baseVal.height+'mm')
     download('svg',new XMLSerializer().serializeToString(full))
     return
   }
@@ -482,7 +483,7 @@ function resetFocus(){
   if(!image)return
   for(const el of image.children) el.removeAttribute('opacity')
   $('scope').textContent=tr('All flows','Todos los flujos')+' · '+geometry.routes.length+
-    ' · '+(paper?.ok?paper.crossings:geometry.metrics.crossings)+' '+tr('crossings','cruces')
+    ' · '+(paper?.issues?.length?'?':paper?.ok?paper.crossings:geometry.metrics.crossings)+' '+tr('crossings','cruces')
 }
 $('clear').onclick=()=>{
   $('find').value=''
@@ -679,7 +680,8 @@ else{
 
 function makePaper(g,key=view.value){
   if(g.flows.some(f=>!f.label))return {ok:false,reason:'UNNAMED',nodes:g.nodes.length,flows:g.flows.length}
-  const plan=browserPlan(g,result.numbers)
+  let plan=browserPlan(g,result.numbers,globalThis.taller?.expanded()&&key===view.value)
+  if(plan.ok&&globalThis.taller)plan=globalThis.taller.position(plan,key)
   if(!plan.ok)return plan
   return {...plan,svg:namedSvg(plan,result.ir.system,viewName(key),$('lang').value==='ES')}
 }

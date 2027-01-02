@@ -16,6 +16,10 @@ with sync_playwright() as pw:
     p.set_default_timeout(9000)
     p.goto(Path('out/DFDForge-PDF.html').resolve().as_uri())
     p.click('#extraTools summary')
+    # Check the explicit print alternative for oversized ring diagrams.
+    p.click('#visual summary')
+    p.check('#bands')
+    p.click('#visual summary')
     rows=[]
     for button in ['maintenance','purchases','libraryCase']:
         p.click('#'+button)
