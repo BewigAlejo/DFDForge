@@ -134,3 +134,11 @@ Abrí `examples/reposicion.dfd` y elegí la explosión de Generar informe de fal
 Al abrir el preliminar de Biblioteca, elegí **Cuaderno A4 por sectores**. El índice identifica el sector, el número de flecha cuando hay referencias, la rama, el flujo y sus extremos. Los sectores usan disposición automática y la paleta elegida. Este documento multipágina complementa el SVG completo. Si hay enlaces directos entre procesos, se bloquea la partición para evitar cortar relaciones.
 
 En una página existente usá **Fijar en esta página** antes de añadir el siguiente elemento. Se pueden fijar hasta doce inserciones por sesión. Cada una conserva sus coordenadas y la página a la que pertenece. Revisá posibles superposiciones en la copia. Probá los reemplazos grandes con `python tests/objects_large.py`.
+
+## Identidad visual
+
+El [sistema de diseño v1.0](specs/015-interfaz/DFDForge-Design-System-v1.0.md) fija la identidad Forest Graphite. El [plan y la auditoría](specs/015-interfaz/plan.md) separan las decisiones aprobadas del estado de implementación.
+
+## Ideas y propuestas de desarrollo
+
+Consultá el [índice de propuestas abiertas](docs/ideas/README.md) para explorar [colaboración simultánea e historial de versiones](docs/ideas/colaboracion-y-versionado.md), discutir alternativas o preparar una propuesta nueva. Estas ideas no comprometen una fecha de entrega ni forman parte del alcance aprobado.
