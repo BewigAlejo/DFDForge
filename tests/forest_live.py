@@ -11,14 +11,16 @@ with sync_playwright() as pw:
  p.click('#fgStudio')
  p.wait_for_timeout(300)
  assert p.locator('#fgSource').bounding_box()['width']/1440<.32
- p.click('#more')
  c=p.locator('#canvas')
+ fitted=c.get_attribute('data-camera')
+ p.click('#more')
+ initial=c.get_attribute('data-camera')
  c.focus()
  c.press('ArrowRight')
  p.wait_for_timeout(250)
- assert c.evaluate('e=>e.scrollLeft')>0
+ assert c.get_attribute('data-camera')!=initial
  p.click('#fit')
- assert c.evaluate('e=>e.scrollLeft')==0
+ assert c.get_attribute('data-camera')==fitted
  p.click('#fgFull')
  p.wait_for_function('()=>!!document.fullscreenElement')
  p.click('#fgFull')

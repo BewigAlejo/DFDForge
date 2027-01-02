@@ -252,3 +252,29 @@ body,#engine,#assembly{color:var(--fg-text-primary);background:var(--fg-backgrou
  #engine #workspace .fg-viewport .fg-zoom{order:-1;gap:4px;align-self:stretch;margin:0 0 4px}
  #engine #workspace .fg-viewport .fg-zoom label{padding:0 3px}
 }
+
+#engine #workspace #canvas.world{position:relative;overflow:clip;touch-action:none;user-select:none;overscroll-behavior:contain}
+#engine #workspace #canvas.world>svg{position:absolute;left:0;top:0;overflow:visible;width:var(--world-width);height:var(--world-height);max-width:none;max-height:none;transform-origin:0 0;transform:var(--world-transform);margin:0;background:transparent}
+#canvas.world>svg[data-layout]>:is(:nth-child(n+2):nth-child(-n+6),:nth-last-child(-n+2)){display:none}
+#worldScale{font:500 12px 'JetBrains Mono',monospace;min-width:48px;text-align:center}
+#engine #workspace .fg-zoom{flex-wrap:wrap}
+@media(min-width:851px) and (max-width:1040px){#engine #workspace .fg-viewport{padding-bottom:106px}}
+
+#fgInspector{position:absolute;z-index:4;top:8px;right:8px;background:var(--fg-surface);border:1px solid var(--fg-control-border);padding:10px;border-radius:10px;max-height:calc(100% - 78px);width:min(245px,90%);overflow:auto;box-shadow:0 6px 18px #0002}
+#fgInspector.fg-left{right:auto;left:8px}
+#engine #fgInspector :is(label,.fg-row):not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;margin:0}
+#fgInspector strong{overflow-wrap:anywhere}
+#engine #fgInspector :is(input,select){max-width:132px;margin:0}
+#engine #fgInspector input[type=color]{padding:3px;width:70px}
+#engine #fgInspector input[type=checkbox]{width:24px;accent-color:var(--fg-action-background)}
+#engine #fgInspector [hidden]{display:none}
+#styleWarning{color:var(--fg-warning)}
+#canvas.world [data-label],#canvas.world [data-flow],#canvas.world [data-kind]{cursor:pointer}
+@media(min-width:851px){
+ #fgSource h2[role=button]{cursor:ew-resize;touch-action:none;user-select:none}
+ #engine #workspace main.fg-right:not(.wide,.fg-collapse){grid-template-columns:minmax(0,1fr) 16px var(--fg-width)}
+ #engine #workspace main.fg-right:not(.wide,.fg-collapse)>#fgSource{grid-column:3;grid-row:1}
+ #engine #workspace main.fg-right:not(.wide,.fg-collapse)>.fg-divider{grid-column:2;grid-row:1}
+ #engine #workspace main.fg-right:not(.wide,.fg-collapse)>:last-child{grid-column:1;grid-row:1}
+}
+@media(max-width:850px){#engine #fgDock{display:none}}

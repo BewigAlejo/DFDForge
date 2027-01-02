@@ -43,7 +43,7 @@
       const stroke=el.getAttribute('stroke'),fill=el.getAttribute('fill')
       if(stroke&&stroke!=='none')el.setAttribute('stroke','#000000')
       if(fill&&fill!=='none'&&!fill.startsWith('url(')){
-        const empty=['rect','ellipse'].includes(el.localName)||/^(#fff(?:fff)?|white)$/i.test(fill)
+        const empty=['rect','ellipse'].includes(el.localName)||el.localName!=='text'&&/^(#fff(?:fff)?|white)$/i.test(fill)
         el.setAttribute('fill',empty?'#ffffff':'#000000')
       }
     }
@@ -178,7 +178,7 @@
   divider.onpointermove=e=>{
     if(!divider.hasPointerCapture(e.pointerId))return
     const r=main.getBoundingClientRect()
-    setWidth(100*(e.clientX-r.left)/r.width)
+    setWidth(100*(main.classList.contains('fg-right')?r.right-e.clientX:e.clientX-r.left)/r.width)
   }
   divider.onlostpointercapture=syncWidth
   divider.onkeydown=e=>{
@@ -207,6 +207,34 @@
     }
   })
   // One editable source, with a decorative syntax layer and line gutter.
+  const dock=button('Acoplar',()=>setDock(!main.classList.contains('fg-right')))
+  dock.id='fgDock'
+  const handle=codeBar.querySelector('h2')
+  handle.textContent='Código'
+  handle.title='Arrastrá a la izquierda o derecha para acoplar'
+  handle.tabIndex=0
+  handle.setAttribute('role','button')
+  handle.setAttribute('aria-label','Acoplar código. Usá las flechas izquierda o derecha.')
+  handle.onkeydown=e=>{
+    if(['ArrowLeft','ArrowRight','Enter',' '].includes(e.key)){
+      e.preventDefault()
+      setDock(e.key==='ArrowRight'||(e.key!=='ArrowLeft'&&!main.classList.contains('fg-right')))
+    }
+  }
+  handle.onpointerdown=e=>handle.setPointerCapture(e.pointerId)
+  handle.onpointerup=e=>{
+    if(!handle.hasPointerCapture(e.pointerId))return
+    const r=main.getBoundingClientRect()
+    setDock(e.clientX>r.left+r.width/2)
+  }
+  function setDock(right){
+    main.classList.toggle('fg-right',right)
+    store('dock',right?'right':'left')
+    dock.textContent=right?'Anclar a la izquierda':'Anclar a la derecha'
+    syncWidth()
+  }
+  project.append(dock)
+  setDock(recall('dock')==='right')
   const editor=make('div','fg-editor')
   const gutter=make('pre','fg-lines'),syntax=make('pre','fg-syntax')
   for(const part of [gutter,syntax])part.setAttribute('aria-hidden','true')

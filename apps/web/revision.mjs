@@ -76,13 +76,15 @@
      const shift=(p,from,to)=>({x:p.x+to.x-from.x,y:p.y+to.y-from.y})
      return {f:r.f,a,b,u:shift(r.u,r.a,a),v:shift(r.v,r.b,b)}
    })
-   const routes=radialRoute(shapes,edges,labelBlock,true,plan.scale||1,!!plan.index)
+   const free=!!globalThis.forestCamera&&shapes.some(s=>s.x-s.w<1||s.y-s.h<15||s.x+s.w>277*(plan.scale||1)-1||s.y+s.h>190*(plan.scale||1)-7)
+   const routes=radialRoute(shapes,edges,labelBlock,true,plan.scale||1,!!plan.index,free)
    return {...plan,...routes,manual:true,shapes}
  }
  function check(p){
    if(!p?.ok)return
    const note=$('paperNotice')
    if(p.index&&p.manual&&[...p.shapes,...p.records.map(r=>r.label)].some(s=>s.x-s.w<50||s.x+s.w>227))p.issues.push('columnas de referencias')
+   if(p.manual&&p.shapes.some(s=>s.x-s.w<1||s.y-s.h<15||s.x+s.w>p.svg.viewBox.baseVal.width-1||s.y+s.h>p.svg.viewBox.baseVal.height-7))p.issues.push('fuera de la hoja · usá Automático para recuperar la distribución')
    if(p.manual&&!inkFits(p.svg))p.issues.push('texto')
    if(p.manual||p.scale>1||p.layout==='concentric')$('legend').textContent=(p.manual?'Manual': 'Anillos concéntricos')+' · '+p.minPt.toFixed(2)+' pt · '+p.copies+' copias'
    const msg=[]
@@ -154,7 +156,7 @@
    const {plan,index,start}=drag
    const arr=plan.shapes.map(s=>[s.n.id,s.x,s.y])
    const s=plan.shapes[index],box=image.viewBox.baseVal
-   arr[index]=[s.n.id,Math.max(s.w+2,Math.min(box.width-s.w-2,s.x+pt.x-start.x)),Math.max(s.h+16,Math.min(box.height-s.h-8,s.y+pt.y-start.y))]
+   arr[index]=globalThis.forestCamera?[s.n.id,s.x+pt.x-start.x,s.y+pt.y-start.y]:[s.n.id,Math.max(s.w+2,Math.min(box.width-s.w-2,s.x+pt.x-start.x)),Math.max(s.h+16,Math.min(box.height-s.h-8,s.y+pt.y-start.y))]
    drag.arr=arr
    const temp=moved(plan,arr)
    const svg=paint(curvedPaths(namedSvg(temp,result.ir.system,viewName(view.value),true),temp))
@@ -176,6 +178,7 @@
  },true)
  function reset(){
    if($('printColor'))$('printColor').checked=false
+   globalThis.diagramStyles?.load()
    controlDesigns.clear()
    positions.clear();past=[];future=[];drag=null
    state=null
@@ -311,7 +314,7 @@
  $('undoDecision').onclick=()=>{if(prior.length&&!dirty){state=prior.pop();review()}}
  $('projectSave').onclick=()=>{
    if(dirty||!result.ir)return alert('Analizá el modelo primero.')
-   download('proyecto.json',JSON.stringify({schema:1,formats:['sectorView','compactSheet','bands'].map(k=>$(k).checked),designs:[...controlDesigns],positions:[...positions],inks,source:source.value,state,colors:[...colors],mono:$('mono').checked,printColor:$('printColor')?.checked}))
+   download('proyecto.json',JSON.stringify({schema:1,formats:['sectorView','compactSheet','bands'].map(k=>$(k).checked),designs:[...controlDesigns],styles:globalThis.diagramStyles?.save(),positions:[...positions],inks,source:source.value,state,colors:[...colors],mono:$('mono').checked,printColor:$('printColor')?.checked}))
  }
  $('projectLoad').onclick=()=>$('projectInput').click()
  $('projectInput').onchange=async e=>{
@@ -335,6 +338,7 @@
      for(const [id,d] of data.designs||[])controlDesigns.set(id,d)
      for(const [i,k] of ['sectorView','compactSheet','bands'].entries())$(k).checked=data.formats?.[i]===true
      positions=saved
+     globalThis.diagramStyles?.load(data.styles)
      if(Array.isArray(data.inks)&&data.inks.every(c=>c===null||validInk(c))){inks=data.inks;applyInks(false)}
      state=data.state
      colors=next

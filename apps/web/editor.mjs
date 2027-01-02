@@ -470,6 +470,7 @@ $('detail').onclick=()=>{
   view.onchange()
 }
 function centerAt(x,y){
+  if(globalThis.forestCamera)return forestCamera.focus(x,y)
   canvas.scrollTo(x*zoom-canvas.clientWidth/2,y*zoom-canvas.clientHeight/2)
 }
 function scaleTo(next){

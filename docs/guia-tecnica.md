@@ -145,3 +145,13 @@ En escritorio, el panel izquierdo ocupa inicialmente el 29 % del espacio de trab
 Acercá el dibujo con + y arrastrá el lienzo para recorrerlo. Con foco en el lienzo podés usar las flechas, +, − e Inicio. **Ajustar** centra la vista y **Pantalla** la amplía en navegadores compatibles. Activá **Mover símbolos** para modificar posiciones en un diagrama compatible. Dibujo permite deshacer movimientos o restablecer la disposición automática. Editá las relaciones en el código. La cuadrícula es una ayuda de pantalla y no se imprime.
 
 En PDF, los botones Páginas y Edición permiten plegar cada lateral en escritorio. Seleccioná el porcentaje para recuperar el zoom del 100 %. El zoom de pantalla no cambia las dimensiones de la copia.
+
+### Lienzo y estilos
+
+Arrastrá el fondo para explorar el espacio en cualquier dirección. La rueda amplía alrededor del puntero y dos dedos permiten acercar o alejar. Con el foco en el lienzo, mantené Espacio al arrastrar para navegar incluso sobre un símbolo. **Ajustar** recupera todo el contenido. La cuadrícula y la cámara no se imprimen.
+
+En una vista editable, activá **Mover símbolos** para cambiar la distribución. Podés salir de los límites del papel. Si la posición no es imprimible, guardá el proyecto antes de volver a **Dibujo → Automático** o recolocá los elementos hasta resolver los avisos.
+
+Seleccioná un elemento o su rótulo para abrir el inspector. Con el foco en el lienzo, Enter recorre elementos y Escape cierra el inspector. Las entidades y procesos admiten relleno. Los almacenes conservan sus dos líneas abiertas. El estilo se comparte entre las copias del mismo identificador en esa vista. Para obtener el SVG en color activá la opción en Formatos. Revisá la tipografía antes de imprimir.
+
+En escritorio arrastrá el encabezado Código hacia el lado deseado o usá las flechas sobre ese encabezado. También podés acoplar desde Proyecto. El botón Código libera el ancho del lienzo y permite recuperar el editor. Guardá el proyecto JSON para recuperar posiciones y estilos, ya que el archivo .dfd contiene el modelo.

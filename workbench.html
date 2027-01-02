@@ -115,7 +115,7 @@ header :focus-visible{outline-color:#72e8ce}
 </main>
 <script type="module">
 // Named projections use millimetres in the printable 277 × 190 area.
-function radialRoute(shapes,edges,wrap,manual=false,scale=1,indexed=false){
+function radialRoute(shapes,edges,wrap,manual=false,scale=1,indexed=false,free=false){
   const hit=(a,b)=>Math.abs(a.x-b.x)<a.w+b.w+.45&&Math.abs(a.y-b.y)<a.h+b.h+.45
   const outside=s=>s.x-s.w<1||s.x+s.w>277*scale-1||s.y-s.h<15||s.y+s.h>190*scale-7
   const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
@@ -183,7 +183,7 @@ function radialRoute(shapes,edges,wrap,manual=false,scale=1,indexed=false){
         if(edges.length>50&&boxes.length>10)break
         for(const [i,j] of [[0,0],[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]]){
         const box={...block,x:u.x+(v.x-u.x)*t+i*(block.w-1),y:u.y+(v.y-u.y)*t+j*(block.h-1)}
-        if(outside(box)||shapes.some(s=>hit(s,box))||[u,v].some(p=>hit(box,{...p,w:2.6,h:2.6})))continue
+        if((!free&&outside(box))||shapes.some(s=>hit(s,box))||[u,v].some(p=>hit(box,{...p,w:2.6,h:2.6})))continue
         if(!records.some(q=>q!==r&&clips(q,box)))boxes.push(box)
         }
       }
@@ -2500,6 +2500,7 @@ $('detail').onclick=()=>{
   view.onchange()
 }
 function centerAt(x,y){
+  if(globalThis.forestCamera)return forestCamera.focus(x,y)
   canvas.scrollTo(x*zoom-canvas.clientWidth/2,y*zoom-canvas.clientHeight/2)
 }
 function scaleTo(next){

@@ -22,7 +22,7 @@ const html=read('out/DFDForge-PDF.html')
   .replace('<title>DFDForge</title>',()=>'<title>DFDForge</title><link rel="icon" href="data:image/svg+xml,'+encodeURIComponent(logo.replace('currentColor',tokens.dark['accent-readable']))+'">')
   .replace('<header>',()=>'<!--'+licenses+'--><style>'+fonts+css+part('home.css')+'</style>'+part('home.html').replace('<!--nodes-->',logo)+'<div id="engine"><header>')
   .replace('</main></div>', '</main></div></div>')
-  .replace('</script></html>',()=>'\n'+part('home.mjs')+'\n'+part('workspace.mjs')+'\n</script></html>')
+  .replace('</script></html>',()=>'\n'+part('home.mjs')+'\n'+part('workspace.mjs')+'\n'+part('world.mjs')+'\n</script></html>')
 const styled=html
   .replace(/<article>\s*<details open><summary>Lenguaje completo/,match=>part('ai.html')+match)
   .replace("/* embedded-guide */''",()=>JSON.stringify(read('docs/DFDForge-AI-Guide.md')).replaceAll('<','\\u003c'))

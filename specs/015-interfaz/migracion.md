@@ -47,3 +47,22 @@ Conservar el motor y la paleta. Panel de código de ancho regulable, ejemplos pl
 - Se repitieron las pruebas de archivos PDF de 60,5 y 100,8 MB y estructura en Forest. Las 77 pruebas del motor pasaron. Comprobación local en Chrome, sin dispositivos físicos ni pruebas entre navegadores.
 
 El movimiento modifica la presentación. La fuente sigue definiendo la lógica. No se incorporaron recursos gráficos de terceros ni se modificó el sistema de diseño aprobado.
+
+## UI-016 · Mundo independiente de la hoja
+
+La posición del modelo vive en coordenadas de dibujo con signo. La cámara aplica traslación y escala sin modificar exportaciones, balance ni historial. La cuadrícula acompaña el mundo. La hoja queda limitada a las salidas. Probar desplazamientos repetidos en los dos ejes, zoom anclado, ajuste de extremos, movimiento de dos símbolos a escalas distintas, guardado y recuperación, diagnósticos A4 y equivalencia de exportación.
+
+Decisión. Adoptar el modelo de cámara x, y y zoom de React Flow (<https://reactflow.dev/learn/concepts/the-viewport>) con traslación libre. Su integración exigiría adaptar nodos y aristas al entorno React y mantener dos representaciones. Usar la matriz de pantalla del SVG nativo y conservar los símbolos, el enrutador y el HTML autónomo.
+
+## UI-017 · Panel e inspector
+
+Plegar y acoplar el editor con puntero y teclado. Seleccionar símbolos y flujos por identidad en la vista, personalizar estilos locales y restablecerlos. Guardar en proyecto, separar la impresión monocroma y comprobar tamaño y desbordes. Mantener identidad de interfaz y semántica.
+
+### Evidencia UI-016 y UI-017
+
+- `tests/world.py` recorre 3840 px horizontales y 2280 verticales en ambos sentidos. Compara SVG byte a byte y estado de revisión antes y después de mover la cámara. Verifica anclaje de rueda, desplazamiento del proceso a coordenadas negativas, segundo movimiento con otra escala, ajuste completo, seis flujos presentes y restauración del proyecto con las dos posiciones. La salida a PDF se bloquea fuera de la hoja.
+- `tests/world_touch.py` reproduce pellizco y desplazamiento táctil en Chrome móvil emulado, en los dos temas. `tests/forest_live.py` comprueba flechas, ajuste, pantalla completa y análisis en vivo.
+- `tests/inspector.py` selecciona cuatro tipos, verifica atributos de color y fuente en el SVG, monocromo, acoplamiento, restauración y reinicio de estilo. Las copias de un mismo símbolo comparten presentación dentro de la vista. El formato queda fuera del modelo semántico.
+- Regresión local de 77 pruebas del motor, estructura, inserción PDF, archivos de 60,5 y 100,8 MB, navegación, revisión y descarga de guía. Sin dependencias nuevas.
+
+La cámara opera en los SVG del lienzo. El arrastre y los estilos requieren vistas con símbolos identificados y geometría editable. La representación canónica de respaldo sin esa geometría mantiene navegación. Las fuentes disponibles y sus sustituciones en PDF dependen del lector. Se advierte sobre texto superpuesto, sin garantía de composición para estilos arbitrarios. Los sectores impresos se generan por separado. La posición del panel se conserva localmente. La cámara es transitoria.
