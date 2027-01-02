@@ -27,7 +27,9 @@
  applyInks(false)
  $('black').onclick=()=>{inks=prefs.map(()=>'#000000');applyInks()}
  $('defaults').onclick=()=>{inks=[];applyInks()}
- $('bands').onchange=()=>{if(!dirty)render()}
+ $('sectorView').onchange=()=>{$('bands').checked=$('compactSheet').checked=false;if(!dirty)render()}
+ $('bands').onchange=()=>{$('sectorView').checked=false;$('compactSheet').checked=false;if(!dirty)render()}
+ $('compactSheet').onchange=()=>{$('sectorView').checked=false;$('bands').checked=false;if(!dirty)render()}
  function tint(svg){
    const kinds=new Map([...svg.querySelectorAll('[data-ref]')].map(e=>[e.dataset.ref,e.dataset.kind]))
    for(const line of svg.querySelectorAll('[data-flow]')){
@@ -68,20 +70,46 @@
      const index=plan.shapes.reduce((best,q,i)=>score(q)<score(plan.shapes[best])?i:best,0)
      return shapes[index]
    }
-   const edges=plan.records.map(r=>({f:r.f,a:endpoint(r.a,r.f.source,r.u),b:endpoint(r.b,r.f.target,r.v)}))
-   const routes=radialRoute(shapes,edges,labelBlock,true,plan.scale||1)
+   const edges=plan.records.map(r=>{
+     const a=endpoint(r.a,r.f.source,r.u),b=endpoint(r.b,r.f.target,r.v)
+     if(plan.layout!=='sectors')return {f:r.f,a,b}
+     const shift=(p,from,to)=>({x:p.x+to.x-from.x,y:p.y+to.y-from.y})
+     return {f:r.f,a,b,u:shift(r.u,r.a,a),v:shift(r.v,r.b,b)}
+   })
+   const routes=radialRoute(shapes,edges,labelBlock,true,plan.scale||1,!!plan.index)
    return {...plan,...routes,manual:true,shapes}
  }
  function check(p){
    if(!p?.ok)return
    const note=$('paperNotice')
+   if(p.index&&p.manual&&[...p.shapes,...p.records.map(r=>r.label)].some(s=>s.x-s.w<50||s.x+s.w>227))p.issues.push('columnas de referencias')
    if(p.manual&&!inkFits(p.svg))p.issues.push('texto')
    if(p.manual||p.scale>1||p.layout==='concentric')$('legend').textContent=(p.manual?'Manual': 'Anillos concéntricos')+' · '+p.minPt.toFixed(2)+' pt · '+p.copies+' copias'
    const msg=[]
-   if(p.scale>1)msg.push('SVG ampliado. Los anillos no caben en A4 a 9 pt. Para imprimir elegí la alternativa A4 en Colores y posición.')
+   if(p.layout==='sectors'){
+     $('legend').textContent=(p.manual?'Manual':'Anillos ampliados')+' · '+p.flows+' flujos · '+p.copies+' copias · '+(p.baseline-p.copies)+' copias evitadas frente a sectores separados'
+     msg.push('Solo SVG ampliado. No es una hoja A4. Seleccioná un proceso para acercarlo.')
+     requestAnimationFrame(()=>{if(paper===p&&!p.manual)$('fit').click()})
+   }else if(p.index)$('legend').textContent=(p.manual?'Manual · ':'')+'A4 con referencias en la hoja · '+p.minPt.toFixed(2)+' pt · '+p.copies+' copias'
+   else if(p.scale>1)msg.push('SVG ampliado. Los anillos no caben en A4 a 9 pt. Probá Anillos A4 con referencias en la hoja o la alternativa por bandas.')
    else if(!p.manual&&p.layout!=='concentric'&&p.shapes.filter(s=>['event','group'].includes(s.n.kind)).length>1)msg.push('Alternativa A4 por bandas. No se encontró un trazado concéntrico válido.')
    if(p.issues?.length)msg.push('Revisá el movimiento antes de exportar. Conflictos de '+[...new Set(p.issues)].join(', ')+'.')
    if(msg.length){note.hidden=false;note.textContent=msg.join(' ')}
+   if(p.layout==='sectors'){
+     const focus=element(note,'select','')
+     focus.id='focusSector'
+     focus.add(new Option('Vista completa',''))
+     for(const s of p.shapes.filter(s=>s.n.kind==='event'))focus.add(new Option(result.numbers[s.n.id]+' · '+s.n.label,s.n.id))
+     focus.onchange=()=>{
+       const s=p.shapes.find(s=>s.n.id===focus.value)
+       if(!s)return $('fit').click()
+       zoom=2.15
+       resize()
+       centerAt(s.x,s.y)
+     }
+     const exit=element(note,'button','Volver al diagnóstico A4')
+     exit.onclick=()=>$('sectorView').click()
+   }
    if(p.scale>1||p.issues?.length)$('named').disabled=$('compose').disabled=true
    $('posBack').disabled=!past.length
    $('posNext').disabled=!future.length
@@ -282,7 +310,7 @@
  $('undoDecision').onclick=()=>{if(prior.length&&!dirty){state=prior.pop();review()}}
  $('projectSave').onclick=()=>{
    if(dirty||!result.ir)return alert('Analizá el modelo primero.')
-   download('proyecto.json',JSON.stringify({schema:1,designs:[...controlDesigns],positions:[...positions],inks,source:source.value,state,colors:[...colors],mono:$('mono').checked}))
+   download('proyecto.json',JSON.stringify({schema:1,formats:['sectorView','compactSheet','bands'].map(k=>$(k).checked),designs:[...controlDesigns],positions:[...positions],inks,source:source.value,state,colors:[...colors],mono:$('mono').checked}))
  }
  $('projectLoad').onclick=()=>$('projectInput').click()
  $('projectInput').onchange=async e=>{
@@ -304,6 +332,7 @@
      for(const arr of saved.values())if(!Array.isArray(arr)||arr.some(v=>!Array.isArray(v)||!Number.isFinite(v[1])||!Number.isFinite(v[2])))throw Error()
      installText(data.source)
      for(const [id,d] of data.designs||[])controlDesigns.set(id,d)
+     for(const [i,k] of ['sectorView','compactSheet','bands'].entries())$(k).checked=data.formats?.[i]===true
      positions=saved
      if(Array.isArray(data.inks)&&data.inks.every(c=>c===null||validInk(c))){inks=data.inks;applyInks(false)}
      state=data.state
@@ -325,6 +354,6 @@
    }
  },true)
  source.addEventListener('input',()=>{$('pending').textContent='Cambios sin analizar'})
- globalThis.taller={position,check,expanded:()=>!$('bands').checked,reset,review,paint,pending:()=>changes.length>0}
+ globalThis.taller={wide:()=>$('sectorView').checked,toggleWide:()=>$('sectorView').click(),position,check,indexed:()=> $('compactSheet').checked,expanded:()=>!$('bands').checked,reset,review,paint,pending:()=>changes.length>0}
  render()
 }

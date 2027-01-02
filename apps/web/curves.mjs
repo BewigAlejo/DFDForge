@@ -1,6 +1,7 @@
 // Convex hulls of subdivided cubics bound the entire curve, including
 // the interval between samples. Keep the validated chord on any doubt.
 function curvedPaths(svg,plan){
+  if(plan.layout==='sectors')return svg
   const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2})
   function boxes([a,b,c,d],level=4){
     if(!level){

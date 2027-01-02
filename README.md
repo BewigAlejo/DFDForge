@@ -114,3 +114,7 @@ El preliminar de Mantenimiento cabe en A4 con tres anillos concéntricos. Compra
 ### Diagrama de estructura desde una explosión
 
 En el taller, abrí **Ramas y revisión por nivel → Estructura de programa**. Probá **Abrir ejemplo de informe** para ver un árbol con llamadas declaradas o **Probar selección de devoluciones** para generar un primer corte. Revisá invocadores, cuplas y clústeres antes de confirmar con un motivo. El primer corte diferencia las propuestas de las decisiones de la fuente. Podés exportar SVG, imprimir en PDF y guardar la revisión en el proyecto. Consultá los [criterios y límites del generador](specs/014-estructura/primer-corte.md).
+
+## Impresión y navegación de modelos densos
+
+En el preliminar de Compras, activar **Anillos A4 con referencias en la hoja**. La tabla lateral identifica los 28 flujos sin quitar sus nombres del PDF. En Biblioteca, **Explorar anillos en SVG ampliado** permite elegir un proceso y recorrer el modelo a escala. Los casos de 30, 40 y 50 eventos siguen fuera de A4. Consultar las [mediciones](specs/013-taller/densidad.md).

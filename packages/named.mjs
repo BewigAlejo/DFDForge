@@ -1,5 +1,5 @@
 // Named projections use millimetres in the printable 277 × 190 area.
-function radialRoute(shapes,edges,wrap,manual=false,scale=1){
+function radialRoute(shapes,edges,wrap,manual=false,scale=1,indexed=false){
   const hit=(a,b)=>Math.abs(a.x-b.x)<a.w+b.w+.45&&Math.abs(a.y-b.y)<a.h+b.h+.45
   const outside=s=>s.x-s.w<1||s.x+s.w>277*scale-1||s.y-s.h<15||s.y+s.h>190*scale-7
   const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
@@ -16,10 +16,10 @@ function radialRoute(shapes,edges,wrap,manual=false,scale=1){
     if((outside(s)||shapes.slice(0,i).some(t=>hit(s,t)))&&fail('símbolos'))return
   }
   const records=[]
-  for(const {f,a,b} of edges){
+  for(const {f,a,b,u:givenStart,v:givenEnd} of edges){
     const links=edges.filter(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a))
     const sign=links[0].a===a?1:-1
-    const offset=sign*(links.findIndex(e=>e.f===f)-(links.length-1)/2)*Math.min(9,Math.min(a.h,b.h)*1.22/(links.length-1||1))
+    const offset=sign*(links.findIndex(e=>e.f===f)-(links.length-1)/2)*Math.min(9,Math.min(a.h,b.h)*(indexed?1:1.22)/(links.length-1||1))
     const length=Math.hypot(b.x-a.x,b.y-a.y)||1
     const dx=(b.x-a.x)/length,dy=(b.y-a.y)/length
     function port(s,k){
@@ -48,7 +48,7 @@ function radialRoute(shapes,edges,wrap,manual=false,scale=1){
       }
       return {x:s.x+x+ux*t,y:s.y+y+uy*t}
     }
-    const u=port(a,1),v=port(b,-1),r={f,u,v,a,b}
+    const u=givenStart??port(a,1),v=givenEnd??port(b,-1),r={f,u,v,a,b}
     if(((v.x-u.x)*dx+(v.y-u.y)*dy<7||shapes.some(s=>s!==a&&s!==b&&clips(r,s)))&&fail('trayecto'))return
     for(const q of records){
       if((cross(u,v,q.u)*cross(u,v,q.v)<=0&&cross(q.u,q.v,u)*cross(q.u,q.v,v)<=0||
@@ -60,9 +60,11 @@ function radialRoute(shapes,edges,wrap,manual=false,scale=1){
   for(const r of records){
     const {u,v,f}=r,boxes=[]
     for(const width of [36,21,15,48]){
+      if(edges.length>50&&boxes.length>10)break
       const block=wrap(f.label||f.id,width,3.25,false)
       if(block.lines.length>3)continue
       for(const t of [.5,.32,.68,.22,.78,.41,.59]){
+        if(edges.length>50&&boxes.length>10)break
         for(const [i,j] of [[0,0],[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]]){
         const box={...block,x:u.x+(v.x-u.x)*t+i*(block.w-1),y:u.y+(v.y-u.y)*t+j*(block.h-1)}
         if(outside(box)||shapes.some(s=>hit(s,box))||[u,v].some(p=>hit(box,{...p,w:2.6,h:2.6})))continue
@@ -97,7 +99,7 @@ function radialRoute(shapes,edges,wrap,manual=false,scale=1){
   return {records,issues:[...new Set(conflicts)]}
 }
 
-function circularPlan(graph,numbers,wrap,scale=1){
+function circularPlan(graph,numbers,wrap,scale=1,indexed=false){
   const {nodes,flows}=graph
   const outer=n=>['store','entity'].includes(n.kind)
   const core=nodes.filter(n=>!outer(n)),ends=nodes.filter(outer)
@@ -142,15 +144,16 @@ function circularPlan(graph,numbers,wrap,scale=1){
     const code=JSON.stringify([seq.map(n=>n.id),clusters.map(c=>c.indices)])
     if(seen.has(code))continue
     seen.add(code)
-    for(const [radius,inner,outerR] of [[58,19,110],[60,21,110],[55,16,100],[60,19,105],[62,25,112],[55,20,77],[63,28,94],[54,17,80]]){
+    const profiles=indexed?[[48,21,75],[52,23,78],[47,19,74],[51,25,76],[46,23,77],[50,22,75]]:[[58,19,110],[60,21,110],[55,16,100],[60,19,105],[62,25,112],[55,20,77],[63,28,94],[54,17,80]]
+    for(const [radius,inner,outerR] of profiles){
       for(const phase of [0,30,60,90,15,45,75,105,120,135,150,165]){
         const tau=Math.PI*2
         const angle=i=>phase*Math.PI/180+i*tau/count
         const place=(n,t,r,copy=false)=>{
           const caption=captions.get(n.id)
-          const size=Math.max(10,Math.hypot(caption.w,caption.h)+.65)
+          const size=Math.max(indexed?6.8:10,Math.hypot(caption.w,caption.h)+.65)
           return {n,x:scale*(138.5+r*Math.cos(t)),y:95*scale+4+scale*r*Math.sin(t),
-            w:outer(n)?caption.w+1.5:size,h:outer(n)?Math.max(6.5,caption.h+1):size,copy,caption}
+            w:outer(n)?caption.w+1.5:size,h:outer(n)?Math.max(indexed?4.6:6.5,caption.h+1):size,copy,caption}
         }
         const processes=seq.map((n,i)=>place(n,angle(i),radius))
         const shapes=[...processes]
@@ -165,7 +168,7 @@ function circularPlan(graph,numbers,wrap,scale=1){
             const bearings=stores.map(c=>({c,t:Math.atan2(c.indices.reduce((s,i)=>s+Math.sin(angle(i)),0),c.indices.reduce((s,i)=>s+Math.cos(angle(i)),0))})).sort((a,b)=>a.t-b.t)
             const rank=bearings.findIndex(z=>z.c.indices===indices)
             const mean=bearings.reduce((s,z,j)=>s+z.t-j*tau/stores.length,0)/stores.length
-            theta=mean+rank*tau/stores.length
+            theta=mean+(indexed?.1:0)+rank*tau/stores.length
           }
           if(idx<0&&outerR>85)theta=Math.atan2(Math.sign(Math.sin(t))*Math.min(.64,Math.abs(Math.sin(t))),Math.sign(Math.cos(t))*Math.max(.77,Math.abs(Math.cos(t))))
           const shape=place(n,theta,n.kind==='store'?inner:outerR,copy)
@@ -176,7 +179,7 @@ function circularPlan(graph,numbers,wrap,scale=1){
         const end=(a,b)=>ports.get(a+'/'+b)??processes.find(s=>s.n.id===a)
         const edges=flows.map(f=>({f,a:end(f.source,f.target),b:end(f.target,f.source)}))
         if(edges.some(e=>!e.a||!e.b))continue
-        const routes=radialRoute(shapes,edges,wrap,false,scale)
+        const routes=radialRoute(shapes,edges,wrap,false,scale,indexed)
         if(routes)return {ok:true,layout:'concentric',shapes,...routes,appearances:shapes.length,copies:shapes.length-nodes.length,
           minPt:3.25*72/25.4,nodes:nodes.length,flows:flows.length,crossings:0,conflicts:0,radii:[inner,radius,outerR]}
       }
@@ -224,7 +227,7 @@ export function namedPlan(graph,numbers={},measure,scale=1){
     words.set(cache,block)
     return block
   }
-  const radial=circularPlan(graph,numbers,wrap,scale)
+  const radial=circularPlan(graph,numbers,wrap,scale,graph.indexed)
   if(radial)return {...radial,scale}
   if(scale>1)return fail('GEOMETRY')
   const point=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t})
@@ -407,7 +410,83 @@ export function namedPlan(graph,numbers={},measure,scale=1){
   return prior??fail('GEOMETRY')
 }
 
-export function browserPlan(graph,numbers,expanded=false){
+// A self-contained sheet with explicit cross-references, never a substitute
+// for a named diagram. Codes address canonical identities and occurrences.
+export function indexedSheet(graph,numbers,measure){
+  const entries=[],counts={entity:0,store:0}
+  if(graph.nodes.length+graph.flows.length>60||graph.flows.length>30)return {ok:false,reason:'INDEX_CAPACITY'}
+  const nodes=graph.nodes.map(n=>{
+    const role=n.kind==='store'?'A':n.kind==='entity'?'T':'P'
+    const code=role==='P'?numbers[n.id]:role+(++counts[n.kind])
+    entries.push({id:n.id,code,text:n.label})
+    return {...n,label:code||n.id}
+  })
+  const flows=graph.flows.map((f,i)=>{
+    const code=String(i+1)
+    entries.push({id:f.id,code,text:f.label})
+    return {...f,label:code}
+  })
+  if(entries.some(e=>!e.text||!e.code))return {ok:false,reason:'UNNAMED'}
+  const plan=namedPlan({nodes,flows,indexed:true},{},measure)
+  if(plan.layout!=='concentric'||!plan.ok)return {ok:false,reason:'INDEX_GEOMETRY'}
+  const indexColumns=[]
+  for(const row of entries){
+    const indent=measure(row.code,3.25,true)+2
+    const lines=[]
+    let line=''
+    for(const word of row.text.split(/\s+/)){
+      if(line&&measure(line+' '+word,3.25,false)+indent>46){lines.push(line);line=word}
+      else line=line?line+' '+word:word
+    }
+    lines.push(line)
+    if(lines.some(s=>measure(s,3.25,false)+indent>46))return {ok:false,reason:'INDEX_WIDTH'}
+    indexColumns.push({...row,lines,indent,height:lines.length*4.85+1.95})
+  }
+  const total=indexColumns.reduce((s,r)=>s+r.height,0)
+  let split=0,left=0
+  while(split<entries.length&&left+indexColumns[split].height/2<total/2)left+=indexColumns[split++].height
+  if(Math.max(left,total-left)>157)return {ok:false,reason:'INDEX_HEIGHT'}
+  if([...plan.shapes,...plan.records.map(r=>r.label)].some(b=>b.x-b.w<50||b.x+b.w>227))return {ok:false,reason:'INDEX_WIDTH'}
+  return {...plan,index:[indexColumns.slice(0,split),indexColumns.slice(split)],layout:'indexed'}
+}
+
+export function sheetLimits(graph,numbers,measure){
+  const size=9*25.4/72
+  function best(text,bold,circle){
+    const words=text.trim().split(/\s+/)
+    // For a fixed width greedy line breaking minimizes line count.
+    let best=Infinity
+    if(words.length>24)return 0
+    for(let i=0;i<words.length;i++)for(let j=i+1;j<=words.length;j++){
+      const limit=measure(words.slice(i,j).join(' '),size,bold)
+      let line='',count=1
+      for(const word of words){
+        if(measure(word,size,bold)>limit+.00001){count=Infinity;break}
+        const next=line?line+' '+word:word
+        if(measure(next,size,bold)>limit+.00001){count++;line=word}
+        else line=next
+      }
+      const w=limit+2.4,h=count*size*1.28+1.3
+      best=Math.min(best,circle?Math.max(20,Math.hypot(w,h)+1.3):w*h)
+    }
+    return best
+  }
+  const diameters=graph.nodes.filter(n=>['event','group','step'].includes(n.kind))
+    .map(n=>best((numbers[n.id]?numbers[n.id]+' ':'')+n.label,true,true))
+  const diameterSum=diameters.reduce((s,d)=>s+d,0)
+  const labelArea=graph.flows.reduce((s,f)=>s+best(f.label||f.id,false,false),0)
+  const minArea=labelArea+diameters.reduce((s,d)=>s+Math.PI*d*d/4,0)
+  return [[277,190],[190,277]].map(([w,h])=>{
+    const area=(w-2)*(h-22)
+    // Bound for a full ring inside the usable page. Also compare against
+    // the perimeter of the enclosing rectangle for sparse angular gaps.
+    const capacity=Math.PI*Math.min(w-2,h-22)
+    return {w,h,diameterSum,capacity,area,minArea,labelArea,
+      areaExceeded:minArea>area,ringExceeded:diameters.length>=3&&diameterSum>capacity}
+  })
+}
+
+export function browserPlan(graph,numbers,expanded=false,indexed=false,wide=false){
   const ctx=document.createElement('canvas').getContext('2d')
   const cache=new Map()
   const measure=(text,size,bold)=>{
@@ -418,12 +497,29 @@ export function browserPlan(graph,numbers,expanded=false){
     }
     return cache.get(key)
   }
+  if(wide){
+    const plan=sectorPlan(graph,numbers,(text,width,size,bold)=>{
+      const lines=[]
+      let line=''
+      for(const word of text.split(/\s+/)){
+        const next=line?line+' '+word:word
+        if(line&&measure(next,size,bold)>width){lines.push(line);line=word}
+        else line=next
+      }
+      lines.push(line)
+      return {lines,w:Math.max(...lines.map(l=>measure(l,size,bold)))/2+1.2,h:lines.length*size*.64+.65,size,bold}
+    })
+    if(plan)return plan
+  }
+  if(indexed)return indexedSheet(graph,numbers,measure)
   const p=namedPlan(graph,numbers,measure)
   if(expanded&&p.layout!=='concentric'&&graph.flows.length<=30&&graph.nodes.filter(n=>n.kind==='event'||n.kind==='group').length>1){
     const big=namedPlan(graph,numbers,measure,3)
     if(big.ok&&big.layout==='concentric')return big
   }
-  return !p.ok&&['CAPACITY','LABELS','GEOMETRY'].includes(p.reason)?lanePlan(graph,numbers,measure,p):p
+  const chosen=!p.ok&&['CAPACITY','LABELS','GEOMETRY'].includes(p.reason)?lanePlan(graph,numbers,measure,p):p
+  if(!chosen.ok&&graph.flows.length>30&&graph.flows.length<=500)chosen.limits=sheetLimits(graph,numbers,measure)
+  return chosen
 }
 
 export function namedSvg(plan,title,subtitle,es=false){
@@ -474,6 +570,16 @@ export function namedSvg(plan,title,subtitle,es=false){
     multiline(b.x,b.y,b,f.id)
     for(let i=0;i<b.lines.length;i++)svg.children[svg.children.length-1-i].setAttribute('fill',ink)
   }
+  if(plan.index)plan.index.forEach((rows,i)=>{
+    const x=i?230:1
+    text(x,20,es?'Referencias':'Key',3.5,true,'start','#047669')
+    let y=26
+    for(const row of rows){
+      text(x,y,row.code,3.25,true,'start','#047669').setAttribute('data-code',row.id)
+      for(const [j,s] of row.lines.entries())text(x+row.indent,y+j*4.85,s,3.25,false,'start').setAttribute('data-name',row.id)
+      y+=row.height
+    }
+  })
   text(1,H-2,plan.appearances+(es?' símbolos  /  ':' symbols  /  ')+plan.flows+(es?' flujos':' flows'),3.4,false,'start')
   text(W-1,H-2,plan.scale>1?'SVG / '+W+' × '+H+' mm':plan.copies?(es?'Diagonal = copia visual':'Diagonal = visual copy'):plan.portrait?'A4   /   210 × 297 mm':'A4   /   297 × 210 mm',3.4,false,'end')
   return svg
@@ -631,4 +737,130 @@ export function lanePlan(graph,numbers,measure,previous){
   if(records.length!==flows.length||seen.size+core.length!==nodes.length)return reason
   return {...reason,ok:true,reason:null,layout:'lanes',portrait,shapes,records,crossings:0,conflicts:0,
     appearances:shapes.length,copies:shapes.length-nodes.length,minPt:3.25*72/25.4}
+}
+// Wide review sheets: distribute angular space by port demand. One group
+// per incidence unless neighbouring sectors can share a peripheral symbol.
+function sectorPlan(graph,numbers,wrap){
+  const {nodes,flows}=graph
+  const peripheral=n=>['store','entity'].includes(n.kind)
+  const core=nodes.filter(n=>!peripheral(n)),ends=nodes.filter(peripheral)
+  if(core.length<8||core.length>60||flows.length>300)return
+  const byId=new Map(nodes.map(n=>[n.id,n]))
+  if(flows.some(f=>peripheral(byId.get(f.source))===peripheral(byId.get(f.target))))return
+  const sectors=core.map(n=>{
+    const sides=['store','entity'].map(kind=>{
+      const groups=new Map()
+      for(const f of flows){
+        if(f.source!==n.id&&f.target!==n.id)continue
+        const id=f.source===n.id?f.target:f.source
+        if(byId.get(id).kind!==kind)continue
+        if(!groups.has(id))groups.set(id,[])
+        groups.get(id).push(f)
+      }
+      return groups
+    })
+    return {n,sides,units:Math.max(3,...sides.map(m=>[...m.values()].flat().length))}
+  })
+  if(sectors.some(s=>s.units>10||s.sides.some(m=>!m.size)))return
+  const total=sectors.reduce((s,v)=>s+v.units,0)
+  const shared=(a,b,j)=>[...a.sides[j].keys()].filter(k=>b.sides[j].has(k))
+  const affinity=(a,b)=>[0,1].reduce((s,j)=>s+Math.min(1,shared(a,b,j).length),0)
+  function greedy(first){
+    const pending=new Set(sectors),order=[first]
+    pending.delete(first)
+    while(pending.size){
+      let best,score=-1
+      for(const other of pending){
+        const value=affinity(order.at(-1),other)
+        if(value>score){best=other;score=value}
+      }
+      order.push(best)
+      pending.delete(best)
+    }
+    return order
+  }
+  const count=sectors.length
+  function schedule(order){
+    const join=order.map(()=>[null,null])
+    for(const j of [0,1])for(let i=0;i<count;i++){
+      const prev=(i+count-1)%count,next=(i+1)%count
+      const common=shared(order[i],order[next],j)
+      join[i][j]=common.find(k=>join[prev][j]!==k&&join[next][j]!==k)
+    }
+    return {order,join,saved:join.flat().filter(Boolean).length}
+  }
+  const schedules=[schedule(sectors),...sectors.map(n=>schedule(greedy(n)))].sort((a,b)=>b.saved-a.saved)
+  const baseline=sectors.reduce((s,v)=>s+v.sides[0].size+v.sides[1].size,0)-ends.length
+  function candidate({order,join},pitch,phase){
+    const inner=pitch*total/(2*Math.PI),radius=inner+pitch*2.5,outer=radius+pitch*2.5
+    const scale=Math.ceil((outer+85)/95)
+    const shapes=[],seen=new Set(),edges=[]
+    const pos=(r,t)=>({x:138.5*scale+r*Math.cos(t),y:95*scale+4+r*Math.sin(t)})
+    function symbol(n,t,r,w,h){
+      const caption=wrap((numbers[n.id]?numbers[n.id]+' ':'')+n.label,w*1.55,3.4,true)
+      const s={n,t,...pos(r,t),w,h,caption,copy:seen.has(n.id)}
+      seen.add(n.id)
+      shapes.push(s)
+      return s
+    }
+    let start=phase
+    const groups=[]
+    const junction=join.map(()=>[null,null])
+    for(const [i,s] of order.entries()){
+      const arc=s.units*2*Math.PI/total,t=start+arc/2
+      const p=symbol(s.n,t,radius,20,20)
+      if(Math.hypot(p.caption.w,p.caption.h)>19)return
+      for(const j of [0,1]){
+        const m=s.sides[j],prev=(i+count-1)%count,before=join[prev][j],after=join[i][j]
+        const keys=[...m.keys()].filter(k=>k!==before&&k!==after)
+        if(before)keys.unshift(before)
+        if(after)keys.push(after)
+        const load=[...m.values()].flat().length
+        let slot=0
+        for(const key of keys){
+          const links=m.get(key),idx=before===key?prev:after===key?i:-1
+          const angle=before===key?start:after===key?start+arc:start+arc*(slot+links.length/2)/load
+          let group=idx>=0?junction[idx][j]:null
+          if(!group){
+            group={key,j,t:angle,links:[]}
+            if(idx>=0)junction[idx][j]=group
+            groups.push(group)
+          }
+          for(const f of links){
+            const alpha=load===1?0:(2*slot/(load-1)-1)*.86
+            const point=pos(radius,t)
+            const phi=t+(j?alpha:Math.PI-alpha)
+            point.x+=p.w*Math.cos(phi)
+            point.y+=p.h*Math.sin(phi)
+            group.links.push({p,point,f,order:slot+(idx===prev&&idx!==-1?20:0)})
+            slot++
+          }
+        }
+      }
+      start+=arc
+    }
+    for(const {key,j,t,links} of groups){
+      links.sort((a,b)=>a.order-b.order)
+      const size=Math.max(12,links.length*5)
+      const s=symbol(byId.get(key),t,j?outer:inner,Math.max(19,size),size)
+      if(s.caption.w+1>s.w||s.caption.h+1>s.h)return
+      for(const [i,{p,point,f}] of links.entries()){
+        const a=(j?-1:1)*Math.cos(t),b=(j?-1:1)*Math.sin(t)
+        const shift=links.length===1?0:(2*i/(links.length-1)-1)*size*.74
+        const x=-shift*Math.sin(t),y=shift*Math.cos(t)
+        const length=Math.min(a?(s.w-Math.sign(a)*x)/Math.abs(a):Infinity,b?(s.h-Math.sign(b)*y)/Math.abs(b):Infinity)
+        const q={x:s.x+x+length*a,y:s.y+y+length*b}
+        edges.push(f.source===key?{f,a:s,b:p,u:q,v:point}:{f,a:p,b:s,u:point,v:q})
+      }
+    }
+    if(edges.length!==flows.length||seen.size!==nodes.length)return
+    const routes=radialRoute(shapes,edges,wrap,false,scale)
+    if(routes)return {ok:true,layout:'sectors',shapes,...routes,scale,appearances:shapes.length,
+      copies:shapes.length-nodes.length,baseline,minPt:3.4*72/25.4,nodes:nodes.length,flows:flows.length,crossings:0,conflicts:0,
+      radii:[inner,radius,outer]}
+  }
+  for(const scheme of schedules.slice(0,4))for(const pitch of [46,58,76,95])for(const phase of [0,.17,.52]){
+    const result=candidate(scheme,pitch,phase)
+    if(result)return {...result,minPt:3.25*72/25.4}
+  }
 }

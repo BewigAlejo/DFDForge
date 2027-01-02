@@ -680,7 +680,12 @@ else{
 
 function makePaper(g,key=view.value){
   if(g.flows.some(f=>!f.label))return {ok:false,reason:'UNNAMED',nodes:g.nodes.length,flows:g.flows.length}
-  let plan=browserPlan(g,result.numbers,globalThis.taller?.expanded()&&key===view.value)
+  const indexed=globalThis.taller?.indexed()&&key===view.value&&['preliminary','abstract'].includes(key)
+  let plan=browserPlan(g,result.numbers,globalThis.taller?.expanded()&&key===view.value,indexed,key===view.value&&key==='preliminary'&&globalThis.taller?.wide())
+  if(indexed&&!plan.ok){
+    const limits=browserPlan(g,result.numbers,false).limits
+    return {...plan,limits,nodes:g.nodes.length,flows:g.flows.length}
+  }
   if(plan.ok&&globalThis.taller)plan=globalThis.taller.position(plan,key)
   if(!plan.ok)return plan
   return {...plan,svg:namedSvg(plan,result.ir.system,viewName(key),$('lang').value==='ES')}
@@ -688,6 +693,10 @@ function makePaper(g,key=view.value){
 function explainPaper(p){
   const notice=$('paperNotice')
   const cause={
+    INDEX_CAPACITY:'Las dos columnas no admiten esta cantidad de referencias',
+    INDEX_GEOMETRY:'Sin solución concéntrica con referencias',
+    INDEX_HEIGHT:'La leyenda supera la altura imprimible',
+    INDEX_WIDTH:'La leyenda supera el ancho disponible',
     UNNAMED:tr('Add a caption to each flow','Agregá un nombre a cada flujo'),
     CAPACITY:tr('First layout limit: 7 processes, 30 flows or 14 connections per symbol','Límite del primer trazado: 7 procesos, 30 flujos o 14 conexiones por símbolo'),
     GEOMETRY:tr('Route conflicts','Conflictos de trazado'),
@@ -705,6 +714,17 @@ function explainPaper(p){
       tr(' mm portrait. Minimum lane pitch 6.2 mm for process bands',' mm vertical. Paso mínimo de 6,2 mm para bandas de procesos'):'')+
     (p.bound?' · '+tr('at least ','al menos ')+p.bound+tr(' copies required by edge count',' copias por cota de aristas'):'')+
     tr('. Open an event or group. The full view remains available.','. Abrí un evento o grupo. La vista completa sigue disponible.')
+  if(p.limits){
+    if(globalThis.taller&&view.value==='preliminary'){
+      const button=document.createElement('button')
+      button.textContent=globalThis.taller.wide()?'Volver al diagnóstico A4':'Explorar anillos en SVG ampliado'
+      button.onclick=()=>globalThis.taller.toggleWide()
+      notice.append(button)
+    }
+    const block=document.createElement('p')
+    block.textContent='A 9 pt, el trazado con nombres requiere al menos '+Math.ceil(p.limits[0].minArea)+' mm² de círculos y rótulos. '+p.limits.map((v,i)=>(i?'Vertical':'Horizontal')+' · '+v.area+' mm² útiles · '+Math.ceil(v.diameterSum)+' mm de diámetros para '+Math.floor(v.capacity)+' mm de circunferencia inscrita').join('. ')+'. Cotas del motor, sin contar terminadores ni almacenes.'
+    notice.append(block)
+  }
   const group=result.ir.groups.find(g=>'group/'+g.id===view.value)
   const choices=Object.keys(result.views).filter(k=>group?
     k.startsWith('event/')&&group.members.includes(k.slice(6)):
