@@ -41,13 +41,17 @@ El lienzo ocupa toda la ventana debajo de la barra superior. Podés acoplar el p
 
 ### Mantenimiento
 
-![DFD preliminar de mantenimiento con tres procesos, dos almacenes y 14 flujos](docs/assets/mantenimiento.png)
+![Preliminar de mantenimiento con tres procesos y 14 flujos en el lienzo de Studio](docs/assets/studio-mantenimiento.png)
+
+[Ver el preliminar en A4](docs/assets/mantenimiento.png)
 
 *El [modelo de mantenimiento](examples/mantenimiento.dfd) conecta el registro de averías, el cierre de órdenes y la elaboración del informe de fallas.*
 
 ### Compras
 
-![DFD de compras con 28 flujos numerados y sus nombres a ambos lados del diagrama](docs/assets/compras-a4.png)
+![Recepción de mercadería con lectura de pedidos y actualización de existencias en el lienzo de Studio](docs/assets/studio-compras.png)
+
+[Ver el preliminar en A4](docs/assets/compras-a4.png)
 
 *El [preliminar de compras](examples/compras.dfd) reúne los 28 flujos y sus referencias en una hoja A4. La diagonal identifica las copias visuales.*
 
