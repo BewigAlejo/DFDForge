@@ -5,6 +5,7 @@ Este espacio reúne hipótesis para discusión. Las propuestas no autorizan camb
 |ID|Idea|Estado|
 |---|---|---|
 |IDEA-001|[Colaboración simultánea y versionado](colaboracion-y-versionado.md)|Abierta a investigación|
+|IDEA-002|[Investigación de hechos asistida por IA](investigacion-de-hechos-asistida.md)|Abierta a investigación|
 
 ## Plantilla para nuevas propuestas
 
