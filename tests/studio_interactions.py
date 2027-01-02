@@ -10,8 +10,7 @@ with sync_playwright() as pw:
  p.goto(Path('out/DFDForge-Forest.html').resolve().as_uri())
  p.set_default_timeout(5000)
  p.click('#fgStudio')
- p.click('#fgProject>summary')
- p.locator('#fgProject details>summary').first.click()
+ p.locator('#fgSource details:has(#maintenance)>summary').first.click()
  p.click('#maintenance')
  p.select_option('#view','preliminary')
  p.set_default_timeout(15000)
@@ -93,6 +92,12 @@ with sync_playwright() as pw:
  assert abs(x()-after)<.001
  assert p.locator('#canvas [stroke="#8f189c"]').count()
  assert p.is_checked('#printColor')
+ # A harmless change must not clear the manual layout or its export settings.
+ p.fill('#source',p.input_value('#source')+'\n')
+ p.wait_for_selector('#exportDfd:enabled')
+ assert p.input_value('#view')=='preliminary'
+ assert abs(x()-after)<.001 and p.is_checked('#printColor')
+
  p.locator('#reviewBox > summary').click()
  p.fill('#source',p.input_value('#source').replace('aviso de avería','aviso de falla',1))
  p.click('#run')

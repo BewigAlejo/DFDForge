@@ -137,3 +137,11 @@ Con las dependencias instaladas mediante `npm ci --ignore-scripts --omit=optiona
 En pantallas pequeñas usá Páginas, Hoja y Edición para cambiar de panel en PDF. Trabajá sobre una copia y verificá las páginas antes de compartirlas. La [guía para IA](DFDForge-AI-Guide.md) se descarga desde Guía → Ejemplos → Usar DFDForge con IA. Revisá el modelo con los responsables del sistema antes de exportarlo.
 
 Las fuentes latinas IBM Plex Sans y JetBrains Mono se incluyen localmente mediante Fontsource 6.0.3, con sus avisos SIL OFL 1.1 integrados en el archivo generado. El enlace a GitHub requiere conexión solo si se decide abrirlo. Para validar la portada en Chrome local ejecutá `python tests/forest.py`. El archivo estable sigue disponible como `out/DFDForge-PDF.html`.
+
+### Studio en vivo
+
+En escritorio, el panel izquierdo ocupa inicialmente el 29 % del espacio de trabajo. Usá el separador o sus flechas para ajustarlo. Los ejemplos están debajo del código. En móvil, alterná Código y Diagrama y buscá los ejemplos en Proyecto. **En vivo** analiza los cambios tras una pausa de 750 ms. Para un modelo pesado, desactivá esa opción y usá Analizar. Revisá las diferencias entre niveles antes de aceptar cambios.
+
+Acercá el dibujo con + y arrastrá el lienzo para recorrerlo. Con foco en el lienzo podés usar las flechas, +, − e Inicio. **Ajustar** centra la vista y **Pantalla** la amplía en navegadores compatibles. Activá **Mover símbolos** para modificar posiciones en un diagrama compatible. Dibujo permite deshacer movimientos o restablecer la disposición automática. Editá las relaciones en el código. La cuadrícula es una ayuda de pantalla y no se imprime.
+
+En PDF, los botones Páginas y Edición permiten plegar cada lateral en escritorio. Seleccioná el porcentaje para recuperar el zoom del 100 %. El zoom de pantalla no cambia las dimensiones de la copia.

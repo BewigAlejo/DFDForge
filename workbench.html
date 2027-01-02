@@ -2513,7 +2513,7 @@ $('more').onclick=()=>scaleTo(Math.min(paper?.ok?10:3,zoom*1.4))
 $('less').onclick=()=>scaleTo(Math.max(.01,zoom/1.4))
 $('fit').onclick=()=>{
   if(!image)return
-  zoom=paper?.ok?Math.min(4,(canvas.clientWidth-4)/image.viewBox.baseVal.width,(window.innerHeight*.59-4)/image.viewBox.baseVal.height):Math.min(1,(canvas.clientWidth-4)/geometry.width,(window.innerHeight*.59-4)/geometry.height)
+  zoom=paper?.ok?Math.min(4,(canvas.clientWidth-4)/image.viewBox.baseVal.width,((canvas.closest(".fg-viewport")?canvas.clientHeight:window.innerHeight*.59)-4)/image.viewBox.baseVal.height):Math.min(1,(canvas.clientWidth-4)/geometry.width,((canvas.closest(".fg-viewport")?canvas.clientHeight:window.innerHeight*.59)-4)/geometry.height)
   resize()
   canvas.scrollTo(0,0)
 }

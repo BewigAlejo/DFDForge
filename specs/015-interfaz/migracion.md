@@ -34,3 +34,16 @@ Ejecutar `npm run build:forest`, definir CHROMIUM con la ruta de Chrome y ejecut
 Contraste de luminancia calculado sobre los tokens de texto principal, secundario y foco contra superficie. En oscuro se obtuvieron 12,06, 7,34 y 6,28 a 1. En claro, 15,42, 6,54 y 6,51 a 1. La acción principal da 6,51 a 1 en ambos temas.
 
 El alcance cubre Chrome local. Quedan sin comprobar los lectores de pantalla, dispositivos físicos, otros navegadores e impresión en papel. La edición de PDF sigue limitada a estructuras compatibles. El ensamblado conserva los diagnósticos de densidad A4. Sin despliegue ni integración remota.
+
+## UI-015 · Edición continua y navegación
+
+Conservar el motor y la paleta. Panel de código de ancho regulable, ejemplos plegables, lienzo con cuadrícula, navegación separada del movimiento de símbolos y ajuste a pantalla. En móvil alternar Código y Diagrama. Analizar tras una pausa sin aprobar propuestas automáticamente. Probar la persistencia de posiciones, los bloqueos, el teclado y el retorno desde pantalla completa. En PDF priorizar la hoja, con navegación y edición replegables. Verificar en Chrome sin conexión los dos temas, la FAQ completa y la descarga.
+
+### Resultado UI-015
+
+- `tests/forest_live.py` comprueba proporción inicial, desplazamiento con teclado, ajuste, pantalla completa, error y recuperación tras la pausa de análisis, ampliación de la superficie PDF y presencia de diez preguntas en Inicio.
+- `tests/studio_interactions.py` verifica el arrastre en Mantenimiento, recuperación de la posición y color tras recargar y agregar una línea en blanco, rechazo de una propuesta y persistencia del aviso. Los cambios de topología pueden requerir volver a posicionar los símbolos.
+- `tests/workspaces.py` recorre ambos temas, la navegación móvil, salida e inserción vectorial y descarga de la guía. Sin desborde horizontal observado en Studio a 320, 390, 1024 y 1280 px. En móvil se usa un botón que alterna entre los dos paneles.
+- Se repitieron las pruebas de archivos PDF de 60,5 y 100,8 MB y estructura en Forest. Las 77 pruebas del motor pasaron. Comprobación local en Chrome, sin dispositivos físicos ni pruebas entre navegadores.
+
+El movimiento modifica la presentación. La fuente sigue definiendo la lógica. No se incorporaron recursos gráficos de terceros ni se modificó el sistema de diseño aprobado.

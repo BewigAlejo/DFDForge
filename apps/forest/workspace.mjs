@@ -166,9 +166,10 @@
     divider.setAttribute('aria-valuenow',w)
     store('width',w)
   }
-  setWidth(Number(recall('width'))||34)
+  setWidth(Number(recall('width'))||29)
   if(recall('collapsed')==='true')main.classList.add('fg-collapse')
   function syncWidth(){
+    codeLabel.textContent=mobile.matches&&code.classList.contains('fg-show')?'Diagrama':'Código'
     codeLabel.setAttribute('aria-expanded',String(mobile.matches?code.classList.contains('fg-show'):!main.matches('.wide,.fg-collapse')))
     requestAnimationFrame(()=>{if(!dirty&&image&&!$('engine').hidden)$('fit').click()})
   }
@@ -265,6 +266,76 @@
   new MutationObserver(highlight).observe($('fileState'),{childList:true,subtree:true,characterData:true})
   document.addEventListener('click',()=>queueMicrotask(highlight))
   highlight()
+  // Keep the existing SVG and its event handlers intact.
+  const viewport=make('div','fg-viewport')
+  canvas.before(viewport)
+  viewport.append(canvas,zoomBar)
+  grid.checked=true
+  grid.onchange()
+  const move=$('dragMode')
+  const moveLabel=move.parentElement
+  moveLabel.classList.add('fg-option')
+  zoomBar.prepend(moveLabel)
+  zoomBar.setAttribute('role','group')
+  zoomBar.setAttribute('aria-label','Navegación del diagrama')
+  canvas.tabIndex=0
+  canvas.setAttribute('aria-label','Diagrama. Flechas para desplazarse, más y menos para zoom, Inicio para ajustar.')
+  const panStart=canvas.onpointerdown
+  canvas.onpointerdown=e=>{if(!move.checked)panStart(e)}
+  function cursorMode(){
+    viewport.classList.toggle('fg-moving',move.checked)
+    moveLabel.title=move.checked?'Arrastrá un símbolo. Desmarcá para desplazar el lienzo.':'Arrastrá para desplazar el lienzo. Marcá para mover símbolos compatibles.'
+  }
+  move.addEventListener('change',cursorMode)
+  cursorMode()
+  const expand=button('Pantalla',async()=>{
+    try{
+      if(document.fullscreenElement)await document.exitFullscreen()
+      else await viewport.requestFullscreen()
+    }catch{wide.click()}
+  })
+  expand.id='fgFull'
+  expand.title='Pantalla completa'
+  if(document.fullscreenEnabled)zoomBar.append(expand)
+  document.addEventListener('fullscreenchange',()=>{
+    expand.textContent=document.fullscreenElement?'Salir':'Pantalla'
+    requestAnimationFrame(()=>{$('fit').click();canvas.focus()})
+  })
+  canvas.addEventListener('keydown',e=>{
+    if(e.target!==canvas||e.ctrlKey||e.metaKey||e.altKey)return
+    const action={'+':'more','=':'more','-':'less',Home:'fit'}[e.key]
+    if(action){e.preventDefault();$(action).click()}
+  })
+  const live=make('input')
+  live.type='checkbox'
+  live.id='fgLive'
+  live.checked=recall('live')!=='false'
+  const liveLabel=make('label','fg-option')
+  liveLabel.append(live,' En vivo')
+  $('fileState').before(liveLabel)
+  const stateLine=make('div','fg-row fg-state')
+  liveLabel.before(stateLine)
+  stateLine.append(liveLabel,$('fileState'))
+  let timer
+  function schedule(){
+    clearTimeout(timer)
+    if(!live.checked)return
+    const snapshot=source.value
+    timer=setTimeout(()=>{
+      if(dirty&&source.value===snapshot&&source.value.trim()&&!$('engine').hidden&&!$('assembly').open)$('run').click()
+    },750)
+  }
+  live.onchange=()=>{store('live',String(live.checked));schedule()}
+  source.addEventListener('input',e=>{if(!e.isComposing)schedule()})
+  source.addEventListener('compositionend',schedule)
+  for(const id of ['undo','redo'])$(id).addEventListener('click',schedule)
+  $('run').addEventListener('click',()=>clearTimeout(timer))
+  function sampleDock(){
+    if(mobile.matches)project.append(samples)
+    else code.append(samples)
+  }
+  mobile.addEventListener('change',sampleDock)
+  sampleDock()
   const dialog=$('assembly'),head=dialog.querySelector('.head')
   const work=dialog.querySelector('.workspace'),aside=work.querySelector('aside'),stage=work.querySelector('.stage')
   const pages=make('div','fg-pages')
@@ -274,7 +345,7 @@
   aside.insertBefore(content,pageDetails)
   content.after(...nodes('note','bitmap'))
   aside.insertBefore($('pdfMode').parentElement,content.nextElementSibling)
-  const add=make('h2','','Contenido')
+  const add=make('h2','','Edición de página')
   aside.prepend(add)
   pages.append($('pdfFile').parentElement,$('pdfHint'),$('pdfPage').parentElement,$('earlier').parentElement,pageDetails,$('miniatures'))
   work.prepend(pages)
@@ -301,6 +372,24 @@
   minus.setAttribute('aria-label','Alejar página')
   plus.setAttribute('aria-label','Acercar página')
   controls.append(minus,level,plus,$('pdfCompare'))
+  function sideToggle(title,side,region){
+    const toggle=button(title,()=>{
+      const closed=work.classList.toggle('fg-no-'+side)
+      toggle.setAttribute('aria-expanded',String(!closed))
+    })
+    region.id='fgPdf'+side
+    toggle.className='fg-side'
+    toggle.setAttribute('aria-controls',region.id)
+    toggle.setAttribute('aria-expanded','true')
+    return toggle
+  }
+  controls.prepend(sideToggle('Páginas','pages',pages))
+  controls.append(sideToggle('Edición','edit',aside))
+  level.tabIndex=0
+  level.title='Restablecer el zoom'
+  level.setAttribute('role','button')
+  level.onclick=()=>scale(100)
+  level.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();scale(100)}}
   surface.append(...nodes('pdfOriginal','proof'))
   stage.append(controls,surface,$('pdfState'))
   const empty=make('div','fg-empty')

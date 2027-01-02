@@ -57,7 +57,7 @@ body,#engine,#assembly{color:var(--fg-text-primary);background:var(--fg-backgrou
 #engine .fg-zoom{gap:4px}
 #engine #canvas{background:var(--fg-action-foreground);border:1px solid var(--fg-border-subtle);border-radius:8px;height:56vh;max-height:none;min-height:300px;overflow:auto}
 #engine #canvas svg{margin:auto}
-#engine #canvas.fg-grid{background-image:radial-gradient(var(--fg-control-border) .6px,transparent .7px);background-size:16px 16px}
+#engine #canvas.fg-grid{background-image:radial-gradient(color-mix(in srgb,var(--fg-control-border) 28%,transparent) .9px,transparent 1px);background-size:16px 16px}
 #engine #canvas[data-placeholder]:before{color:var(--fg-action-background)}
 #engine #paperNotice{padding:12px;background:var(--fg-background)}
 #engine #legend{padding:8px 0;margin:0}
@@ -204,3 +204,51 @@ body,#engine,#assembly{color:var(--fg-text-primary);background:var(--fg-backgrou
 #examplesHelp li{margin:12px 0}
 #examplesHelp blockquote{padding:12px 16px;margin:12px 0;background:var(--fg-background);border-left:4px solid var(--fg-accent-readable);user-select:all}
 #engine #learn article svg{background:var(--fg-action-foreground);border-radius:8px}
+
+/* UI-015 */
+#engine .fg-viewport{position:relative;isolation:isolate;background:var(--fg-background);border-radius:8px;overflow:hidden;padding:0 0 60px}
+#engine #workspace .fg-viewport #canvas{height:max(300px,calc(100dvh - 384px));cursor:grab}
+#engine .fg-viewport:not(.fg-moving) #canvas:active{cursor:grabbing}
+#engine .fg-moving #canvas svg{cursor:move}
+#engine #workspace .fg-viewport:fullscreen #canvas{height:calc(100dvh - 60px)}
+#engine .fg-zoom,#assembly .fg-pdfzoom{padding:4px;border:1px solid var(--fg-border-subtle);background:var(--fg-surface);border-radius:10px;gap:4px}
+#engine .fg-zoom{position:absolute;right:4px;bottom:4px;max-width:calc(100% - 8px)}
+#engine .fg-zoom label{margin:0;padding:0 8px;min-height:44px}
+#engine .fg-state{justify-content:space-between;gap:4px;color:var(--fg-text-secondary)}
+#engine .fg-state label{margin:0}
+#engine #fgSource .fg-editor{min-height:300px;flex:1 0 calc(100dvh - 466px)}
+#engine #fgSource>details{margin-top:8px;max-height:36vh;overflow:auto}
+@media(min-width:851px){#engine #workspace main{align-items:start}}
+#engine #fgSource{gap:4px}
+#engine .fg-history{gap:4px}
+#assembly .fg-pdfzoom{align-self:center;position:sticky;top:0;z-index:2;flex-wrap:wrap}
+#assembly .fg-pdfzoom output{cursor:pointer;line-height:44px}
+#assembly .fg-surface{background:radial-gradient(var(--fg-border-subtle) .7px,transparent .8px) 0 0/16px 16px;padding:12px}
+#assembly .fg-surface canvas{box-shadow:0 0 0 1px var(--fg-control-border),0 8px 22px var(--fg-border-subtle)}
+#assembly #miniatures button[aria-pressed=true]{background:var(--fg-background);border-color:var(--fg-accent-readable)}
+@media(min-width:851px){
+ #assembly.fg-loaded .workspace.fg-no-pages{grid-template-columns:0 minmax(0,1fr) minmax(284px,22%)}
+ #assembly.fg-loaded .workspace.fg-no-edit{grid-template-columns:minmax(220px,18%) minmax(0,1fr) 0}
+ #assembly.fg-loaded .workspace.fg-no-pages.fg-no-edit{grid-template-columns:0 minmax(0,1fr) 0}
+ #assembly.fg-loaded .fg-no-pages .fg-pages,#assembly.fg-loaded .fg-no-edit aside{display:none}
+}
+@media(max-width:850px){
+ #assembly .fg-side{display:none}
+ #engine #workspace main:has(#fgSource.fg-show)>:last-child{display:none}
+ #engine #workspace .fg-viewport #canvas{height:55dvh}
+ #engine #workspace .fg-viewport{padding-bottom:0}
+ #engine #workspace .fg-zoom{position:static;justify-content:center;flex-wrap:wrap;max-width:100%}
+ #engine #workspace .fg-viewport:fullscreen #canvas{height:calc(100dvh - 120px)}
+ #engine #fgSource .fg-editor{flex-basis:54dvh}
+ #assembly .fg-surface{padding:2px}
+}
+
+#engine #workspace .fg-state .fg-option,#engine .fg-zoom .fg-option{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+#engine .fg-state input,#engine .fg-zoom input{margin:0;width:16px;min-height:16px;height:16px;accent-color:var(--fg-action-background)}
+@media(max-width:850px){#engine #workspace main>section{width:100%;min-width:0}}
+
+@media(max-width:850px){
+ #engine #workspace .fg-viewport{display:flex;flex-direction:column}
+ #engine #workspace .fg-viewport .fg-zoom{order:-1;gap:4px;align-self:stretch;margin:0 0 4px}
+ #engine #workspace .fg-viewport .fg-zoom label{padding:0 3px}
+}
