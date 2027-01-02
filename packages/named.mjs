@@ -66,7 +66,7 @@ export function namedPlan(graph,numbers={},measure){
       loads[i]+=adjacency.get(n.id).length
     }
   }
-  function candidate(order,depth,split){
+  function candidate(order,depth,split,round){
     const shapes=[],refs=new Map(),ports=new Map()
     const processX=new Map(order.map((n,i)=>[n.id,(i+.5)*277/order.length]))
     // Upper portions of three ellipses with a common centre below the diagram.
@@ -81,10 +81,10 @@ export function namedPlan(graph,numbers={},measure){
     }
     for(const n of order){
       const x=processX.get(n.id)
-      const w=context?102:Math.min(45,132/order.length-2)
+      const w=round?Math.min(25,132/order.length-2):context?102:Math.min(45,132/order.length-2)
       const text=(numbers[n.id]?numbers[n.id]+'  ':'')+n.label
       const block=wrap(text,w*1.49,3.85,true)
-      const s=add(n,x,arc(x,92),w,Math.max(11,block.h*1.54),block)
+      const s=add(n,x,arc(x,92),w,round?w:Math.max(11,block.h*1.54),block)
       refs.set(n.id,s)
     }
     for(const band of [0,2]){
@@ -136,6 +136,7 @@ export function namedPlan(graph,numbers={},measure){
     }
     let conflicts=0,crossings=0
     for(const [i,s] of shapes.entries()){
+      if(round&&!outer(s.n)&&Math.hypot(s.caption.w,s.caption.h)>s.w-1)conflicts++
       if(!within(s)||s.caption.w>s.w*(outer(s.n)?.98:.88)||s.caption.h>s.h*.9)conflicts++
       conflicts+=shapes.slice(0,i).filter(o=>hit(s,o)).length
     }
@@ -192,11 +193,11 @@ export function namedPlan(graph,numbers={},measure){
   const tested=new Set()
   let best
   function search(split){
-    for(const order of orders)for(const depth of [.12,.035,.2]){
-      const key=JSON.stringify([split,order.map(n=>n.id),depth])
+    for(const round of [true,false])for(const order of orders)for(const depth of [.12,.035,.2]){
+      const key=JSON.stringify([split,order.map(n=>n.id),depth,round])
       if(tested.has(key))continue
       tested.add(key)
-      const p=candidate(order,depth,split)
+      const p=candidate(order,depth,split,round)
       if(p.ok)return p
       if(!best||(p.conflicts+p.crossings)<(best.conflicts+best.crossings))best=p
     }
@@ -264,17 +265,20 @@ export function namedSvg(plan,title,subtitle,es=false){
     const {n,x,y,w,h}=s
     const style={'data-ref':n.id,'data-kind':n.kind,stroke:'#24445b','stroke-width':.42,fill:'#f3f7fa'}
     if(n.kind==='store')add('path',{...style,fill:'none',d:'M'+(x-w)+' '+(y-h)+'h'+2*w+'M'+(x-w)+' '+(y+h)+'h'+2*w})
-    else if(n.kind==='entity')add('rect',{...style,x:x-w,y:y-h,width:2*w,height:2*h})
+    else if(n.kind==='entity')add('rect',{...style,rx:1.2,x:x-w,y:y-h,width:2*w,height:2*h})
     else add('ellipse',{...style,cx:x,cy:y,rx:w,ry:h,stroke:'#047669',fill:'#e2f5f0'})
     if(s.copy)add('path',{d:'M'+(x+w-4)+' '+(y-h)+'l4 3',stroke:style.stroke,'stroke-width':.45})
     multiline(x,y,s.caption,n.id)
   }
   for(const {f,u,v,label:b} of plan.records){
-    const ink='#224a64'
+    const start=plan.shapes.find(s=>s.n.id===f.source)?.n
+    const end=plan.shapes.find(s=>s.n.id===f.target)?.n
+    const ink=end?.condition===f.id?'#b72035':end?.kind==='entity'||(end?.kind==='store'&&start?.kind==='event'&&!plan.records.some(r=>r.f.target===start.id&&r.f.source===end.id))?'#087145':'#175cac'
     add('line',{'data-flow':f.id,'data-source':f.source,'data-target':f.target,x1:u.x,y1:u.y,x2:v.x,y2:v.y,stroke:ink,'stroke-width':.36})
     add('path',{fill:ink,d:'M0 0l-2.3 -.91v1.82Z',transform:'translate('+v.x+' '+v.y+') rotate('+Math.atan2(v.y-u.y,v.x-u.x)*180/Math.PI+')'})
     add('rect',{x:b.x-b.w,y:b.y-b.h,width:b.w*2,height:b.h*2,fill:'white'})
     multiline(b.x,b.y,b,f.id)
+    for(let i=0;i<b.lines.length;i++)svg.children[svg.children.length-1-i].setAttribute('fill',ink)
   }
   text(1,H-2,plan.appearances+(es?' símbolos  /  ':' symbols  /  ')+plan.flows+(es?' flujos':' flows'),3.4,false,'start')
   text(W-1,H-2,plan.copies?(es?'Diagonal = copia visual':'Diagonal = visual copy'):plan.portrait?'A4   /   210 × 297 mm':'A4   /   297 × 210 mm',3.4,false,'end')

@@ -92,3 +92,9 @@ La búsqueda de trazados es acotada. No garantiza cero cruces en grafos arbitrar
 ## Licencia
 
 Copyright 2026 Alejo Bewig. El código propio de DFDForge se distribuye bajo la [licencia MIT](LICENSE). Las dependencias conservan sus condiciones y avisos originales, entre ellas PDF.js (Apache-2.0) y pdf-lib (MIT). Las herramientas de verificación se instalan por separado.
+
+## Taller local en desarrollo
+
+Con las dependencias instaladas, ejecutá `npm run build:pdf` y abrí `out/DFDForge-PDF.html` con doble clic. El archivo incluye los recursos para trabajar sin red. Elegí **Aprender → Abrir odontología** para explorar una reserva de turno. En **Crear DFD**, **Exportar DFD** guarda el SVG e **Insertar en PDF** lleva la vista A4 apta a **Editar PDF**. Guardá también la fuente editable.
+
+[Alcance y comprobaciones del taller](specs/013-taller/requirements.md)

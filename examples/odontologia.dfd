@@ -1,0 +1,16 @@
+system "Planificación de turnos odontológicos"
+entity asistente "Asistente"
+store agendas "Agendas"
+store prestaciones "Prestaciones"
+term dia = text
+term duracion = number
+term practica = text
+term horario = text
+term pedido = record dia practica
+term turno = record dia horario duracion
+event reservar on solicitud "Reservar turno"
+flow solicitud asistente -> reservar : pedido "solicitud de turno"
+flow franjas agendas -> reservar : horario "franja disponible"
+flow tiempo prestaciones -> reservar : duracion "duración de la práctica"
+flow reserva reservar -> agendas : turno "turno reservado"
+flow aviso reservar -> asistente : turno "constancia de reserva"

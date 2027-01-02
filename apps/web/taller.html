@@ -1,0 +1,37 @@
+<style>
+#tabs{background:#142d40;padding:0 3vw;display:flex;gap:6px}
+#tabs button{background:transparent;color:white;border:0;border-radius:8px 8px 0 0;padding:10px 16px;font-weight:600}
+#tabs [aria-current=true]{background:white;color:#07625b}
+#learn{max-width:1120px;margin:24px auto;padding:0 20px}
+#learn h2{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:10px 0}
+#learn h3{margin:0 0 8px;color:#14655e}
+#learn article{background:white;border:1px solid #ccdae1;border-radius:14px;padding:22px;min-width:0}
+#learn .columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;margin:16px 0}
+#learn pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#112d40;color:#f0ffff;padding:16px;border-radius:8px}
+#learn code{overflow-wrap:anywhere;color:#005d57}
+#learn button,#compose,#exportDfd{background:#05665f;color:white}
+#learn summary{padding:12px 0;font-size:18px}
+#learn svg{width:100%;height:auto}
+#workspace[hidden],#learn[hidden]{display:none}
+@media(max-width:540px){#tabs button{font-size:14px;padding:10px 7px}}
+</style>
+<div id="tabs"><button id="learnTab">Aprender</button><button id="createTab" aria-current="true">Crear DFD</button><button id="pdfTab">Editar PDF</button></div>
+<div id="learn" hidden>
+<h2>Del suceso al diagrama</h2>
+<p>El lenguaje de DFDForge describe qué datos entran, cómo se transforman y dónde se guardan. El editor calcula las posiciones.</p>
+<div class="columns">
+<article><h3>01 · Identificá el suceso</h3>Un asistente pide un turno. El proceso consulta dos almacenes, registra la reserva y entrega una constancia.
+<pre>event reservar on solicitud "Reservar turno"</pre>Escribí la declaración en una sola línea.<p><button id="dental">Abrir odontología</button></p></article>
+<article><h3>02 · Seguí las flechas</h3><svg viewBox="0 0 300 135" role="img" aria-label="La solicitud entra en Reservar turno y se registra en Agendas"><g fill="#f4f8fa" stroke="#16344b"><rect x="2" y="48" width="70" height="36" rx="3"/><circle cx="147" cy="66" r="37" fill="#e2f5f0"/><path d="M225 50H298 M225 82H298"/></g><path d="M72 66H110l-8 -4v8l8 -4" stroke="#b02134" fill="#b02134"/><path d="M184 66H225l-8 -4v8l8 -4" stroke="#047669" fill="#047669"/><g font-size="12" text-anchor="middle" fill="#16344b"><text x="37" y="70">Asistente</text><text x="147" y="55">P1</text><text x="147" y="69">Reservar</text><text x="147" y="83">turno</text><text x="261" y="70">Agendas</text><text x="90" y="37">solicitud</text><text x="208" y="37">reserva</text></g></svg>Fragmento del evento. El rectángulo indica un rol externo y las líneas paralelas, un almacén.</article>
+<article><h3>03 · Probá un cambio</h3>En el ejemplo, cambiá «constancia de reserva» por «confirmación de turno». Pulsá <b>Analizar</b> o Ctrl+Enter. Compará Evento y Contexto. El almacén interno desaparece del contexto.<p><button id="tourStart">Iniciar recorrido guiado</button></p></article>
+</div>
+<article>
+<details open><summary>Lenguaje completo</summary>
+Una declaración por línea. Los identificadores distinguen mayúsculas, empiezan por letra inglesa o guion bajo y admiten dígitos después. Usá comillas dobles y escapes JSON para textos no vacíos. Fuera de comillas, # inicia un comentario. Se permiten referencias adelantadas. Máximo de 262 144 unidades UTF-16.
+<p>Las palabras clave son contextuales. Los corchetes indican partes opcionales y los puntos suspensivos permiten repetir el elemento anterior.</p>
+<div id="grammar"></div>
+<p>Tipos del diccionario. <code>text</code> y <code>number</code> son simples. <code>record</code> combina campos, <code>choice</code> ofrece alternativas y <code>list</code> y <code>optional</code> reciben una referencia cada uno. En un evento, <code>on</code> señala el flujo de entrada y <code>at</code> una condición temporal entre comillas.</p>
+<pre id="sampleDsl"></pre></details>
+<details><summary>Cómo nombrar, validar y corregir</summary>Usá un rol singular para el terminador, un sustantivo plural para el almacén, infinitivo y objeto para el proceso y una frase nominal en minúscula para cada flujo. No confundas el nombre visible con el identificador único. Si falta una referencia, comprobá su ortografía y su tipo. Si falla la sintaxis, revisá comillas, flecha y dos puntos. En una explosión compará los flujos de frontera con el padre, incluida su dirección y multiplicidad. Agrupá por propósito y respuestas relacionadas. Revisá la Figura 0 si se aparta de cinco a nueve procesos.</details>
+<details><summary>Guardar, exportar e insertar</summary>Guardá el archivo .dfd para volver a abrirlo. JSON conserva la representación analizada y Mermaid ofrece otra representación textual. Exportá el dibujo en SVG para conservar vectores o PNG para una imagen fija. Para PDF elegí A4 con nombres e imprimí al 100 % sin encabezados. Si no cabe con 9 pt y márgenes de 10 mm, revisá las vistas por evento. Insertar en PDF transfiere la vista apta al editor local. Elegí página y posición y exportá una copia. Conservá siempre el original.</details>
+</article></div>
