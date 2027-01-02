@@ -11,7 +11,7 @@
   }
   let order=[],future=[],drag=null
   const mm=72/25.4
-  let libraries,reader,writer,original,sourceDoc,diagram,output,epoch=0,timer,history=[],last
+  let libraries,reader,original,sourceDoc,diagram,output,epoch=0,timer,history=[],last
   const words=()=>{$('compose').textContent=tr('Insert into PDF','Insertar en PDF')}
   words()
   $('lang').addEventListener('change',words)
@@ -30,6 +30,7 @@
   compare.onclick=()=>compareView(baseCanvas.hidden)
   function discard(){
     epoch++
+    cancelWrite?.()
     clearTimeout(timer)
     output=null
     compare.disabled=true
@@ -64,12 +65,31 @@
     baseCanvas.width=baseCanvas.height=1
     for(const el of controls)el.value=''
   }
+  let workerURL
+  let cancelWrite
+  function writeLocal(task){
+    cancelWrite?.()
+    return new Promise((resolve,reject)=>{
+      const worker=new Worker(workerURL)
+      function finish(error,result){
+        worker.terminate()
+        if(cancelWrite===cancel)cancelWrite=null
+        if(error)reject(Error(error))
+        else resolve(result)
+      }
+      const cancel=()=>finish('CANCELLED')
+      cancelWrite=cancel
+      worker.onerror=()=>finish('WORKER')
+      worker.onmessage=({data})=>finish(data.error,data)
+      worker.postMessage(task)
+    })
+  }
   async function librariesReady(){
     if(!libraries)libraries=(async()=>{
-      const urls=pdfAssets.map(b=>URL.createObjectURL(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'text/javascript'})))
+      const urls=pdfAssets.slice(0,2).map(b=>URL.createObjectURL(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'text/javascript'})))
       reader=await import(urls[0])
       reader.GlobalWorkerOptions.workerSrc=urls[1]
-      writer=await import(urls[2])
+      workerURL=URL.createObjectURL(new Blob([Uint8Array.from(atob(pdfAssets[2]),c=>c.charCodeAt(0)),'\n;',pdfWorkerSource],{type:'text/javascript'}))
     })()
     await libraries
   }
@@ -129,11 +149,8 @@
       await librariesReady()
       const bytes=new Uint8Array(await file.arrayBuffer())
       if(!new TextDecoder().decode(bytes.subarray(0,8)).startsWith('%PDF-'))throw Error('HEADER')
-      const pdf=await writer.PDFDocument.load(bytes,{updateMetadata:false,throwOnInvalidObject:true})
-      if(pdf.getPageCount()>60||!pdf.getPageCount())throw Error('PAGES')
-      for(const [,obj] of pdf.context.enumerateIndirectObjects()){
-        if(obj instanceof writer.PDFDict&&['AcroForm','SigFlags','ByteRange','XFA','OpenAction','AA','JS','JavaScript','EmbeddedFiles','RichMediaContent'].some(k=>obj.has(writer.PDFName.of(k))))throw Error('ACTIVE')
-      }
+      if(id!==epoch)return
+      await writeLocal({file})
       if(id!==epoch)return
       const doc=await openPdf(bytes)
       if(id!==epoch){await doc.loadingTask.destroy();return}
@@ -163,7 +180,7 @@
       }
       if(id!==epoch)return
       order=thumbs.map((_,i)=>i+1)
-      original=bytes
+      original=file
       $('miniatures').append(...thumbs)
       for(let i=1;i<=doc.numPages;i++)pageSelect.append(new Option(i+' / '+doc.numPages,String(i)))
       await fitPage()
@@ -328,16 +345,7 @@
       click?(e.clientY-d.rect.top)/d.sy-d.h/2:d.y+dy/d.sy,d.w,d.angle])
     refresh()
   }
-  function colour(hex){
-    if(!hex||hex==='none')return undefined
-    if(hex==='white')return writer.rgb(1,1,1)
-    const h=hex.length===4?hex.slice(1).split('').map(c=>c+c).join(''):hex.slice(1)
-    return writer.rgb(...[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255))
-  }
-  async function draw(page,doc,viewport,x,y,width,angle){
-    const {pushGraphicsState,popGraphicsState,concatTransformationMatrix,StandardFonts}=writer
-    const normal=await doc.embedFont(StandardFonts.Helvetica)
-    const bold=await doc.embedFont(StandardFonts.HelveticaBold)
+  function placementData(viewport,x,y,width,angle){
     const {width:W,height:H}=diagram.viewBox.baseVal
     const k=width*mm/W,t=angle*Math.PI/180,c=Math.cos(t),s=Math.sin(t)
     function screen(u,v){
@@ -349,61 +357,32 @@
        corners.some(([a,b])=>a<-.001||b<-.001||a>viewport.width+.001||b>viewport.height+.001))throw Error('CLIP')
     const toPDF=(u,v)=>viewport.convertToPdfPoint(...screen(u,v))
     const [tx,ty]=toPDF(0,0),[ax,ay]=toPDF(1,0),[bx,by]=toPDF(0,-1)
-    page.pushOperators(pushGraphicsState(),concatTransformationMatrix(ax-tx,ay-ty,bx-tx,by-ty,tx,ty),writer.setLineJoin(writer.LineJoinStyle.Round))
-    if(layer.value!=='dfd'){
-      if(layer.value==='note'){
-        const text=$('note').value.trim()
-        if(!text)throw Error('EMPTY')
-        page.drawText(text,{x:1,y:-6,font:normal,size:5})
-      }else{
-        if(!bitmap)throw Error('IMAGE')
-        page.drawImage(await doc.embedPng(bitmap.bytes),{x:0,y:-H,width:W,height:H})
-      }
-      page.pushOperators(popGraphicsState())
-      return corners
-    }
-    page.drawRectangle({x:0,y:-H,width:W,height:H,color:writer.rgb(1,1,1)})
-    // Standard Helvetica has a taller extraction box than the browser font.
-    // Re-centre each contiguous multiline run around its existing baseline mean.
-    const baselines=new Map()
-    for(const el of diagram.children){
-      if(!el.dataset.label||baselines.has(el))continue
-      const run=[el]
-      let next=el.nextElementSibling
-      while(next?.dataset.label===el.dataset.label&&next.getAttribute('x')===el.getAttribute('x')){
-        run.push(next)
-        next=next.nextElementSibling
-      }
-      const mean=run.reduce((sum,line)=>sum+Number(line.getAttribute('y')),0)/run.length
-      run.forEach((line,i)=>baselines.set(line,mean+(i-(run.length-1)/2)*Number(el.getAttribute('font-size'))*1.42))
-    }
-    for(const el of diagram.children){
-      const attr=a=>el.getAttribute(a),num=a=>Number(attr(a))
-      const style={color:colour(attr('fill')),borderColor:colour(attr('stroke')),borderWidth:num('stroke-width')}
-      const X=num('x'),Y=-(baselines.get(el)??num('y'))
-      switch(el.localName){
-        case 'title':break
-        case 'rect':page.drawRectangle({...style,x:X,y:Y-num('height'),width:num('width'),height:num('height')});break
-        case 'ellipse':page.drawEllipse({...style,x:num('cx'),y:-num('cy'),xScale:num('rx'),yScale:num('ry')});break
-        case 'line':page.drawLine({start:{x:num('x1'),y:-num('y1')},end:{x:num('x2'),y:-num('y2')},color:style.borderColor,thickness:style.borderWidth});break
-        case 'path':{
-          const m=el.transform.baseVal.consolidate()?.matrix
-          if(m)page.pushOperators(pushGraphicsState(),concatTransformationMatrix(m.a,-m.b,-m.c,m.d,m.e,-m.f))
-          page.drawSvgPath(attr('d'),{...style,x:0,y:0})
-          if(m)page.pushOperators(popGraphicsState())
-          break
+    const elements=[]
+    if(layer.value==='dfd'){
+      // Standard Helvetica has a taller extraction box than the browser font.
+      // Re-centre each contiguous multiline run around its existing baseline mean.
+      const baselines=new Map()
+      for(const el of diagram.children){
+        if(!el.dataset.label||baselines.has(el))continue
+        const run=[el]
+        let next=el.nextElementSibling
+        while(next?.dataset.label===el.dataset.label&&next.getAttribute('x')===el.getAttribute('x')){
+          run.push(next)
+          next=next.nextElementSibling
         }
-        case 'text':{
-          const font=num('font-weight')===700?bold:normal,size=num('font-size')
-          const offset=font.widthOfTextAtSize(el.textContent,size)*({start:0,middle:.5,end:1}[attr('text-anchor')]??0)
-          page.drawText(el.textContent,{x:X-offset,y:Y,size,font,color:style.color})
-          break
-        }
-        default:throw Error('SVG')
+        const mean=run.reduce((sum,line)=>sum+Number(line.getAttribute('y')),0)/run.length
+        run.forEach((line,i)=>baselines.set(line,mean+(i-(run.length-1)/2)*Number(el.getAttribute('font-size'))*1.42))
+      }
+      for(const el of diagram.children){
+        const m=el.transform?.baseVal.consolidate()?.matrix
+        elements.push({
+          localName:el.localName,textContent:el.textContent,baseline:baselines.get(el),
+          attrs:Object.fromEntries([...el.attributes].map(a=>[a.name,a.value])),
+          matrix:m&&{a:m.a,b:m.b,c:m.c,d:m.d,e:m.e,f:m.f}
+        })
       }
     }
-    page.pushOperators(popGraphicsState())
-    return corners
+    return {corners,W,H,tx,ty,ax,ay,bx,by,elements,layer:layer.value,note:$('note').value,bitmap:layer.value==='image'?bitmap:null}
   }
   // Conservative axis-aligned extent. The source can also contain unlabelled art.
   async function coversText(page,viewport,corners){
@@ -447,28 +426,11 @@
       const insertion=mode.value
       const sequence=order.slice()
       const index=slot+Number(insertion==='after')
-      const doc=await writer.PDFDocument.load(original.slice(),{updateMetadata:false})
-      const originalPages=doc.getPages()
-      for(const [i,num] of sequence.entries()){
-        if(num>60){
-          const [copy]=await doc.copyPages(doc,[sourceNumber(num)-1].map(k=>doc.getPages().indexOf(originalPages[k])))
-          doc.insertPage(i,copy)
-          continue
-        }
-        const pages=doc.getPages(),j=pages.indexOf(originalPages[num-1])
-        if(j===i)continue
-        const item=pages[j]
-        doc.removePage(j)
-        doc.insertPage(i,item)
-      }
-      while(doc.getPageCount()>sequence.length)doc.removePage(doc.getPageCount()-1)
-      sequence.forEach((num,i)=>{
-        const p=doc.getPage(i)
-        if(turns[num])p.setRotation(writer.degrees((p.getRotation().angle+turns[num])%360))
-      })
+      const placement=layer.value==='none'?null:placementData(viewport,x,y,w,r)
+      const corners=placement?.corners
+      const {output:bytes}=await writeLocal({file:original,sequence,turns,insertion,index,slot,
+        viewport:{width:viewport.width,height:viewport.height},placement})
       if(id!==epoch)return
-      const destination=insertion==='overlay'?doc.getPage(slot):doc.insertPage(index,[viewport.width,viewport.height])
-      const corners=layer.value==='none'?null:await draw(destination,doc,viewport,x,y,w,r)
       const originalPage=await sourceDoc.getPage(sourceNumber(n))
       const covered=corners&&insertion==='overlay'&&await coversText(originalPage,viewport,corners)
       if(id!==epoch)return
@@ -480,7 +442,6 @@
         baseCanvas.getContext('2d').drawImage(plain,0,0)
         baseCanvas.dataset.key=String(n)
       }
-      const bytes=await doc.save({useObjectStreams:false,updateFieldAppearances:false})
       if(id!==epoch)return
       check=await openPdf(bytes)
       const c=await renderPage(await check.getPage(index+1),1400)

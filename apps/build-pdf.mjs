@@ -1,11 +1,11 @@
 // Embed the optional local PDF tools in a separate, self-contained editor.
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 const read=p=>readFileSync(p,'utf8')
-const modules=['pdfjs-dist/build/pdf.min.mjs','pdfjs-dist/build/pdf.worker.min.mjs','pdf-lib/dist/pdf-lib.esm.min.js']
+const modules=['pdfjs-dist/build/pdf.min.mjs','pdfjs-dist/build/pdf.worker.min.mjs','pdf-lib/dist/pdf-lib.min.js']
 const data=modules.map(p=>readFileSync('node_modules/'+p).toString('base64'))
 const licenses=['pdfjs-dist/LICENSE','pdf-lib/LICENSE.md','@pdf-lib/standard-fonts/LICENSE.md','@pdf-lib/upng/LICENSE','pako/LICENSE','tslib/LICENSE.txt']
 const notices=read('LICENSE')+'\n'+licenses.map(p=>p+'\n'+read('node_modules/'+p)).join('\n\n')
-const code=read('apps/web/pdf.mjs')
+const code='const pdfWorkerSource='+JSON.stringify(read('apps/web/pdf-worker.mjs'))+'\n'+read('apps/web/pdf.mjs')
 if(/<\/script/i.test(code))throw Error('Script boundary')
 const html=read('workbench.html')
   .replace('function installText(text){','function installText(text){ globalThis.taller?.reset()')
