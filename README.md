@@ -128,3 +128,7 @@ Solo se habilitan páginas con bloques simples compatibles de Helvetica occident
 ### Reposición en tres niveles
 
 Abrí `examples/reposicion.dfd` y elegí la explosión de Generar informe de faltantes. En estructura, revisá las cinco responsabilidades y las interfaces. En cada invocación podés registrar cuándo repetirla y en las hojas podés indicar una implementación común. La comprobación compara términos, tipos y sentidos. La equivalencia de responsabilidades requiere revisión humana.
+
+### Cuaderno A4 de Biblioteca
+
+Al abrir el preliminar de Biblioteca, elegí **Cuaderno A4 por sectores**. El índice identifica el sector, el número de flecha cuando hay referencias, la rama, el flujo y sus extremos. Los sectores usan disposición automática y la paleta elegida. Este documento multipágina complementa el SVG completo. Si hay enlaces directos entre procesos, se bloquea la partición para evitar cortar relaciones.

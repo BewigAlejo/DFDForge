@@ -18,3 +18,9 @@ Chrome local sin conexión, `node benchmarks/library.mjs`, `npm run build:pdf` y
 |50|251|145 → 84|1212|61365 / 40188|
 
 Los tres preliminares exceden los 527/590 mm disponibles de circunferencia horizontal/vertical del motor con nombres. Las figuras 0 tampoco obtuvieron candidato aceptable, sin prueba de imposibilidad. El SVG ampliado ordena sectores por afinidad y reúne incidencias vecinas. Solo ofrece candidatos que pasan los controles geométricos del motor. Aún requiere muchas copias y espacio, sin garantía de optimalidad. No habilita imprimir ni insertar como A4.
+
+## D5 y D6. Plan de impresión por sectores
+
+Medir con Arial a 9 pt las referencias y todos los nombres. Evaluar el área y la capacidad de columnas de ambas orientaciones con un círculo reservado de 150 mm y filas de 4,85 mm. Es una restricción de la plantilla. Separar la vista integral del cuaderno multipágina. Agrupar eventos por rama declarada y probar sectores en anillos con índice local. Reducir el sector si falla. Exigir correspondencia exacta entre flujos originales e índice, sin cortar conexiones entre procesos. Imprimir una hoja de evento únicamente cuando el sector no admita dos eventos. Verificar el PDF vectorial en Chrome para las tres escalas.
+
+D5 y D6. La plantilla probada admite 78 filas horizontales u 84 verticales frente a 194, 259 y 325 referencias de nodos y flujos. No se demuestra imposibilidad fuera de esa plantilla. En tests/sectors.py, Chrome produjo 13, 17 y 21 sectores con 6, 7 y 9 páginas de índice respectivamente. Los archivos conservan 151, 199 y 251 identificadores de flujo, texto mínimo de 9,21 pt y margen de palabras de 10,96 mm. Las hojas con varios eventos se trazan en anillos con referencias locales. Se usan posiciones automáticas para cada sector, independientes de los ajustes del lienzo integral.

@@ -690,6 +690,84 @@ function makePaper(g,key=view.value){
   if(!plan.ok)return plan
   return {...plan,svg:namedSvg(plan,result.ir.system,viewName(key),$('lang').value==='ES')}
 }
+function indexBudget(graph){
+  const ctx=document.createElement('canvas').getContext('2d')
+  ctx.font='100px Arial'
+  const entries=[...graph.nodes,...graph.flows]
+  const area=entries.reduce((sum,n,i)=>sum+(ctx.measureText((i+1)+' '+n.label).width*3.175/100+2)*4.85,0)
+  return entries.length+' referencias · '+Math.ceil(area)+' mm² estimados. '+[[277,190],[190,277]].map(([w,h],i)=>{
+    const available=h-22
+    // Complete columns at the sides, plus full-width rows beyond the ring.
+    const slots=Math.floor((w-150)/46)*Math.floor(150/4.85)+Math.floor(w/46)*Math.floor((available-150)/4.85)
+    return (i?'Vertical':'Horizontal')+' · hasta '+slots+' filas'
+  }).join('. ')+'. Plantilla con círculo de 150 mm, columnas de 46 mm y una línea por nombre como mínimo.'
+}
+function printSectors(){
+  if(dirty||globalThis.taller.pending())return alert('Analizá la fuente y resolvé las divergencias antes de imprimir.')
+  const graph=result.views.preliminary
+  const tasks=graph.nodes.filter(n=>n.kind==='event')
+  const ids=new Set(tasks.map(t=>t.id))
+  if(graph.flows.some(f=>ids.has(f.source)===ids.has(f.target)))return alert('Hay flujos que no admiten separación por evento. Usá la vista integral.')
+  const buckets=new Map(),sheets=[],rows=[]
+  for(const t of tasks){
+    const group=result.ir.groups.find(g=>g.members.includes(t.id))?.id||'Sin grupo'
+    if(!buckets.has(group))buckets.set(group,[])
+    buckets.get(group).push(t.id)
+  }
+  const check=svg=>{
+    svg.style.position='absolute'
+    svg.style.visibility='hidden'
+    document.body.append(svg)
+    const ok=inkFits(svg)
+    svg.remove()
+    svg.removeAttribute('style')
+    return ok
+  }
+  for(const [group,remaining] of buckets)while(remaining.length){
+    const number=sheets.length+1
+    let done=false
+    for(let k=Math.min(4,remaining.length);k>=1;k--){
+      const take=new Set(remaining.slice(0,k))
+      const flows=graph.flows.filter(f=>take.has(f.source)||take.has(f.target))
+      const used=new Set(flows.flatMap(f=>[f.source,f.target]))
+      const nodes=graph.nodes.filter(n=>used.has(n.id))
+      if([...take].some(id=>!used.has(id)))continue
+      const plan=browserPlan({nodes,flows},result.numbers,false,k>1)
+      if(!plan.ok||plan.portrait||plan.scale>1||plan.minPt<9)continue
+      const svg=globalThis.taller.paint(namedSvg(plan,result.ir.system,'Sector '+number+' · '+group+' · '+k+' evento(s)',true))
+      if(!check(svg))continue
+      sheets.push({...plan,svg})
+      for(const [i,f] of flows.entries())rows.push([k>1?number+' / '+(i+1):String(number),group,f.id,f.source,f.target,f.label])
+      remaining.splice(0,k)
+      done=true
+      break
+    }
+    if(!done)return alert('Sector sin hoja válida en '+remaining[0]+'. Conservá el SVG integral.')
+  }
+  if(!rows.length||new Set(rows.map(r=>r[2])).size!==graph.flows.length||rows.length!==graph.flows.length)return alert('Revisá los identificadores de flujo.')
+  const index=[]
+  for(let i=0;i<rows.length;i+=30){
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
+    svg.setAttribute('viewBox','0 0 277 190')
+    function label(x,y,value,bold=false){
+      const t=document.createElementNS(ns,'text')
+      t.setAttribute('x',x)
+      t.setAttribute('y',y)
+      t.setAttribute('font-family','Arial')
+      t.setAttribute('font-size','3.35')
+      if(bold)t.setAttribute('font-weight','700')
+      t.setAttribute('fill',bold?'#11685c':'#17374e')
+      t.textContent=value
+      svg.append(t)
+    }
+    label(1,5,'Índice '+(index.length+1)+' · '+rows.length+' flujos en '+sheets.length+' sectores · S / Nº indica sector y número local de flecha cuando se usa índice',true)
+    const data=[['S / Nº','Rama','Flujo','Origen','Destino','Nombre'],...rows.slice(i,i+30)]
+    data.forEach((row,j)=>row.forEach((v,c)=>label([1,17,54,99,140,181][c],14+5.62*j,v,j===0)))
+    if(!check(svg))return alert('El índice excede el área de impresión. Revisá los nombres e identificadores.')
+    index.push({svg,minPt:3.35*72/25.4})
+  }
+  printNamed([...index,...sheets],'Cuaderno por sectores','sector')
+}
 function explainPaper(p){
   const notice=$('paperNotice')
   const cause={
@@ -719,7 +797,13 @@ function explainPaper(p){
       const button=document.createElement('button')
       button.textContent=globalThis.taller.wide()?'Volver al diagnóstico A4':'Explorar anillos en SVG ampliado'
       button.onclick=()=>globalThis.taller.toggleWide()
-      notice.append(button)
+      const book=document.createElement('button')
+      book.id='sectorBook'
+      book.textContent='Cuaderno A4 por sectores · varias hojas'
+      book.onclick=printSectors
+      const budget=document.createElement('p')
+      budget.textContent=indexBudget(result.views.preliminary)
+      notice.append(button,book,budget)
     }
     const block=document.createElement('p')
     block.textContent='A 9 pt, el trazado con nombres requiere al menos '+Math.ceil(p.limits[0].minArea)+' mm² de círculos y rótulos. '+p.limits.map((v,i)=>(i?'Vertical':'Horizontal')+' · '+v.area+' mm² útiles · '+Math.ceil(v.diameterSum)+' mm de diámetros para '+Math.floor(v.capacity)+' mm de circunferencia inscrita').join('. ')+'. Cotas del motor, sin contar terminadores ni almacenes.'
@@ -784,7 +868,7 @@ function printNamed(plans,title,book=false){
   print.textContent=tr('Print / Save PDF','Imprimir / Guardar PDF')
   print.onclick=()=>preview.print()
   const plan=plans[0]
-  const summary=book?plans.length+(book==='group'?tr(' pages, one per group',' páginas, una por grupo'):tr(' pages, one per event',' páginas, una por evento')):
+  const summary=book==='sector'?plans.length+' hojas con índice y sectores':book?plans.length+(book==='group'?tr(' pages, one per group',' páginas, una por grupo'):tr(' pages, one per event',' páginas, una por evento')):
     plan.flows+tr(' flows',' flujos')+' · '+plan.copies+(plan.copies===1?tr(' copy',' copia'):tr(' copies',' copias'))
   bar.append(print,plan.portrait?tr('A4 portrait · 100% · ','A4 vertical · 100% · '):'A4 · 100% · '+Math.min(...plans.map(p=>p.minPt)).toFixed(2)+' pt · '+summary)
   doc.body.append(bar)
