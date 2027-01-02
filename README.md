@@ -4,7 +4,7 @@
 
 DFDForge permite modelar sistemas de información, generar diagramas de flujo de datos (DFD) y preparar documentación en PDF. Los proyectos y documentos se procesan en el dispositivo.
 
-**Todo el frontend está en desarrollo y todavía no se desplegó.** La versión local de Forest Graphite reúne Inicio, Guía, Studio y PDF en un único archivo.
+Inicio, Guía, Studio y PDF comparten la interfaz Forest Graphite en modo claro y oscuro. **La aplicación funciona localmente. La web todavía no se desplegó.**
 
 ## Contribuciones
 
@@ -25,7 +25,17 @@ npm run build:forest
 
 Abrí `out/DFDForge-Forest.html` con doble clic. Elegí **Abrir Studio** para explorar un ejemplo o **Editar PDF** para trabajar sobre una copia de un documento. Una vez generado, el HTML funciona sin servidor ni conexión.
 
-En **Guía → Ejemplos → Usar DFDForge con IA** podés descargar la [guía para asistentes](docs/DFDForge-AI-Guide.md) y seguir los cinco pasos para convertir evidencia anonimizada en un borrador revisable. DFDForge no envía archivos a asistentes externos.
+Encontrá las preguntas frecuentes al final de Inicio. En **Guía → Ejemplos → Usar DFDForge con IA** podés descargar la [guía para asistentes](docs/DFDForge-AI-Guide.md) y seguir los cinco pasos para convertir evidencia anonimizada en un borrador revisable. DFDForge no envía archivos a asistentes externos.
+
+## Studio y PDF
+
+El lienzo ocupa toda la ventana debajo de la barra superior. Podés acoplar el panel de código a izquierda o derecha, o minimizarlo. Editá el modelo en el código y seleccioná un símbolo o flujo para personalizar su aspecto. Guardá el proyecto en JSON para conservar posiciones y estilos.
+
+![Studio en modo oscuro con código flotante y un diagrama de recepción de mercadería](docs/assets/studio.png)
+
+**Exportar DFD** guarda el diagrama. **Insertar en PDF** lo lleva al editor para elegir la página y descargar una copia. La salida académica usa blanco y negro por defecto, independientemente del tema.
+
+![Editor PDF con miniaturas y un DFD insertado en una página A4](docs/assets/editor-pdf.png)
 
 ## Ejemplos
 
