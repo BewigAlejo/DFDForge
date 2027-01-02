@@ -1,0 +1,22 @@
+<style>
+#reviewBox{margin:8px 3vw;background:white;border-radius:10px;padding:10px 16px}
+#reviewBox summary{cursor:pointer;color:#17505d}
+#reviewBox summary strong{color:#a32822}
+#reviewBox section{min-width:0;overflow-wrap:anywhere;padding:12px}
+#reviewGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr));gap:12px;margin-top:10px}
+#tree button{display:block;border-left:6px solid var(--branch);margin:4px 0;text-align:left;max-width:90%}
+#tree input{width:28px;height:25px;padding:0;vertical-align:middle}
+#changes{max-height:430px;overflow:auto}
+#changes p{margin:6px 0;font-size:14px}
+#changes article{border-bottom:1px solid #ccdce2;padding:10px 0}
+#changes button{margin:4px}
+</style>
+<details id="reviewBox">
+<summary>Ramas y revisión por nivel · <strong id="pending"></strong></summary>
+<div class="row"><label><input type="checkbox" id="mono"> Monocromo de ramas</label>
+<button id="projectSave">Guardar proyecto</button><button id="projectLoad">Abrir proyecto</button>
+<input type="file" hidden id="projectInput" accept=".json">
+<button id="undoDecision">Deshacer decisión</button><button id="reportChanges">Informe de cambios</button></div>
+<div id="reviewGrid"><section><h2>Figura 0 y explosiones</h2><div id="tree"></div></section>
+<section><h2>Propuestas de la fuente</h2><div id="changes"></div></section></div>
+</details>

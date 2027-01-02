@@ -1,0 +1,149 @@
+{
+ const palette=['#8bc9ff','#8de2b2','#ffdb72','#77e1ec','#b8abfa','#ffb594','#e5b4ea','#c2e58c','#fca9af']
+ let state,prior=[],colors=new Map(),roots=new Map(),current,changes=[]
+ const element=(parent,tag,text)=>{
+   const e=document.createElement(tag)
+   e.textContent=text
+   parent.append(e)
+   return e
+ }
+ function reset(){
+   state=null
+   prior=[]
+   colors.clear()
+   changes=[]
+   $('mono').checked=false
+   $('reviewBox').open=false
+ }
+ function paint(svg){
+   for(const el of svg.querySelectorAll('ellipse[data-ref]')){
+     const root=roots.get(el.dataset.ref)
+     if(root)el.setAttribute('fill',$('mono').checked?'#ffffff':colors.get(root))
+   }
+   return svg
+ }
+ function review(){
+   const tree=$('tree'),list=$('changes')
+   tree.replaceChildren()
+   list.replaceChildren()
+   if(!result?.ir||dirty){
+     $('pending').textContent='Analizá una fuente válida'
+     return
+   }
+   current=snapshot(result.views)
+   state??={base:current,log:[]}
+   changes=proposals(state.base,current,state.log)
+   $('undoDecision').disabled=!prior.length
+   $('pending').textContent=changes.length?'Vista propuesta · '+changes.length+(changes.length===1?' nivel sin resolver':' niveles sin resolver'):result.diagnostics.some(d=>d.severity==='error')?'Revisá los errores de frontera o de modelo':'Sin diferencias de proyección'
+   const ir=result.ir
+   roots=rootsFor(ir)
+   const ids=[...new Set(roots.values())]
+   const nodes=new Map([...ir.nodes,...ir.groups].map(n=>[n.id,n]))
+   function navigate(key,name,depth,color){
+     const b=element(tree,'button',name)
+     b.style.marginLeft=depth*12+'px'
+     b.style.setProperty('--branch',$('mono').checked?'#344454':color)
+     b.onclick=()=>{view.value=key;view.onchange();canvas.scrollIntoView({block:'center'})}
+   }
+   navigate('context','Contexto',0,'#567')
+   navigate('preliminary','Preliminar',0,'#567')
+   navigate('abstract','Figura 0 · '+ids.length+' procesos',0,'#567')
+   element(tree,'p',(ids.length<5||ids.length>9?'Fuera de 7 ± 2. ':'')+'Contrastá cada rama con los propósitos del sistema.')
+   for(const [i,root] of ids.entries()){
+     if(!colors.has(root))colors.set(root,palette[i%palette.length])
+     const picker=element(tree,'input','')
+     picker.type='color'
+     picker.value=colors.get(root)
+     picker.setAttribute('aria-label','Color de '+root)
+     picker.onchange=()=>{colors.set(root,picker.value);render()}
+     element(tree,'b',' '+root)
+     for(const [id,owner] of roots)if(owner===root){
+       const n=nodes.get(id)
+       const title=result.numbers[id]+' · '+n.label
+       if(n.kind==='step'){
+         navigate('detail/'+n.parent,title,2,picker.value)
+       }else if(n.members)navigate('group/'+id,title,0,picker.value)
+       else navigate('event/'+id,title,1,picker.value)
+     }
+   }
+   for(const fix of repairs(state.base,ir)){
+     const button=element(list,'button','Proponer en detalle · '+fix.link+' · '+fix.from+' → '+fix.to)
+     button.onclick=()=>{
+       if(dirty)return alert('Analizá primero la fuente.')
+       const lines=source.value.split('\n'),line=lines[fix.line-1]
+       const token=lex(line).at(-1)
+       if(token.type!=='q'||token.value!==fix.from)return
+       lines[fix.line-1]=line.slice(0,token.column-1)+JSON.stringify(fix.to)+line.slice(token.end-1)
+       source.value=lines.join('\n')
+       source.dispatchEvent(new Event('input'))
+       run()
+     }
+   }
+   if(!changes.length)element(list,'p','Sin cambios pendientes. Revisá también los diagnósticos y el balance del modelo.')
+   else element(list,'p','El dibujo muestra la propuesta. El rechazo conserva la base anterior y bloquea la exportación. Corregí la fuente o aceptá la nueva versión.')
+   for(const change of changes){
+     const box=element(list,'article','')
+     element(box,'b',(result.views[change.key]?viewName(change.key):change.key)+' · '+change.status)
+     for(const row of change.rows){
+       const format=v=>v?v.filter(Boolean).join(' · '):'∅'
+       element(box,'p',row.id+'  '+format(row.before)+' → '+format(row.after))
+     }
+     for(const accept of [true,false]){
+       const b=element(box,'button',accept?'Aceptar':'Rechazar')
+       b.disabled=!accept&&change.status==='rechazada'
+       b.onclick=()=>{
+         if(dirty)return alert('Analizá los cambios primero.')
+         prior.push(state)
+         state=decide(state,current,change,accept)
+         review()
+       }
+     }
+   }
+   if(changes.length)$('reviewBox').open=true
+   element(list,'p',state.log.length+' decisiones registradas.')
+ }
+ $('mono').onchange=render
+ $('undoDecision').onclick=()=>{if(prior.length&&!dirty){state=prior.pop();review()}}
+ $('projectSave').onclick=()=>{
+   if(dirty||!result.ir)return alert('Analizá el modelo primero.')
+   download('proyecto.json',JSON.stringify({schema:1,source:source.value,state,colors:[...colors],mono:$('mono').checked}))
+ }
+ $('projectLoad').onclick=()=>$('projectInput').click()
+ $('projectInput').onchange=async e=>{
+   const file=e.target.files[0]
+   if(!file)return
+   e.target.value=''
+   try{
+     if(file.size>8000000)throw Error()
+     const data=JSON.parse(await file.text())
+     if(data.schema!==1||typeof data.source!=='string'||!Array.isArray(data.state.log))throw Error()
+     const checked=analyze(data.source)
+     if(!checked.ir)throw Error()
+     const next=new Map(data.colors)
+     for(const color of next.values())if(!/^#[\da-f]{6}$/i.test(color))throw Error()
+     const diff=proposals(data.state.base,snapshot(checked.views),data.state.log)
+     if(diff.some(c=>c.rows.some(r=>r.before&&!Array.isArray(r.before))))throw Error()
+     if(!replaceAllowed())return
+     installText(data.source)
+     state=data.state
+     colors=next
+     $('mono').checked=!!data.mono
+     run()
+   }catch{alert('Proyecto inválido o superior a 8 MB.')}
+ }
+ $('reportChanges').onclick=()=>{
+   if(dirty||!result.ir)return alert('Analizá el modelo primero.')
+   download('revision.json',JSON.stringify({changes,decisions:state.log,diagnostics:result.diagnostics},null,2))
+ }
+ document.addEventListener('click',e=>{
+   if(changes.length&&e.target.closest('#svg,#png,#exportDfd,#compose,#named,#eventBook,#references,#rings,#a4,#json,#mmd')){
+     e.stopImmediatePropagation()
+     $('reviewBox').open=true
+     $('reviewBox').scrollIntoView()
+     alert('Hay niveles sin resolver. Revisá los cambios o guardá el proyecto con sus divergencias.')
+   }
+ },true)
+ source.addEventListener('input',()=>{$('pending').textContent='Cambios sin analizar'})
+ globalThis.taller={reset,review,paint}
+ render()
+}

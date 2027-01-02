@@ -38,6 +38,7 @@
  output.onclick=()=>{if($('svg').disabled)return alert('Analizá primero el modelo.');$('svg').click()}
  $('compose').before(output)
  const png=document.createElement('button')
+ png.id='png'
  png.textContent='PNG'
  $('svg').after(png)
  png.onclick=async()=>{
