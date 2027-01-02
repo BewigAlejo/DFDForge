@@ -118,3 +118,9 @@ En el taller, abrí **Ramas y revisión por nivel → Estructura de programa**. 
 ## Impresión y navegación de modelos densos
 
 En el preliminar de Compras, activar **Anillos A4 con referencias en la hoja**. La tabla lateral identifica los 28 flujos sin quitar sus nombres del PDF. En Biblioteca, **Explorar anillos en SVG ampliado** permite elegir un proceso y recorrer el modelo a escala. Los casos de 30, 40 y 50 eventos siguen fuera de A4. Consultar las [mediciones](specs/013-taller/densidad.md).
+
+## Cambiar texto e imágenes de una página
+
+Abrí **Editar PDF**, cargá un archivo local y elegí la página. En **Editar contenido existente** seleccioná la aparición por número. Escribí un texto que respete el ancho original o elegí un PNG para el mismo marco. Pulsá **Reemplazar** o **Quitar**, compará la copia con el original y descargala. Podés restaurar un objeto o deshacer cambios.
+
+Solo se habilitan páginas con bloques simples compatibles de Helvetica occidental e imágenes directas sin máscaras. En los escaneos, obtener texto requiere OCR externo. Los objetos retirados pueden seguir presentes en los datos del PDF. No usar para ocultar información confidencial. Consultá [alcance y pruebas](specs/011-pdf-editor/objetos.md).

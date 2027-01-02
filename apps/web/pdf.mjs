@@ -43,6 +43,9 @@
     $('pdfGhost').hidden=true
     observer?.disconnect()
     turns={}
+    edits={}
+    files=[]
+    populate([],0)
     serial=60
     bitmap=null
     $('bitmap').value=$('note').value=''
@@ -190,7 +193,71 @@
       message(tr('Cannot open this PDF. Check limits, protection, forms or file integrity.','No se pudo abrir. Revisá límites, protección, formularios o integridad del PDF.'),true)
     }
   }
-  function values(){return [Number(pageSelect.value),...controls.map(e=>e.valueAsNumber),mode.value,order.join(','),JSON.stringify(turns),layer.value,$('note').value]}
+  let edits={},files=[],available=[]
+  const pick=$('objectPick')
+  function populate(items,n){
+    const previous=pick.dataset.page===String(n)?pick.value:'0'
+    pick.dataset.page=n
+    available=items
+    pick.replaceChildren()
+    items.forEach(({label},i)=>{
+      const edit=edits[n]?.[i]
+      pick.add(new Option((i+1)+' · '+label+(edit?.remove?' (quitado)':edit?' (editado)':''),i))
+    })
+    pick.value=previous||'0'
+    $('existingControls').hidden=!items.length
+    $('objectInfo').textContent=!items.length?'Página sin objetos simples compatibles. Revisá fuentes, máscaras y transformaciones.':
+      items.some(i=>i.type==='text')?'Objetos de la página original. Texto en Helvetica occidental de ancho igual o menor.':'Solo imágenes. Un escaneo requiere OCR para obtener texto.'
+    pick.onchange()
+  }
+  pick.onchange=()=>{
+    const item=available[pick.value]
+    if(!item)return
+    const text=item.type==='text'
+    $('objectText').hidden=!text
+    $('objectImage').hidden=text
+    $('objectImage').value=''
+    const edit=edits[pageSelect.value]?.[pick.value]
+    $('objectText').value=text?edit?.text??item.label:''
+    $('objectReset').disabled=!edit
+  }
+  async function change(kind){
+    const n=pageSelect.value,i=pick.value,item=available[i]
+    if(!original||!item||pick.dataset.page!==n)return
+    let patch
+    if(kind==='remove')patch={remove:true}
+    if(kind==='replace'){
+      if(item.type==='text')patch={text:$('objectText').value}
+      else{
+        const file=$('objectImage').files[0]
+        discard()
+        const imageEpoch=epoch
+        try{
+          if(!file||file.size>5000000||files.length>=24)throw Error()
+          const head=new DataView(await file.slice(0,24).arrayBuffer())
+          if(head.getUint32(0)!==0x89504e47||head.getUint32(4)!==0x0d0a1a0a||head.getUint32(16)*head.getUint32(20)>12000000)throw Error()
+          const bitmap=await createImageBitmap(file)
+          bitmap.close()
+          if(imageEpoch!==epoch)return
+          patch={file:files.push(file)-1}
+        }catch{
+          if(epoch===imageEpoch){
+            await refresh()
+            if(epoch===imageEpoch+1)message('Elegí un PNG de hasta 5 MB y 12 megapíxeles. Límite de 24 cambios de imagen por sesión.',true)
+          }
+          return
+        }
+      }
+    }
+    edits[n]??={}
+    if(patch)edits[n][i]=patch
+    else delete edits[n][i]
+    refresh()
+  }
+  $('objectReset').onclick=()=>change('restore')
+  $('objectReplace').onclick=()=>change('replace')
+  $('objectRemove').onclick=()=>change('remove')
+  function values(){return [Number(pageSelect.value),...controls.map(e=>e.valueAsNumber),mode.value,order.join(','),JSON.stringify(turns),layer.value,$('note').value,JSON.stringify(edits)]}
   async function sheetViewport(n){
     if(mode.value==='overlay')return rotated(n)
     const width=(diagram.viewBox.baseVal.width+20)*mm,height=(diagram.viewBox.baseVal.height+20)*mm
@@ -199,7 +266,7 @@
   function setValues([page,...v]){
     if(v[5]){
       order=v[5].split(',').map(Number)
-      turns=JSON.parse(v[6])
+      turns=JSON.parse(v[6]);edits=JSON.parse(v[9]||'{}')
       layer.value=v[7]
       $('note').value=v[8]
       updateLayer()
@@ -250,6 +317,7 @@
     if(!original||order.length>=60)return message('Límite de 60 páginas.',true)
     const n=Number(pageSelect.value),copy=serial+sourceNumber(n)
     serial+=60
+    if(edits[n])edits[copy]={...edits[n]}
     turns[copy]=turns[n]||0
     order.splice(order.indexOf(n)+1,0,copy)
     syncPages()
@@ -428,7 +496,7 @@
       const index=slot+Number(insertion==='after')
       const placement=layer.value==='none'?null:placementData(viewport,x,y,w,r)
       const corners=placement?.corners
-      const {output:bytes}=await writeLocal({file:original,sequence,turns,insertion,index,slot,
+      const {output:bytes,inventory}=await writeLocal({edits,files,file:original,sequence,turns,insertion,index,slot,
         viewport:{width:viewport.width,height:viewport.height},placement})
       if(id!==epoch)return
       const originalPage=await sourceDoc.getPage(sourceNumber(n))
@@ -451,6 +519,7 @@
       proof.dataset.w=viewport.width/mm
       proof.dataset.h=viewport.height/mm
       proof.getContext('2d').drawImage(c,0,0)
+      populate(inventory,n)
       output=bytes
       compare.disabled=false
       $('pdfSave').disabled=false
@@ -461,7 +530,7 @@
     }catch(e){
       if(id!==epoch)return
       proof.width=proof.height=1
-      message(e.message==='CLIP'?tr('Outside the page. Adjust or fit.','Fuera de la hoja. Corregí o ajustá.'):
+      message(e.message==='WIDTH'?'El texto supera el ancho anterior o usa caracteres incompatibles. Acortá el texto o deshacé el cambio.':e.message==='CLIP'?tr('Outside the page. Adjust or fit.','Fuera de la hoja. Corregí o ajustá.'):
         tr('Cannot render this page or text. Check document and characters.','No se pudo representar la página o el texto. Revisá el documento y los caracteres.'),true)
     }finally{await check?.loadingTask.destroy()}
   }
