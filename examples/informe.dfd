@@ -1,0 +1,35 @@
+system "Control de reposición"
+entity responsable "Responsable de compras"
+store existencias "Existencias"
+store minimos "Umbrales"
+term articulo = text
+term cantidad = number
+term limite = number
+term sector = text
+term saldo = record articulo cantidad
+term umbral = record articulo limite
+term saldos = list saldo
+term reglas = list umbral
+term consulta = record sector saldos reglas
+term faltante = record articulo cantidad
+term faltantes = list faltante
+event informar on pedido "Generar informe de faltantes"
+flow pedido responsable -> informar : sector "sector solicitado"
+flow disponible existencias -> informar : saldos "saldos por artículo"
+flow previsto minimos -> informar : reglas "mínimos por artículo"
+flow respuesta informar -> responsable : faltantes "informe de faltantes"
+step reunir informar "Reunir saldos y mínimos"
+step calcular informar "Calcular cantidades faltantes"
+step presentar informar "Preparar informe"
+link solicitud informar responsable -> reunir : sector "sector solicitado"
+link stock informar existencias -> reunir : saldos "saldos por artículo"
+link valores informar minimos -> reunir : reglas "mínimos por artículo"
+link insumos informar reunir -> calcular : consulta "datos de reposición"
+link lineas informar calcular -> presentar : faltantes "faltantes por artículo"
+link informe informar presentar -> responsable : faltantes "informe de faltantes"
+transform analisis informar reunir calcular presentar "El cálculo convierte saldos y umbrales en cantidades requeridas."
+module reposicion calcular "Calcular faltantes" "Concentrar el criterio de reposición."
+module lectura reunir "Reunir existencias y umbrales" "Separar el acceso a los catálogos."
+module emision presentar "Preparar informe" "Separar la presentación."
+call obtener reposicion lectura sector "Acotar la consulta al sector elegido."
+call emitir reposicion emision faltantes "Entregar las cantidades para el informe."

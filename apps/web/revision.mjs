@@ -24,11 +24,33 @@
  }
  function review(){
    const tree=$('tree'),list=$('changes')
+   const draft=$('draft')
+   draft.replaceChildren()
    tree.replaceChildren()
    list.replaceChildren()
    if(!result?.ir||dirty){
      $('pending').textContent='Analizá una fuente válida'
      return
+   }
+   if(view.value.startsWith('detail/')){
+     const proposal=structureDraft(result,view.value.slice(7))
+     if(!proposal.ok)element(draft,'p',proposal.reason)
+     else{
+       for(const c of proposal.choices){
+         element(draft,'p',c.kind==='transform'?'Transformación · '+[c.input,c.center,c.output].join(' → '):'Transacción · '+c.selector+' · '+c.criterion)
+         for(const b of proposal.branches.filter(b=>b.dispatch===c.id))element(draft,'p',b.condition+' → '+b.destination)
+       }
+       const boxes=new Map()
+       for(const row of proposal.rows){
+         const parent=row.via?boxes.get(row.via.caller):draft
+         const box=element(parent,'div','')
+         boxes.set(row.id,box)
+         box.style.cssText='margin:8px 0 4px 18px;border-left:2px solid #187469;padding:6px 12px;background:#edf6f8;overflow-wrap:anywhere'
+         if(row.via)element(box,'div',row.via.caller+' → '+row.id+' · '+row.via.id+' ('+row.via.term+')')
+         element(box,'b',row.id+' · '+row.responsibility)
+         element(box,'div','Paso '+row.step+' · '+row.reason)
+       }
+     }
    }
    current=snapshot(result.views)
    state??={base:current,log:[]}
@@ -101,6 +123,11 @@
    }
    if(changes.length)$('reviewBox').open=true
    element(list,'p',state.log.length+' decisiones registradas.')
+ }
+ $('reportExample').onclick=()=>{
+   businessCase(reportExample,'detail/informar')
+   $('reviewBox').open=true
+   $('structurePanel').open=true
  }
  $('mono').onchange=render
  $('undoDecision').onclick=()=>{if(prior.length&&!dirty){state=prior.pop();review()}}

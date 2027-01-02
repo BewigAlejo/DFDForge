@@ -24,3 +24,10 @@ Entrada: IR validada, evento con explosión equilibrada, pasos con ID, enlaces y
 3. Contrastar la notación específica, validar los seis criterios con positivos y negativos y revisar la salida vectorial.
 
 Esta especificación no declara implementado el generador completo. El alcance termina antes de la web pública.
+## Primer incremento E1–E4
+
+Solo producir un árbol de revisión para una explosión con una responsabilidad por paso, llamadas declaradas, raíz única y cobertura de todos los pasos. Comprobar ciclos, padres múltiples, llamadas externas y diagnósticos antes de mostrarlo. Trazar cada arista con ID y término, sin presumir retorno ni canal de control. Mostrar transformaciones y despachos declarados como evidencia separada. Probar un informe de abastecimiento original, desconexión, ciclo, falta de módulo y pérdida de balance. Es una vista de trabajo, sin simbología académica atribuida.
+
+### Resultado
+
+examples/informe.dfd declara tres módulos, dos llamadas y transformación. tests/structure-draft.test.mjs verifica el término de entrada de la llamada, el centro y la inmutabilidad. Rechaza ciclos, desconexión, responsabilidades incompletas y pérdida de balance. tests/niveles.py abre el ejemplo desde el taller y verifica los tres módulos. Pendientes E5, E6 y semántica completa de retorno y control.
