@@ -20,16 +20,28 @@
     meter.value=(k<.1?(100*k).toPrecision(2):Math.round(k*100))+'%'
     canvas.dataset.camera=[x,y,k].join(',')
   }
+  function area(){
+    const panel=$('fgSource'), r=panel.getBoundingClientRect()
+    const available=r.width&&innerWidth>850&&!document.fullscreenElement
+    const side=available?r.width+32:16
+    const right=available&&panel.closest('main').classList.contains('fg-right')
+    const left=right?16:side,end=right?side:16
+    for(const [name,n] of Object.entries({left,right:end,end:side}))$('workspace').style.setProperty('--panel-'+name,n+'px')
+    return {left,end,top:document.fullscreenElement?12:innerWidth<=950?130:86,bottom:innerWidth<=850?168:82}
+  }
   function focus(cx,cy){
-    x=canvas.clientWidth/2-cx*k
-    y=canvas.clientHeight/2-cy*k
+    const a=area()
+    x=(canvas.clientWidth+a.left-a.end)/2-cx*k
+    y=(canvas.clientHeight+a.top-a.bottom)/2-cy*k
     draw()
   }
   function fit(){
+    area()
     if(!image||!canvas.clientWidth||!canvas.clientHeight)return
     const b=image.getBBox()
     if(!b.width||!b.height)return
-    k=Math.min(10,(canvas.clientWidth-42)/b.width,(canvas.clientHeight-42)/b.height)
+    const a=area()
+    k=Math.min(10,Math.max(50,canvas.clientWidth-a.left-a.end-44)/b.width,Math.max(60,canvas.clientHeight-a.top-a.bottom-36)/b.height)
     focus(b.x+b.width/2,b.y+b.height/2)
   }
   function magnify(ratio,a=canvas.clientWidth/2,b=canvas.clientHeight/2){
@@ -260,5 +272,35 @@
         styles.set(row[0],Object.fromEntries(Object.entries(row[1]).filter(([k,v])=>valid(k,v))))
       }
     }
+  }
+})()
+
+// Full-width Studio. Only overlays reserve space in the fit calculation.
+;(function studioSurface(){
+  const workspace=$('workspace'), board=view.closest('section')
+  const data=$('tableTitle').closest('details')
+  const scene=canvas.parentElement
+  workspace.append(scene)
+  const info=document.createElement('details')
+  info.id='fgInfo'
+  const summary=document.createElement('summary')
+  summary.textContent='Datos y salida'
+  info.append(summary,$('legend'),$('styleWarning'),board.querySelector('.fg-prefs'),data)
+  board.append(info)
+  const update=()=>{
+    document.body.classList.toggle('studio-on',!$('engine').hidden&&!workspace.hidden)
+    if(!image&&$('data').querySelector('table')&&!dirty){info.open=true;data.open=true}
+    else if(image&&info.open&&!info.matches(':focus-within'))info.open=false
+  }
+  const observer=new MutationObserver(update)
+  for(const el of [workspace,$('engine')])observer.observe(el,{attributes:true,attributeFilter:['hidden']})
+  observer.observe(canvas,{childList:true})
+  update()
+  const adjust=()=>requestAnimationFrame(()=>{if(document.body.classList.contains('studio-on'))$('fit').click()})
+  window.addEventListener('resize',adjust)
+  for(const d of workspace.querySelectorAll('.fg-options>details,nav>details,#fgInfo')){
+    d.addEventListener('toggle',()=>{
+      if(d.open)for(const other of workspace.querySelectorAll('.fg-options>details,nav>details,#fgInfo'))if(other!==d)other.open=false
+    })
   }
 })()

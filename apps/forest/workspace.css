@@ -278,3 +278,79 @@ body,#engine,#assembly{color:var(--fg-text-primary);background:var(--fg-backgrou
  #engine #workspace main.fg-right:not(.wide,.fg-collapse)>:last-child{grid-column:1;grid-row:1}
 }
 @media(max-width:850px){#engine #fgDock{display:none}}
+
+/* UI-018 */
+body.studio-on{--bar:60px;overflow:hidden;height:100dvh;margin:0}
+.studio-on #forest .fg-nav{position:fixed;inset:0 0 auto;height:var(--bar);padding:6px 14px;justify-content:flex-start;gap:8px;z-index:10;background:var(--fg-surface);max-width:none;flex-wrap:nowrap}
+.studio-on #forest .fg-nav #fgBrand{margin:0;width:auto}
+.studio-on #forest .fg-nav a{display:none}
+.studio-on #engine #workspace nav{position:fixed;top:0;right:12px;height:var(--bar);width:auto;margin:0;padding:0;background:transparent;border:0;z-index:11;gap:6px;flex-wrap:nowrap}
+.studio-on #workspace nav .fg-panel[open],.studio-on #engine #workspace .fg-options>details[open],.studio-on #engine #fgInfo[open],.studio-on #engine #lesson:not([hidden]){position:fixed;inset:calc(var(--bar) + 10px) 12px auto auto;max-height:calc(100dvh - var(--bar) - 24px);overflow:auto;width:min(760px,96vw);border:1px solid var(--fg-control-border);padding:12px;background:var(--fg-surface);border-radius:12px;z-index:22;box-shadow:0 8px 30px #0003}
+.studio-on #engine #workspace nav .fg-panel[open]{width:min(560px,96vw)}
+.studio-on #engine #workspace main{position:fixed;inset:var(--bar) 0 0;display:block;padding:0;max-width:none;width:100%;pointer-events:none;--side:calc(var(--fg-width) + 32px);--left:var(--side);--right:16px}
+.studio-on #engine #workspace main.fg-right{--right:var(--side);--left:16px}
+.studio-on #engine #workspace main:is(.wide,.fg-collapse){--left:16px;--right:16px}
+.studio-on #engine #workspace main>section:last-child{display:contents}
+.studio-on #engine #workspace .fg-viewport{position:fixed;inset:var(--bar) 0 0;padding:0;margin:0;border:0;border-radius:0;display:block;z-index:1}
+.studio-on #engine #workspace .fg-viewport:fullscreen{inset:0}
+.studio-on #engine #workspace .fg-viewport #canvas.world{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-width:none;border:0;border-radius:0;background-color:var(--fg-background);padding:0;margin:0;outline-offset:-3px}
+.studio-on #engine #canvas.fg-grid{background-image:radial-gradient(color-mix(in srgb,var(--fg-text-secondary) 34%,transparent) 1px,transparent 1.1px)}
+[data-forest=dark] .studio-on #canvas.world svg :is([data-flow],[data-flow]+path,[data-ref][fill=none],text[data-label]:not([fill="#16344b"]),[data-kind=store]~text){filter:invert(1) hue-rotate(180deg)}
+[data-forest=dark] .studio-on #canvas.world svg [data-flow]+path+rect{fill:var(--fg-background)}
+[data-forest=dark] .studio-on #canvas.world svg:not([data-layout]){filter:invert(1) hue-rotate(180deg)}
+.studio-on #engine #workspace #fgSource{position:absolute;inset:14px auto 14px 14px;width:var(--fg-width);overflow:auto;padding:12px;pointer-events:auto;z-index:4;background:var(--fg-surface);border:1px solid var(--fg-border-subtle);border-radius:12px;box-shadow:0 6px 24px #0002}
+.studio-on #engine #workspace main.fg-right #fgSource{left:auto;right:14px}
+.studio-on #engine #fgSource .fg-editor{flex:1 0 220px}
+.studio-on #engine #workspace .fg-divider{position:absolute;top:20%;height:60%;left:calc(var(--fg-width) + 8px);width:15px;pointer-events:auto;z-index:5}
+.studio-on #engine #workspace main.fg-right .fg-divider{right:calc(var(--fg-width) + 8px);left:auto}
+.studio-on #engine #workspace :is(.fg-view,#fgInfo,#paperNotice,.fg-options,.fg-zoom){position:absolute;pointer-events:auto;background:var(--fg-surface);border:1px solid var(--fg-border-subtle);border-radius:10px;margin:0;gap:4px;padding:4px}
+.studio-on #engine #workspace .fg-view{z-index:3;left:var(--left);top:14px;max-width:calc(100% - var(--left) - var(--right) - 320px);flex-wrap:nowrap}
+.studio-on #engine #workspace #view{width:min(25vw,390px);min-width:0}
+.studio-on #preview{display:none}
+.studio-on #engine #workspace .fg-options{top:calc(var(--bar) + 14px);right:16px;z-index:6;flex-wrap:nowrap}
+.studio-on #engine #workspace:has(main.fg-right:not(.fg-collapse,.wide)) .fg-options{right:var(--panel-end)}
+.studio-on #engine #workspace .fg-options>details{padding:0 8px}
+.studio-on #engine #workspace #statusLine{position:fixed;bottom:22px;left:calc(var(--panel-left) + 149px);font-size:12px;max-width:170px;pointer-events:none;background:transparent}
+.studio-on #projection{display:none}
+.studio-on #engine #workspace .fg-zoom{right:var(--panel-right);bottom:14px}
+.studio-on #engine #fgInfo:not([open]){left:var(--left);bottom:14px;z-index:3;padding-inline:12px}
+.studio-on #engine #workspace #paperNotice:not([hidden]){top:78px;left:var(--left);max-width:calc(100% - var(--left) - var(--right));max-height:90px;overflow:auto;z-index:3}
+.studio-on #fgInspector{top:84px;right:var(--panel-right);max-height:calc(100% - 170px)}
+.studio-on #fgInspector.fg-left{left:var(--panel-left);right:auto}
+
+.studio-on #engine #workspace #fgInfo[open]{position:fixed;inset:auto 14px 14px auto;z-index:8;padding:14px;max-width:94vw}
+@media(max-width:1190px){
+ .studio-on #engine #workspace #statusLine{display:none}
+ .studio-on #engine #workspace .fg-view{max-width:calc(100% - var(--left) - var(--right) - 270px)}
+ .studio-on #engine #workspace .fg-options>details{padding:0 3px}
+ .studio-on #engine #workspace .fg-zoom{gap:2px;max-width:50vw}
+ .studio-on #forest #fgBrand{font-size:0}
+ .studio-on #engine #workspace nav :is(button,summary){padding-inline:6px;font-size:13px}
+}
+@media(max-width:950px){
+ .studio-on #forest #createTab{display:none}
+ .studio-on #engine #workspace .fg-options{top:calc(var(--bar) + 72px)}
+ .studio-on #engine #workspace .fg-view{max-width:calc(100% - var(--left) - var(--right))}
+}
+@media(max-width:850px){
+ body.studio-on{--bar:110px}
+ .studio-on #forest .fg-nav{height:54px;justify-content:space-between}
+ .studio-on #engine #workspace nav{top:54px;left:0;right:0;height:56px;overflow-x:auto;padding-inline:6px;background:var(--fg-surface)}
+ .studio-on #engine #workspace nav>:is(button,details){white-space:nowrap;flex-shrink:0}
+ .studio-on #engine #workspace main,.studio-on #engine #workspace main.fg-right{--left:8px;--right:8px}
+ .studio-on #engine #workspace #fgSource,.studio-on #engine #workspace main.fg-right #fgSource{inset:8px;width:auto;z-index:9}
+ .studio-on #engine #workspace .fg-view{right:8px;top:6px}
+ .studio-on #engine #workspace #view{width:auto;flex:1}
+ .studio-on #engine #workspace .fg-options{top:calc(var(--bar) + 63px);right:8px}
+ .studio-on #engine #workspace .fg-zoom{bottom:6px;left:6px;right:6px;max-width:none}
+ .studio-on #engine #workspace #fgInfo:not([open]){bottom:114px}
+ .studio-on #engine #workspace #paperNotice:not([hidden]){top:124px}
+ .studio-on #engine #workspace #statusLine{display:block;bottom:124px;left:150px}
+ .studio-on #fgInspector{top:118px;max-height:calc(100% - 230px)}
+}
+
+.studio-on #engine #workspace main{z-index:3}
+.studio-on #engine #workspace main:has(#fgInfo[open]){z-index:7}
+.studio-on #engine #workspace main:has(#fgSource.fg-show){z-index:8}
+.studio-on #engine #workspace #fgSource{pointer-events:auto}
+.studio-on #fgInspector{pointer-events:auto}

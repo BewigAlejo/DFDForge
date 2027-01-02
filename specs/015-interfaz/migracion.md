@@ -66,3 +66,9 @@ Plegar y acoplar el editor con puntero y teclado. Seleccionar símbolos y flujos
 - Regresión local de 77 pruebas del motor, estructura, inserción PDF, archivos de 60,5 y 100,8 MB, navegación, revisión y descarga de guía. Sin dependencias nuevas.
 
 La cámara opera en los SVG del lienzo. El arrastre y los estilos requieren vistas con símbolos identificados y geometría editable. La representación canónica de respaldo sin esa geometría mantiene navegación. Las fuentes disponibles y sus sustituciones en PDF dependen del lector. Se advierte sobre texto superpuesto, sin garantía de composición para estilos arbitrarios. Los sectores impresos se generan por separado. La posición del panel se conserva localmente. La cámara es transitoria.
+
+## UI-018 · Superficie completa
+
+El mundo se extiende desde la barra superior al borde inferior y de izquierda a derecha. Código, controles e inspector flotan. Al plegar o acoplar solo cambia el encuadre útil. Verificar límites exactos, gestos y selector con y sin código, contraste en ambos temas y salida independiente.
+
+Resultado local. En tests/surface.py a 1440 × 960, la barra mide 60 px. En ambos temas y estados del editor se midió x=0, y=60, ancho 1440 y alto 900 sin desplazamiento de página. Pan, zoom, ajuste y selección de vista se verificaron en cada estado. En móvil emulado a 390 × 844 se midieron 390 × 734 debajo de la navegación de 110 px. Las pruebas world, inspector, forest_live, studio_interactions, workspaces, forest y world_touch pasaron. La comprobación de deshacer movimientos vuelve a abrir Dibujo después de Formatos porque los menús son excluyentes. El contraste de pantalla se aplica por CSS y no forma parte de la copia de salida.

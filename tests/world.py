@@ -46,7 +46,7 @@ with sync_playwright() as pw:
  p.wait_for_timeout(180)
  assert cam()[2]>start[2]
  assert before==svg() and review==p.inner_text('#pending')
- for axis,origin in enumerate([220,188]):
+ for axis,origin in enumerate([680,430]):
   assert abs((origin-start[axis])/start[2]-(origin-cam()[axis])/cam()[2])<1
  p.click('#fit')
  drag(600,360,310,190)
@@ -58,7 +58,7 @@ with sync_playwright() as pw:
   drag(r['x']+r['width']/2,r['y']+r['height']/2,dx,dy)
   p.wait_for_timeout(180)
   print(cam(),p.inner_text('#legend'),errors)
- shift('ellipse',-600,-402)
+ shift('ellipse',-790,-560)
  p.click('#fit')
  print(p.inner_text('#paperNotice'))
  def coords():return p.locator('#canvas [data-index]').evaluate_all("els=>els.map(e=>[e.dataset.ref,e.getBBox().x,e.getBBox().y])")

@@ -155,3 +155,5 @@ En una vista editable, activá **Mover símbolos** para cambiar la distribución
 Seleccioná un elemento o su rótulo para abrir el inspector. Con el foco en el lienzo, Enter recorre elementos y Escape cierra el inspector. Las entidades y procesos admiten relleno. Los almacenes conservan sus dos líneas abiertas. El estilo se comparte entre las copias del mismo identificador en esa vista. Para obtener el SVG en color activá la opción en Formatos. Revisá la tipografía antes de imprimir.
 
 En escritorio arrastrá el encabezado Código hacia el lado deseado o usá las flechas sobre ese encabezado. También podés acoplar desde Proyecto. El botón Código libera el ancho del lienzo y permite recuperar el editor. Guardá el proyecto JSON para recuperar posiciones y estilos, ya que el archivo .dfd contiene el modelo.
+
+En Studio el lienzo se extiende por debajo de los paneles. Código oculta o restaura el editor sin cambiar las dimensiones del mundo. Ajustar centra el dibujo en la zona despejada. Datos y salida reúne la información de impresión y la tabla de flujos. Al abrir un menú se cierran los demás.

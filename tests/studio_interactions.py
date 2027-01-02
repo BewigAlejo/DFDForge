@@ -76,6 +76,7 @@ with sync_playwright() as pw:
   assert any(d['color'] and abs(d['color'][0]-143/255)<.002 for d in pg.get_drawings())
   assert not pg.get_images()
  p.click('#pdfClose')
+ if not p.is_visible('#posBack'):p.click('#visual > summary')
  p.click('#posBack')
  assert x()==before
  p.click('#posNext')
