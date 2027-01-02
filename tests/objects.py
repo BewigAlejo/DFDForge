@@ -17,7 +17,7 @@ with sync_playwright() as pw:
  doc=fitz.open()
  for i in range(3):
   page=doc.new_page(width=420,height=320)
-  page.insert_text((38,68),'Resumen de compras',fontsize=21,fontname='helv' if i!=2 else 'cour')
+  page.insert_text((38,68),'Resumen de compras',fontsize=21,fontname='helv' if i!=2 else 'symb')
   page.insert_text((38,105),'Periodo fiscal 2026',fontsize=13)
   page.insert_image(fitz.Rect(38,145,198,241),stream=tile((32,94,174)))
   page.insert_image(fitz.Rect(235,145,395,241),stream=tile((32,94,174)))

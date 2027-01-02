@@ -123,7 +123,7 @@ En el preliminar de Compras, activar **Anillos A4 con referencias en la hoja**. 
 
 Abrí **Editar PDF**, cargá un archivo local y elegí la página. En **Editar contenido existente** seleccioná la aparición por número. Escribí un texto que respete el ancho original o elegí un PNG para el mismo marco. Pulsá **Reemplazar** o **Quitar**, compará la copia con el original y descargala. Podés restaurar un objeto o deshacer cambios.
 
-Solo se habilitan páginas con bloques simples compatibles de Helvetica occidental e imágenes directas sin máscaras. En los escaneos, obtener texto requiere OCR externo. Los objetos retirados pueden seguir presentes en los datos del PDF. No usar para ocultar información confidencial. Consultá [alcance y pruebas](specs/011-pdf-editor/objetos.md).
+Solo se habilitan páginas con bloques simples compatibles de Helvetica, Times o Courier estándar con codificación WinAnsi e imágenes directas sin máscaras. En los escaneos, obtener texto requiere OCR externo. Los objetos retirados pueden seguir presentes en los datos del PDF. No usar para ocultar información confidencial. Consultá [alcance y pruebas](specs/011-pdf-editor/objetos.md).
 
 ### Reposición en tres niveles
 
@@ -132,3 +132,5 @@ Abrí `examples/reposicion.dfd` y elegí la explosión de Generar informe de fal
 ### Cuaderno A4 de Biblioteca
 
 Al abrir el preliminar de Biblioteca, elegí **Cuaderno A4 por sectores**. El índice identifica el sector, el número de flecha cuando hay referencias, la rama, el flujo y sus extremos. Los sectores usan disposición automática y la paleta elegida. Este documento multipágina complementa el SVG completo. Si hay enlaces directos entre procesos, se bloquea la partición para evitar cortar relaciones.
+
+En una página existente usá **Fijar en esta página** antes de añadir el siguiente elemento. Se pueden fijar hasta doce inserciones por sesión. Cada una conserva sus coordenadas y la página a la que pertenece. Revisá posibles superposiciones en la copia. Probá los reemplazos grandes con `python tests/objects_large.py`.

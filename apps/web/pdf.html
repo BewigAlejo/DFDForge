@@ -44,7 +44,7 @@
 <label>Contenido nuevo<select id="layer"><option value="dfd">DFD actual</option><option value="note">Texto</option><option value="image">Imagen PNG</option><option value="none">Sin inserción</option></select></label>
 <input id="note" maxlength="90" placeholder="Texto de la copia" aria-label="Texto nuevo" hidden>
 <input id="bitmap" type="file" accept="image/png" aria-label="PNG local" hidden>
-<p>Una inserción por copia. Superponer no borra datos.</p></details>
+<p>Fijá una inserción antes de añadir otra. Superponer no borra datos.</p></details>
 <details id="objects"><summary>Editar contenido existente</summary>
 <p id="objectInfo">Cargá un documento.</p>
 <div id="existingControls" hidden>
@@ -55,7 +55,7 @@
 <div class="pair"><button id="objectRemove">Quitar</button><button id="objectReset">Restaurar</button></div>
 <small>Se modifica la copia. El PNG ocupa el marco anterior. Pueden quedar datos recuperables. No usar para censurar información.</small>
 </div></details>
-<button id="pdfFit">Ajustar</button><div class="pair"><button id="pdfUndo">Deshacer</button><button id="pdfRedo">Rehacer</button></div>
+<button id="pdfPin" disabled>Fijar en esta página</button><small id="pinCount"></small><button id="pdfFit">Ajustar</button><div class="pair"><button id="pdfUndo">Deshacer</button><button id="pdfRedo">Rehacer</button></div>
 <p id="pdfState" role="status"></p>
 <button id="pdfCompare" disabled>Ver original</button><button id="pdfSave" disabled>Guardar copia</button>
 <small id="pdfNote"></small>

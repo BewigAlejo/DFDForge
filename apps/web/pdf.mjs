@@ -33,6 +33,8 @@
     cancelWrite?.()
     clearTimeout(timer)
     output=null
+    candidate=null
+    $('pdfPin').disabled=true
     compare.disabled=true
     compareView(false)
     $('pdfSave').disabled=true
@@ -44,6 +46,9 @@
     observer?.disconnect()
     turns={}
     edits={}
+    fixed={}
+    pool=[]
+    $('pinCount').textContent=''
     files=[]
     populate([],0)
     serial=60
@@ -193,7 +198,16 @@
       message(tr('Cannot open this PDF. Check limits, protection, forms or file integrity.','No se pudo abrir. Revisá límites, protección, formularios o integridad del PDF.'),true)
     }
   }
-  let edits={},files=[],available=[]
+  let edits={},files=[],available=[],fixed={},pool=[],candidate
+  $('pdfPin').onclick=()=>{
+    if(!candidate||!output||mode.value!=='overlay')return
+    if(pool.length>=12)return message('Límite de 12 inserciones fijadas por sesión.',true)
+    const n=pageSelect.value
+    fixed[n]=[...(fixed[n]||[]),pool.push(candidate)-1]
+    layer.value='none'
+    updateLayer()
+    fitPage()
+  }
   const pick=$('objectPick')
   function populate(items,n){
     const previous=pick.dataset.page===String(n)?pick.value:'0'
@@ -207,7 +221,7 @@
     pick.value=previous||'0'
     $('existingControls').hidden=!items.length
     $('objectInfo').textContent=!items.length?'Página sin objetos simples compatibles. Revisá fuentes, máscaras y transformaciones.':
-      items.some(i=>i.type==='text')?'Objetos de la página original. Texto en Helvetica occidental de ancho igual o menor.':'Solo imágenes. Un escaneo requiere OCR para obtener texto.'
+      items.some(i=>i.type==='text')?'Objetos de la página original. Texto en fuente estándar occidental de ancho igual o menor.':'Solo imágenes. Un escaneo requiere OCR para obtener texto.'
     pick.onchange()
   }
   pick.onchange=()=>{
@@ -257,7 +271,7 @@
   $('objectReset').onclick=()=>change('restore')
   $('objectReplace').onclick=()=>change('replace')
   $('objectRemove').onclick=()=>change('remove')
-  function values(){return [Number(pageSelect.value),...controls.map(e=>e.valueAsNumber),mode.value,order.join(','),JSON.stringify(turns),layer.value,$('note').value,JSON.stringify(edits)]}
+  function values(){return [Number(pageSelect.value),...controls.map(e=>e.valueAsNumber),mode.value,order.join(','),JSON.stringify(turns),layer.value,$('note').value,JSON.stringify(edits),JSON.stringify(fixed)]}
   async function sheetViewport(n){
     if(mode.value==='overlay')return rotated(n)
     const width=(diagram.viewBox.baseVal.width+20)*mm,height=(diagram.viewBox.baseVal.height+20)*mm
@@ -266,7 +280,7 @@
   function setValues([page,...v]){
     if(v[5]){
       order=v[5].split(',').map(Number)
-      turns=JSON.parse(v[6]);edits=JSON.parse(v[9]||'{}')
+      turns=JSON.parse(v[6]);edits=JSON.parse(v[9]||'{}');fixed=JSON.parse(v[10]||'{}')
       layer.value=v[7]
       $('note').value=v[8]
       updateLayer()
@@ -317,6 +331,7 @@
     if(!original||order.length>=60)return message('Límite de 60 páginas.',true)
     const n=Number(pageSelect.value),copy=serial+sourceNumber(n)
     serial+=60
+    if(fixed[n])fixed[copy]=fixed[n].slice()
     if(edits[n])edits[copy]={...edits[n]}
     turns[copy]=turns[n]||0
     order.splice(order.indexOf(n)+1,0,copy)
@@ -496,7 +511,7 @@
       const index=slot+Number(insertion==='after')
       const placement=layer.value==='none'?null:placementData(viewport,x,y,w,r)
       const corners=placement?.corners
-      const {output:bytes,inventory}=await writeLocal({edits,files,file:original,sequence,turns,insertion,index,slot,
+      const {output:bytes,inventory}=await writeLocal({fixed:Object.fromEntries(sequence.map(n=>[n,(fixed[n]||[]).map(i=>pool[i])])),edits,files,file:original,sequence,turns,insertion,index,slot,
         viewport:{width:viewport.width,height:viewport.height},placement})
       if(id!==epoch)return
       const originalPage=await sourceDoc.getPage(sourceNumber(n))
@@ -521,6 +536,9 @@
       proof.getContext('2d').drawImage(c,0,0)
       populate(inventory,n)
       output=bytes
+      candidate=placement
+      $('pdfPin').disabled=!placement||insertion!=='overlay'
+      $('pinCount').textContent=' Fijadas en esta página · '+(fixed[n]?.length||0)
       compare.disabled=false
       $('pdfSave').disabled=false
       const size=layer.value==='dfd'?paper.minPt*w/diagram.viewBox.baseVal.width:layer.value==='note'?5*mm*w/diagram.viewBox.baseVal.width:Infinity

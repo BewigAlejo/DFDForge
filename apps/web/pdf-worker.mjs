@@ -44,6 +44,9 @@ self.onmessage=async ({data})=>{
         }
         if(data.edits?.[n])await applyEdits(doc,current,data.edits[n],data.files)
       }
+      for(const [i,num] of sequence.entries()){
+        for(const insertion of data.fixed?.[num]||[])await draw(doc.getPage(i),doc,insertion)
+      }
       const destination=insertion==='overlay'?doc.getPage(slot):doc.insertPage(index,[viewport.width,viewport.height])
       if(placement)await draw(destination,doc,placement)
       const output=await doc.save({useObjectStreams:false,updateFieldAppearances:false})
@@ -158,7 +161,7 @@ async function inspectPage(page){
       const item={part,start:block[0].start,end:pos}
       const number=i=>Number.isFinite(+w[i])&&Math.abs(+w[i])<1e6
       if(w.length===11&&w[0]==='q'&&w[7]==='cm'&&w[9]==='Do'&&w[8].startsWith('/')&&
-        [1,2,3,4,5,6].every(number)&&+w[1]>0&&+w[4]>0&&!+w[2]&&!+w[3]){
+        [1,2,3,4,5,6].every(number)&&((+w[1]*+w[4]>0&&!+w[2]&&!+w[3])||(+w[2]*+w[3]<0&&!+w[1]&&!+w[4]))){
         const obj=get(get(resources,'XObject'),w[8].slice(1))?.dict
         if(String(get(obj,'Subtype'))!=='/Image'||['SMask','Mask','ImageMask','OC','Alternates','SMaskInData'].some(k=>obj.has(name(k))))throw Error('IMAGE')
         items.push({...item,type:'image',label:'Imagen '+get(obj,'Width')+' × '+get(obj,'Height'),a:block[8].start,b:block[8].end})
@@ -168,7 +171,8 @@ async function inspectPage(page){
         if(w[i+2]!=='Tf'||!w[i].startsWith('/')||!number(i+1)||+w[i+1]<=0||w[j+6]!=='Tm'||
           w.slice(j,j+4).join(' ')!=='1 0 0 1'||!number(j+4)||!number(j+5))throw Error('FONT')
         const font=get(get(resources,'Font'),w[i].slice(1))
-        if(String(get(font,'BaseFont'))!=='/Helvetica'||String(get(font,'Encoding'))!=='/WinAnsiEncoding'||
+        const family=String(get(font,'BaseFont')).slice(1)
+        if(!/^(?:(?:Helvetica|Courier)(?:-Bold|-Oblique|-BoldOblique)?|Times-(?:Roman|Bold|Italic|BoldItalic))$/.test(family)||String(get(font,'Encoding'))!=='/WinAnsiEncoding'||
           String(get(font,'Subtype'))!=='/Type1'||font.keys().some(k=>!['/Type','/Encoding','/Subtype','/BaseFont'].includes(String(k))))throw Error('FONT')
         const array=w.length===18
         if(array?w[12]!=='['||w[14]!==']'||w[15]!=='TJ':w[13]!=='Tj')throw Error('RUN')
@@ -177,7 +181,7 @@ async function inspectPage(page){
         const raw=t.s.slice(1,-1)
         const data=t.s[0]==='<'?writer.PDFHexString.of(raw).asBytes():Uint8Array.from(raw,c=>c.charCodeAt(0))
         if(!data.length||data.some(b=>b<32||b>=127&&b<160))throw Error('ENCODING')
-        items.push({...item,type:'text',label:new TextDecoder('windows-1252').decode(data),size:+w[i+1],a:t.start,b:t.end})
+        items.push({...item,type:'text',family,label:new TextDecoder('windows-1252').decode(data),size:+w[i+1],a:t.start,b:t.end})
       }
       block=[]
     }
@@ -189,7 +193,8 @@ async function inspectPage(page){
 async function applyEdits(doc,page,changes,files){
   const {parts,items}=await inspectPage(page)
   const key=writer.PDFName.of,ctx=doc.context
-  let font,objects
+  const fonts=new Map()
+  let objects
   for(const id of Object.keys(changes).map(Number).sort((a,b)=>b-a)){
     const item=items[id],edit=changes[id]
     let {part,a,b}=item,value=''
@@ -197,7 +202,8 @@ async function applyEdits(doc,page,changes,files){
       a=item.start
       b=item.end
     }else if(item.type==='text'){
-      font??=await doc.embedFont(writer.StandardFonts.Helvetica)
+      if(!fonts.has(item.family))fonts.set(item.family,await doc.embedFont(item.family))
+      const font=fonts.get(item.family)
       const width=s=>Array.from(s,c=>font.widthOfTextAtSize(c,item.size)).reduce((a,b)=>a+b,0)
       if(!edit.text?.trim()||/[^\x20-\x7e\xa0-\xff]/.test(edit.text)||width(edit.text)>width(item.label)+.001)throw Error('WIDTH')
       value=String(font.encodeText(edit.text))
