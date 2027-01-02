@@ -1,7 +1,15 @@
 {
   "name": "dfdforge-offline-pdf",
   "private": true,
-  "scripts": {"build:pdf": "node apps/build.mjs && node apps/build-pdf.mjs"},
+  "scripts": {
+    "build:pdf": "node apps/build.mjs && node apps/build-pdf.mjs",
+    "build:forest": "npm run build:pdf && node apps/build-forest.mjs"
+  },
   "license": "MIT",
-  "devDependencies": {"pdf-lib": "1.17.1", "pdfjs-dist": "6.5.438"}
+  "devDependencies": {
+    "@fontsource/ibm-plex-sans": "6.0.3",
+    "@fontsource/jetbrains-mono": "6.0.3",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438"
+  }
 }

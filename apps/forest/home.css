@@ -1,0 +1,45 @@
+#engine[hidden],#fgHome[hidden]{display:none!important}
+#forest{background:var(--fg-background);color:var(--fg-text-primary);font:16px/1.5 'IBM Plex Sans',Arial,sans-serif}
+#forest:has(#fgHome:not([hidden])){min-height:100vh}
+#forest :is(button,a,input){display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--fg-surface);color:var(--fg-text-primary);border:1px solid var(--fg-control-border);border-radius:8px;min-height:44px;padding:8px 16px;font:600 14px/1.45 'IBM Plex Sans',Arial,sans-serif;text-decoration:none;transition:background .15s,transform .15s,border-color .15s;cursor:pointer;margin:0}
+#forest :is(button,a):hover{background:var(--fg-border-subtle);border-color:var(--fg-accent-readable)}
+#forest :is(button,a):active{transform:scale(.98)}
+#forest :focus-visible{outline:2px solid var(--fg-focus-ring);outline-offset:3px}
+#forest .fg-nav,#forest .fg-actions,#fgFilters,#forest .fg-search{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#forest .fg-nav{padding:12px max(16px,calc((100% - 1104px)/2));border-bottom:1px solid var(--fg-border-subtle)}
+#forest .fg-nav :is(button,a){padding:8px;border-color:transparent;background:transparent}
+#forest .fg-nav :is(button,a):hover{color:var(--fg-accent-readable)}
+#forest #fgBrand{font-size:22px;margin-right:auto;padding-left:0}
+#forest svg{display:block;width:28px;height:28px;color:var(--fg-accent-readable)}
+#forest #fgBrand svg{width:36px;height:36px}
+#forest #fgTheme{width:44px;border-color:var(--fg-control-border)}
+#forest #fgTheme svg{width:20px;height:20px}
+#fgHome{max-width:1136px;margin:auto;padding:0 16px 48px}
+#forest .fg-hero{text-align:center;padding:48px 0}
+#forest h1{margin:0;font-size:clamp(30px,5vw,40px);line-height:1.4;color:var(--fg-text-primary);font-weight:600;letter-spacing:-1px}
+#forest p{color:var(--fg-text-secondary);margin:8px 0 24px}
+#forest .fg-actions{justify-content:center;gap:12px}
+#forest .fg-actions button,#forest button[aria-pressed=true]{background:var(--fg-action-background);color:var(--fg-action-foreground);border-color:var(--fg-action-background)}
+#forest .fg-actions button{min-height:48px;min-width:152px}
+#forest button[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+#forest .fg-actions button:hover,#forest button[aria-pressed=true]:hover{border-color:var(--fg-action-foreground)}
+#forest #fgSearch{flex:1;min-width:0;font-weight:400;font-size:16px;cursor:text}
+#fgSearch::placeholder{color:var(--fg-text-secondary)}
+#fgFilters{margin:16px 0}
+#forest #fgStatus{font:14px/1.5 'JetBrains Mono',monospace;margin:16px 0}
+#fgTools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+#forest #fgTools button{padding:20px;align-items:start;justify-content:start;text-align:left;flex-direction:column;border-color:var(--fg-control-border);border-radius:12px;font-size:16px}
+#forest #fgTools button:hover{border-color:var(--fg-accent-readable)}
+#fgTools span{color:var(--fg-text-secondary);font-size:14px;font-weight:400}
+@media(max-width:560px){
+ #forest .fg-nav{gap:4px}
+ #forest #fgBrand{width:calc(100% - 56px);justify-content:start}
+ #forest #fgTheme{order:1}
+ #forest #fgDocs,#forest .fg-nav a{order:2}
+ #forest .fg-hero{padding:32px 0}
+ #forest .fg-actions button{flex:1;min-width:124px;padding-inline:8px}
+ #fgTools{gap:12px}
+}
+@media(prefers-reduced-motion:reduce){#forest :is(button,a,input){transition:none!important;transform:none!important}}
+
+#forest h1::before,#engine h1::before{content:none}

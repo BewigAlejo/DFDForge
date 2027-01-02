@@ -139,6 +139,12 @@ En una página existente usá **Fijar en esta página** antes de añadir el sigu
 
 El [sistema de diseño v1.0](specs/015-interfaz/DFDForge-Design-System-v1.0.md) fija la identidad Forest Graphite. El [plan y la auditoría](specs/015-interfaz/plan.md) separan las decisiones aprobadas del estado de implementación.
 
+### Probar la portada local
+
+Con las dependencias instaladas mediante `npm ci --ignore-scripts --omit=optional`, ejecutá `npm run build:forest` y abrí `out/DFDForge-Forest.html` con doble clic. El archivo conserva el compilador y el editor PDF. El logo permite volver al inicio. El buscador contempla categorías, alias y acentos. Probá «jerarquía» o «rotar». El selector de tema se aplica a la portada y su barra. Los espacios de trabajo conservan por ahora la interfaz anterior y las preferencias actuales de exportación.
+
+Las fuentes latinas IBM Plex Sans y JetBrains Mono se incluyen localmente mediante Fontsource 6.0.3, con sus avisos SIL OFL 1.1 integrados en el archivo generado. El enlace a GitHub requiere conexión solo si se decide abrirlo. Para validar la portada en Chrome local ejecutá `python tests/forest.py`. El archivo estable sigue disponible como `out/DFDForge-PDF.html`.
+
 ## Ideas y propuestas de desarrollo
 
 Consultá el [índice de propuestas abiertas](docs/ideas/README.md) para explorar [colaboración simultánea e historial de versiones](docs/ideas/colaboracion-y-versionado.md), discutir alternativas o preparar una propuesta nueva. Estas ideas no comprometen una fecha de entrega ni forman parte del alcance aprobado.

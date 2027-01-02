@@ -30,3 +30,24 @@ Conservar el compilador ESM, SVG, el trabajador de PDF, PDF.js, pdf-lib y el ens
 3. Herramientas PDF, miniaturas y propiedades. Repetir comparación de contenido y geometría. Auditar accesibilidad con teclado y zoom además de pruebas automáticas.
 
 Todos los criterios empiezan pendientes. Documentar evidencia parcial antes de solicitar revisión. La colaboración compartida queda en el índice de propuestas, fuera de esta fase.
+
+## Evidencia del incremento de portada
+
+Se ensambló una entrada adicional con el motor estable. No se modificó el compilador, la capa de PDF, el proyecto ni la configuración de impresión. Se verificaron las licencias OFL 1.1 y se incrustaron las fuentes latinas y sus avisos. La geometría de DFD Nodes proviene del SVG de marca del laboratorio. La hoja CSS recibe los 14 pares de tokens de tokens.json en la compilación.
+
+|ID|Estado y comprobación|
+|---|---|
+|UI-001|Portada verificada visualmente en Forest Graphite. La identidad anterior sigue visible en los editores.|
+|UI-002|Parcial. Persistencia tras recarga y borrador conservado al cambiar de tema. Falta migrar ambos espacios de trabajo.|
+|UI-003|Ambos destinos reales comprobados con Chrome sin conexión.|
+|UI-004|Verificado filtro combinado, alias sin tilde, mayúsculas, estado vacío y limpieza.|
+|UI-005|Nueve iconos diferentes y navegación con Enter. Unir y dividir no se ofrecen.|
+|UI-006|Parcial. Estilos comunes de portada, sin biblioteca completa de componentes.|
+|UI-007|Parcial. Objetivos de al menos 44 px, reducción de movimiento, Tab y ausencia de desbordamiento a 320, 390 y 1440 px. Contraste mínimo medido de texto secundario 6,04, botón principal 6,51 y foco 6,01. Pendientes zoom y revisión integral de teclado.|
+|UI-008|Parcial. Navegación real de contexto, evento, preliminar, figura 0, diccionario, explosión y estructura. Revalidar edición completa tras migrar Studio.|
+|UI-009|Parcial. Duplicación y descarga en PDF real de dos páginas verificadas mediante texto extraído.|
+|UI-010|Cuatro de doce capturas de aceptación, correspondientes a la portada en escritorio y móvil claro y oscuro.|
+|UI-011|Compilación local, node --check en ambos módulos nuevos, auditoría npm sin alertas y tests/forest.py. Sin tarea de lint dedicada.|
+|UI-012|Pendiente el cambio de valores predeterminados de exportación académica. El tema solo afecta la portada y su barra.|
+
+Reanudar con componentes compartidos y la política de exportación antes de migrar paneles. No hay declaración de conformidad WCAG ni despliegue.
