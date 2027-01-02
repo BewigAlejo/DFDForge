@@ -1,4 +1,5 @@
 <style>
+#assembly [hidden]{display:none!important}
 #assembly{padding:0;border:0;border-radius:14px;width:min(1250px,97vw);max-width:97vw;height:94vh;max-height:94vh;color:#16344b;background:#f5f8fa;overflow:auto}
 #assembly::backdrop{background:#102635b8}
 #assembly *{box-sizing:border-box}
@@ -25,7 +26,7 @@
 @media(max-width:720px){#assembly .workspace{display:block}#assembly .stage{max-height:none}}
 </style>
 <dialog id="assembly" aria-labelledby="pdfTitle">
-<div class="head"><strong id="pdfTitle">DFDForge · PDF</strong><button id="pdfClose">Cerrar</button></div>
+<div class="head"><strong id="pdfTitle">DFDForge · PDF</strong><button id="pdfRelease">Liberar PDF</button><button id="pdfClose">Cerrar</button></div>
 <div hidden id="pdfGhost"></div><div class="workspace"><aside>
 <label><span id="pdfFileLabel">Documento local</span><input id="pdfFile" type="file" accept="application/pdf,.pdf"></label>
 <small id="pdfHint"></small>
@@ -36,6 +37,13 @@
 <div class="pair"><label>X · mm<input id="pdfX" type="number" step="0.01"></label><label>Y · mm<input id="pdfY" type="number" step="0.01"></label></div>
 <div class="pair"><label><span id="pdfWidthLabel">Ancho · mm</span><input id="pdfWidth" type="number" step="0.01" min="1"></label>
 <label><span id="pdfAngleLabel">Giro · °</span><input id="pdfAngle" type="number" step="1" min="-360" max="360"></label></div>
+<details><summary>Páginas y contenido</summary>
+<div class="pair"><button id="rotateSheet">Girar 90°</button><button id="copySheet">Duplicar</button></div>
+<button id="dropSheet">Quitar página</button>
+<label>Contenido nuevo<select id="layer"><option value="dfd">DFD actual</option><option value="note">Texto</option><option value="image">Imagen PNG</option><option value="none">Sin inserción</option></select></label>
+<input id="note" maxlength="90" placeholder="Texto de la copia" aria-label="Texto nuevo" hidden>
+<input id="bitmap" type="file" accept="image/png" aria-label="PNG local" hidden>
+<p>Una inserción por copia. El contenido previo no se edita. Superponer no borra datos.</p></details>
 <button id="pdfFit">Ajustar</button><div class="pair"><button id="pdfUndo">Deshacer</button><button id="pdfRedo">Rehacer</button></div>
 <p id="pdfState" role="status"></p>
 <button id="pdfCompare" disabled>Ver original</button><button id="pdfSave" disabled>Guardar copia</button>

@@ -3,6 +3,12 @@
   const dialog=$('assembly'),proof=$('proof'),pageSelect=$('pdfPage')
   const controls=['pdfX','pdfY','pdfWidth','pdfAngle'].map($)
   const mode=$('pdfMode')
+  let turns={},observer,bitmap,baseDiagram,serial=60
+  const layer=$('layer'),sourceNumber=n=>1+(n-1)%60
+  const rotated=async n=>{
+    const p=await sourceDoc.getPage(sourceNumber(n))
+    return p.getViewport({scale:1,rotation:(p.rotate+(turns[n]||0))%360})
+  }
   let order=[],future=[],drag=null
   const mm=72/25.4
   let libraries,reader,writer,original,sourceDoc,diagram,output,epoch=0,timer,history=[],last
@@ -34,6 +40,14 @@
     discard()
     drag=null
     $('pdfGhost').hidden=true
+    observer?.disconnect()
+    turns={}
+    serial=60
+    bitmap=null
+    $('bitmap').value=$('note').value=''
+    layer.value='dfd'
+    $('note').hidden=$('bitmap').hidden=true
+    diagram=baseDiagram
     sourceDoc?.loadingTask.destroy()
     original=sourceDoc=null
     pageSelect.replaceChildren()
@@ -61,9 +75,10 @@
   }
   $('compose').onclick=()=>{
     if(!paper?.ok||dirty)return
-    diagram=paper.svg.cloneNode(true)
-    resetPdf()
-    $('pdfFile').value=''
+    baseDiagram=paper.svg.cloneNode(true)
+    diagram=baseDiagram
+    if(!original){resetPdf();$('pdfFile').value=''}
+    else {layer.value='dfd';$('note').hidden=$('bitmap').hidden=true}
     $('pdfLicenses').textContent=notices
     const labels={
       pdfModeLabel:['Placement','Inserción'],over:['On this page','Sobre la página'],before:['A4 before','A4 antes'],after:['A4 after','A4 después'],
@@ -72,7 +87,7 @@
       pdfWidthLabel:['Width · mm','Ancho · mm'],pdfAngleLabel:['Rotation · °','Giro · °'],
       pdfFit:['Fit','Ajustar'],pdfUndo:['Undo','Deshacer'],pdfClose:['Close','Cerrar'],
       pdfSave:['Download copy','Descargar copia'],
-      pdfHint:['Local only · 20 MB / 60 pages. Use a plain PDF without forms, signatures or encryption.','Solo local · 20 MB / 60 páginas. Usá un PDF simple sin formularios, firmas ni cifrado.'],
+      pdfHint:['Local only · 105 MB / 60 pages. Use a plain PDF without forms, signatures or encryption.','Solo local · 105 MB / 60 páginas. Usá un PDF simple sin formularios, firmas ni cifrado.'],
       pdfNote:['X and Y from the visible top left. Drag the diagram or click to centre it. Check for covered text. The original stays unchanged.',
         'X e Y desde la esquina superior izquierda visible. Arrastrá el diagrama o pulsá para centrarlo. Revisá si cubre texto. Se conserva el original.']
     }
@@ -80,9 +95,11 @@
     $('pdfTitle').textContent='DFDForge · '+viewName(view.value)
     message(tr('Choose a PDF.','Elegí un PDF.'))
     dialog.showModal()
+    if(original)refresh()
   }
   $('pdfClose').onclick=()=>dialog.close()
-  dialog.onclose=resetPdf
+  dialog.onclose=()=>{if(!original)resetPdf();else discard()}
+  $('pdfRelease').onclick=()=>{resetPdf();$('pdfFile').value='';message('Documento liberado.')}
   const openPdf=bytes=>reader.getDocument({data:bytes.slice(),isEvalSupported:false,useWasm:false,
     useSystemFonts:true,stopAtErrors:true,disableAutoFetch:true,disableStream:true,maxImageSize:16000000}).promise
   async function renderPage(page,width){
@@ -101,7 +118,7 @@
     if(!file)return
     message(tr('Reading pages…','Leyendo páginas…'))
     try{
-      if(file.size>20000000||file.size<12)throw Error('SIZE')
+      if(file.size>105000000||file.size<12)throw Error('SIZE')
       await librariesReady()
       const bytes=new Uint8Array(await file.arrayBuffer())
       if(!new TextDecoder().decode(bytes.subarray(0,8)).startsWith('%PDF-'))throw Error('HEADER')
@@ -115,16 +132,25 @@
       if(id!==epoch){await doc.loadingTask.destroy();return}
       sourceDoc=doc
       const thumbs=[]
+      observer=new IntersectionObserver(entries=>{
+        for(const entry of entries)if(entry.isIntersecting){
+          const el=entry.target
+          observer.unobserve(el)
+          doc.getPage(sourceNumber(Number(el.dataset.page))).then(p=>renderPage(p,110)).then(c=>{
+            if(doc===sourceDoc&&el.isConnected)el.prepend(c)
+          }).catch(()=>{el.title='Miniatura no disponible'})
+        }
+      },{root:$('miniatures')})
       for(let i=1;i<=doc.numPages;i++){
         const p=await doc.getPage(i)
         const size=p.getViewport({scale:1})
         if(size.width<72||size.height<72||size.width>5000||size.height>5000)throw Error('PAGE_SIZE')
         if(p.userUnit!==1||![0,90,180,270].includes(p.rotate))throw Error('GEOMETRY')
-        const c=await renderPage(p,110)
+        message('Revisando página '+i+' / '+doc.numPages)
         if(id!==epoch)return
         const button=document.createElement('button')
         button.dataset.page=String(i)
-        button.append(c,String(i))
+        button.append(String(i));observer.observe(button)
         button.onclick=()=>{pageSelect.value=String(i);fitPage()}
         thumbs.push(button)
       }
@@ -140,13 +166,21 @@
       message(tr('Cannot open this PDF. Check limits, protection, forms or file integrity.','No se pudo abrir. Revisá límites, protección, formularios o integridad del PDF.'),true)
     }
   }
-  function values(){return [Number(pageSelect.value),...controls.map(e=>e.valueAsNumber),mode.value,order.join(',')]}
+  function values(){return [Number(pageSelect.value),...controls.map(e=>e.valueAsNumber),mode.value,order.join(','),JSON.stringify(turns),layer.value,$('note').value]}
   async function sheetViewport(n){
-    if(mode.value==='overlay')return (await sourceDoc.getPage(n)).getViewport({scale:1})
+    if(mode.value==='overlay')return rotated(n)
     const width=(diagram.viewBox.baseVal.width+20)*mm,height=(diagram.viewBox.baseVal.height+20)*mm
     return {width,height,convertToPdfPoint:(x,y)=>[x,height-y]}
   }
   function setValues([page,...v]){
+    if(v[5]){
+      order=v[5].split(',').map(Number)
+      turns=JSON.parse(v[6])
+      layer.value=v[7]
+      $('note').value=v[8]
+      updateLayer()
+      syncPages()
+    }
     pageSelect.value=String(page)
     controls.forEach((el,i)=>el.value=String(Math.round(v[i]*100)/100))
     if(v[4])mode.value=v[4]
@@ -162,6 +196,74 @@
     const width=Math.min((viewport.width/mm-20)/box.width,(viewport.height/mm-20)/box.height,1)*box.width
     setValues([n,(viewport.width/mm-width)/2,(viewport.height/mm-width*box.height/box.width)/2,width,0])
     refresh()
+  }
+  function syncPages(){
+    const old=Number(pageSelect.value)
+    pageSelect.replaceChildren()
+    const thumbs=$('miniatures')
+    for(const btn of [...thumbs.children])btn.hidden=!order.includes(Number(btn.dataset.page))
+    for(const n of order){
+      const label=sourceNumber(n)+(n>60?' · copia '+Math.floor((n-1)/60):'')
+      pageSelect.add(new Option(label,String(n)))
+      if(!thumbs.querySelector('[data-page="'+n+'"]')){
+        const btn=document.createElement('button')
+        btn.dataset.page=n
+        btn.textContent=label
+        btn.onclick=()=>{pageSelect.value=n;fitPage()}
+        thumbs.append(btn)
+        observer.observe(btn)
+      }
+    }
+    if(order.includes(old))pageSelect.value=old
+  }
+  $('rotateSheet').onclick=()=>{
+    if(!original)return
+    const n=pageSelect.value
+    turns[n]=((turns[n]||0)+90)%360
+    fitPage()
+  }
+  $('copySheet').onclick=()=>{
+    if(!original||order.length>=60)return message('Límite de 60 páginas.',true)
+    const n=Number(pageSelect.value),copy=serial+sourceNumber(n)
+    serial+=60
+    turns[copy]=turns[n]||0
+    order.splice(order.indexOf(n)+1,0,copy)
+    syncPages()
+    pageSelect.value=copy
+    refresh()
+  }
+  $('dropSheet').onclick=()=>{
+    if(order.length<=1)return message('Conservá al menos una página.',true)
+    order.splice(order.indexOf(Number(pageSelect.value)),1)
+    syncPages()
+    fitPage()
+  }
+  function updateLayer(){
+    $('note').hidden=layer.value!=='note'
+    $('bitmap').hidden=layer.value!=='image'
+    diagram=baseDiagram
+    if(layer.value==='note'||layer.value==='image'){
+      const w=layer.value==='image'?100:Math.max(20,5*$('note').value.length+4)
+      const h=layer.value==='image'&&bitmap?100*bitmap.height/bitmap.width:9
+      diagram={viewBox:{baseVal:{width:w,height:h}}}
+    }
+  }
+  layer.onchange=()=>{updateLayer();fitPage()}
+  $('note').oninput=()=>{updateLayer();fitPage()}
+  $('bitmap').onchange=async()=>{
+    discard()
+    const token=epoch,file=$('bitmap').files[0]
+    bitmap=null
+    if(!file||file.size>8000000)return message('Elegí un PNG de hasta 8 MB.',true)
+    try{
+      const bytes=await file.arrayBuffer(),header=new DataView(bytes)
+      const width=header.getUint32(16),height=header.getUint32(20)
+      if(header.getUint32(0)!==0x89504e47||!width||!height||width*height>12000000)throw Error()
+      if(epoch!==token)return
+      bitmap={bytes,width,height}
+      history=[];future=[];last=null
+      updateLayer();fitPage()
+    }catch{message('PNG no válido o superior a 12 megapíxeles.',true)}
   }
   pageSelect.onchange=fitPage
   $('pdfFit').onclick=fitPage
@@ -241,6 +343,18 @@
     const toPDF=(u,v)=>viewport.convertToPdfPoint(...screen(u,v))
     const [tx,ty]=toPDF(0,0),[ax,ay]=toPDF(1,0),[bx,by]=toPDF(0,-1)
     page.pushOperators(pushGraphicsState(),concatTransformationMatrix(ax-tx,ay-ty,bx-tx,by-ty,tx,ty),writer.setLineJoin(writer.LineJoinStyle.Round))
+    if(layer.value!=='dfd'){
+      if(layer.value==='note'){
+        const text=$('note').value.trim()
+        if(!text)throw Error('EMPTY')
+        page.drawText(text,{x:1,y:-6,font:normal,size:5})
+      }else{
+        if(!bitmap)throw Error('IMAGE')
+        page.drawImage(await doc.embedPng(bitmap.bytes),{x:0,y:-H,width:W,height:H})
+      }
+      page.pushOperators(popGraphicsState())
+      return corners
+    }
     page.drawRectangle({x:0,y:-H,width:W,height:H,color:writer.rgb(1,1,1)})
     // Standard Helvetica has a taller extraction box than the browser font.
     // Re-centre each contiguous multiline run around its existing baseline mean.
@@ -329,16 +443,27 @@
       const doc=await writer.PDFDocument.load(original.slice(),{updateMetadata:false})
       const originalPages=doc.getPages()
       for(const [i,num] of sequence.entries()){
+        if(num>60){
+          const [copy]=await doc.copyPages(doc,[sourceNumber(num)-1].map(k=>doc.getPages().indexOf(originalPages[k])))
+          doc.insertPage(i,copy)
+          continue
+        }
         const pages=doc.getPages(),j=pages.indexOf(originalPages[num-1])
         if(j===i)continue
         const item=pages[j]
         doc.removePage(j)
         doc.insertPage(i,item)
       }
+      while(doc.getPageCount()>sequence.length)doc.removePage(doc.getPageCount()-1)
+      sequence.forEach((num,i)=>{
+        const p=doc.getPage(i)
+        if(turns[num])p.setRotation(writer.degrees((p.getRotation().angle+turns[num])%360))
+      })
+      if(id!==epoch)return
       const destination=insertion==='overlay'?doc.getPage(slot):doc.insertPage(index,[viewport.width,viewport.height])
-      const corners=await draw(destination,doc,viewport,x,y,w,r)
-      const originalPage=await sourceDoc.getPage(n)
-      const covered=insertion==='overlay'&&await coversText(originalPage,viewport,corners)
+      const corners=layer.value==='none'?null:await draw(destination,doc,viewport,x,y,w,r)
+      const originalPage=await sourceDoc.getPage(sourceNumber(n))
+      const covered=corners&&insertion==='overlay'&&await coversText(originalPage,viewport,corners)
       if(id!==epoch)return
       if(baseCanvas.dataset.key!==String(n)){
         const plain=await renderPage(originalPage,1400)
@@ -361,8 +486,8 @@
       output=bytes
       compare.disabled=false
       $('pdfSave').disabled=false
-      const size=paper.minPt*w/diagram.viewBox.baseVal.width
-      message(tr('Output ','Salida ')+(index+1)+' / '+check.numPages+' · '+Math.round(viewport.width/mm)+' × '+Math.round(viewport.height/mm)+' mm · '+size.toFixed(1)+' pt'+
+      const size=layer.value==='dfd'?paper.minPt*w/diagram.viewBox.baseVal.width:layer.value==='note'?5*mm*w/diagram.viewBox.baseVal.width:Infinity
+      message(tr('Output ','Salida ')+(index+1)+' / '+check.numPages+' · '+Math.round(viewport.width/mm)+' × '+Math.round(viewport.height/mm)+' mm · '+(Number.isFinite(size)?size.toFixed(1)+' pt':layer.value)+
         (size<9?tr(' · Below 9 pt, enlarge for print',' · Menos de 9 pt, ampliá para imprimir'):'')+
         (covered?tr(' · May cover text. Compare original.',' · Puede tapar texto. Compará el original.'):''),size<9||covered)
     }catch(e){
